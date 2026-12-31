@@ -37,9 +37,10 @@ extends RefCounted
 const CELL_SIZE := 80.0
 
 static var _frame: int = -1
-static var _cells: Dictionary = {}   # Vector2i -> PackedInt32Array (indices into _pos/_team/_radius/_reach)
+# team -> {Vector2i -> PackedInt32Array (indices into _pos/_radius/_reach)}. Kept apart by team, so a
+# man deep in his own block, with no foe about, looks at none of his comrades to learn it.
+static var _cells: Dictionary = {}
 static var _pos: PackedVector2Array = PackedVector2Array()
-static var _team: PackedInt32Array = PackedInt32Array()
 static var _radius: PackedFloat32Array = PackedFloat32Array()
 static var _reach: PackedFloat32Array = PackedFloat32Array()
 
@@ -63,7 +64,6 @@ static func rebuild(units: Array, frame: int) -> void:
 	_frame = frame
 	_cells.clear()
 	_pos = PackedVector2Array()
-	_team = PackedInt32Array()
 	_radius = PackedFloat32Array()
 	_reach = PackedFloat32Array()
 	for o in units:
@@ -76,18 +76,17 @@ static func rebuild(units: Array, frame: int) -> void:
 		# where they stood when it began, so a grid first built mid-step (a square's engaged pick,
 		# Unit._select_near_front_indices) does not hang on which unit stepped first.
 		var bodies: PackedVector2Array = u.seen_bodies()
+		var cells: Dictionary = _cells.get_or_add(u.team, {})
 		for i in range(bodies.size()):
 			if i < u._sim_soldier_hp.size() and u._sim_soldier_hp[i] <= 0.0:
 				continue
+			var key := _key(bodies[i])
+			if not cells.has(key):
+				cells[key] = PackedInt32Array()
+			cells[key].append(_pos.size())
 			_pos.push_back(bodies[i])
-			_team.push_back(u.team)
 			_radius.push_back(r)
 			_reach.push_back(reach)
-	for i in range(_pos.size()):
-		var key := _key(_pos[i])
-		if not _cells.has(key):
-			_cells[key] = PackedInt32Array()
-		_cells[key].append(i)
 	SimOps.add(SimOps.GRID_INSERT, _pos.size())
 
 
@@ -105,18 +104,20 @@ static func has_enemy_within(pos: Vector2, team: int, self_radius: float, self_r
 	# call or even a local tally reported on both exits -- is paid thousands of times a tick to
 	# measure a scan the grid's own insert count already bounds. See tools/perf/README.md.
 	var c := _key(pos)
-	for dx in range(-1, 2):
-		for dy in range(-1, 2):
-			var cell: Variant = _cells.get(Vector2i(c.x + dx, c.y + dy))
-			if cell == null:
-				continue
-			for idx in cell:
-				if _team[idx] == team:
+	for other: int in _cells:
+		if other == team:
+			continue
+		var cells: Dictionary = _cells[other]
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var cell: Variant = cells.get(Vector2i(c.x + dx, c.y + dy))
+				if cell == null:
 					continue
-				var contact: float = self_radius + _radius[idx] + maxf(self_reach, _reach[idx])
-				if pos.distance_squared_to(_pos[idx]) <= contact * contact \
-						and (facing == Vector2.ZERO or facing.dot(_pos[idx] - pos) > 0.0):
-					return true
+				for idx in cell:
+					var contact: float = self_radius + _radius[idx] + maxf(self_reach, _reach[idx])
+					if pos.distance_squared_to(_pos[idx]) <= contact * contact \
+							and (facing == Vector2.ZERO or facing.dot(_pos[idx] - pos) > 0.0):
+						return true
 	return false
 
 
@@ -125,6 +126,5 @@ static func reset() -> void:
 	_frame = -1
 	_cells.clear()
 	_pos = PackedVector2Array()
-	_team = PackedInt32Array()
 	_radius = PackedFloat32Array()
 	_reach = PackedFloat32Array()

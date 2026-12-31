@@ -90,6 +90,30 @@ func test_a_foe_at_his_back_is_not_before_him() -> void:
 	assert_true(SoldierEnemyProximity.has_enemy_within(AT - u.facing * 385.0, 0, 5.0, 10.0), "but near")
 
 
+## Riders who turn to draw off as they strike home still meet the men they ride into.
+func test_a_foe_at_his_back_still_meets_him_bodily() -> void:
+	var u: Unit = _block(180.0, true)
+	u.attack_range = 10.0
+	var line: PackedInt32Array = u.engaged_soldier_indices(24, false)
+	var i: int = 0
+	while line.has(i):
+		i += 1
+	var _f: Unit = _foe(u._sim_soldier_pos[i] - u.facing * 15.0)
+	assert_false(u.engaged_soldier_indices(24, false).has(i), "he does not strike a foe behind him")
+	assert_true(u.contact_soldier_indices(24).has(i), "but he does not ride through him either")
+
+
+## Men are looked up by team: a comrade close by is no foe, whichever team came first.
+func test_only_men_of_another_team_count() -> void:
+	var u: Unit = _block(0.0)
+	var f: Unit = _foe(AT + Vector2(500.0, 0.0))
+	SoldierEnemyProximity.rebuild([u, f], -2)
+	assert_false(SoldierEnemyProximity.has_enemy_within(AT, 0, 5.0, 10.0), "his own comrades are no foes")
+	assert_true(SoldierEnemyProximity.has_enemy_within(AT, 1, 5.0, 10.0), "to the other side they are")
+	assert_true(SoldierEnemyProximity.has_enemy_within(f.position, 0, 5.0, 10.0), "and the foe is one to them")
+	assert_false(SoldierEnemyProximity.has_enemy_within(f.position, 1, 5.0, 10.0), "but not to his own")
+
+
 func test_a_block_on_its_own_front_keeps_its_engaged_ranks() -> void:
 	var u: Unit = _block(0.0)
 	assert_eq(MenAhead.in_reach(u, 24), mini(24, 6 * u.engaged_ranks()), "whole ranks of its front")

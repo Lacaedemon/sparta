@@ -41,9 +41,10 @@ static func in_reach(u: Unit, count: int) -> int:
 
 
 ## `line` (the men in front, `u`'s body indices, sorted) and every man behind them who has a foe
-## before him in reach. A block drawn up to fight its own way is closed to foes that way; over a flank
-## or the rear its ranks lie open like lanes, and foes come in between the men.
-static func with_foes_before(u: Unit, count: int, line: PackedInt32Array) -> PackedInt32Array:
+## before him in reach as he faces, `facing`, or on any side of him when it is zero. A block drawn up
+## to fight its own way is closed to foes that way; over a flank or the rear its ranks lie open like
+## lanes, and foes come in between the men.
+static func with_foes_before(u: Unit, count: int, line: PackedInt32Array, facing: Vector2) -> PackedInt32Array:
 	look_round(u)
 	var r: float = u.soldier_body_radius()
 	var reach: float = u.soldier_reach()
@@ -53,7 +54,7 @@ static func with_foes_before(u: Unit, count: int, line: PackedInt32Array) -> Pac
 		if k < line.size() and line[k] == i:
 			k += 1
 			out.push_back(i)
-		elif SoldierEnemyProximity.has_enemy_within(u._sim_soldier_pos[i], u.team, r, reach, u.facing):
+		elif SoldierEnemyProximity.has_enemy_within(u._sim_soldier_pos[i], u.team, r, reach, facing):
 			out.push_back(i)
 	return out
 

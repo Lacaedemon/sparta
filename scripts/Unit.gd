@@ -12288,15 +12288,16 @@ func engaged_soldier_indices(count: int, use_cache: bool = true) -> PackedInt32A
 func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 	if not is_engaged() or count <= 0:
 		return PackedInt32Array()
-	return _men_before_the_foe(count)
+	return _men_before_the_foe(count, facing)
 
 
 ## The men a foe meets: the ranks the men have in front of them and, in a block whose men have turned
-## off its front, whoever behind those has a foe before him too (MenAhead). A square: its threatened men.
-func _men_before_the_foe(count: int) -> PackedInt32Array:
+## off its front, whoever behind those has a foe before him too: before him facing `toward`, or on any
+## side of him when it is zero (MenAhead). A square: its threatened men.
+func _men_before_the_foe(count: int, toward: Vector2) -> PackedInt32Array:
 	var line: PackedInt32Array = _select_near_front_indices(count, near_front_forward(), -1,
 			MenAhead.in_reach(self, count))
-	return line if in_square() or not MenAhead.off_their_front(self) else MenAhead.with_foes_before(self, count, line)
+	return line if in_square() or not MenAhead.off_their_front(self) else MenAhead.with_foes_before(self, count, line, toward)
 
 
 ## Which of this regiment's own soldiers get soldier-level contact/melee resolution, for
@@ -12305,8 +12306,9 @@ func _men_before_the_foe(count: int) -> PackedInt32Array:
 ## _in_enemy_contact's own doc comment: a unit "disengaging" under a plain move order still
 ## has soldiers whose BODIES must not walk through an enemy's, even though it isn't
 ## fighting (no melee/steering changes -- those stay on the state-gated function above, so
-## disengaging still means no strikes exchanged and no combat morale loss). Deliberately
-## NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
+## disengaging still means no strikes exchanged and no combat morale loss). A body meets a foe on any
+## side of it, so riders who turn to draw off as they strike home still meet the men they ride into.
+## Deliberately NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
 ## OrderGuards.current_engaged_fraction, position_anchor_indices) are few per tick.
 ##
 ## A runner who only runs puts a formed unit in no contact (ManContact), so its men are not in this
@@ -12315,7 +12317,7 @@ func _men_before_the_foe(count: int) -> PackedInt32Array:
 func contact_soldier_indices(count: int) -> PackedInt32Array:
 	if not (is_engaged() or _in_enemy_contact) or count <= 0:
 		return PackedInt32Array()
-	return _men_before_the_foe(count)
+	return _men_before_the_foe(count, Vector2.ZERO)
 
 
 ## Which of this regiment's own soldiers get ENGAGED BODY DYNAMICS in SoldierBodies.step()
