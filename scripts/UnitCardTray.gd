@@ -438,6 +438,9 @@ func _on_group_selector_changed(value: float) -> void:
 ## unit SET the tray should show changes identity (a group switch), as opposed to
 ## sync_units()'s incremental prune-dead-then-place-new-arrivals update for the same group.
 func reset_and_sync(units: Array) -> void:
+	if _rows_container != null:
+		for row in _rows_container.get_children():   # other units, seen from the first card
+			(row.get_child(1) as ScrollContainer).get_h_scroll_bar().value = 0.0
 	_grid.clear()
 	_append_empty_row()   # keeps the always-at-least-one-row invariant _ready() establishes,
 	                      # even when `units` is empty (a bound group with no live members) --

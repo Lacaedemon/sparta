@@ -546,3 +546,7 @@ func test_a_long_line_stays_scrolled_when_the_tray_is_rebuilt() -> void:
 	await wait_process_frames(3)
 	bar = (tray._rows_container.get_child(0).get_child(1) as ScrollContainer).get_h_scroll_bar()
 	assert_eq(bar.value, 200.0)
+	tray.reset_and_sync(units)
+	await wait_process_frames(3)
+	bar = (tray._rows_container.get_child(0).get_child(1) as ScrollContainer).get_h_scroll_bar()
+	assert_eq(bar.value, 0.0, "another group is seen from its first card")

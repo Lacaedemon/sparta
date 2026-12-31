@@ -1001,40 +1001,28 @@ func _on_planned(plan: Dictionary, why_not: String, done_with: Array) -> void:
 	get_tree().paused = false
 
 
-## The most ticks a frame may run, as the engine had it before this battle cut it; 0 while it is not cut.
+## The most ticks a frame may run, as the engine had it before this battle cut it to one; 0 while it is not cut.
 var _uncut_steps: int = 0
-
-
-## Whether to run fewer ticks a frame while the battle cannot keep up (FrameSteps). With no screen
-## there is no picture to keep moving, and a frame of a film stands for a set time however long it
-## takes to work out.
-var keep_picture_moving: bool = DisplayServer.get_name() != "headless" and not OS.has_feature("movie")
-## The seconds a tick takes to work out, as the engine has measured it.
-var tick_cost: Callable = Performance.get_monitor.bind(Performance.TIME_PHYSICS_PROCESS)
 
 
 ## In a replay, set the pace that the coming tick was fought at. It has to be set before that tick
 ## opens, since a tick is given its length then. The engine reads the pace once a frame, for every
 ## tick it runs in that frame, so a frame runs one tick at most while a change is near.
 func _keep_recorded_pace() -> void:
-	var full: int = _uncut_steps if _uncut_steps > 0 else Engine.max_physics_steps_per_frame
-	var most: int = full
-	if keep_picture_moving:
-		most = FrameSteps.allowed(tick_cost.call(), 1.0 / Engine.physics_ticks_per_second, full)
-	if Replay.mode == Replay.Mode.PLAYBACK:
-		var recorded_scale: float = Replay.time_scale_for_tick(_tick)
-		if recorded_scale > 0.0:
-			SimClock.fight_at(recorded_scale)
-		if Replay.time_scale_changes_between(_tick, _tick + most):
-			most = 1
-	if most == full:
+	if Replay.mode != Replay.Mode.PLAYBACK:
+		return
+	var recorded_scale: float = Replay.time_scale_for_tick(_tick)
+	if recorded_scale > 0.0:
+		SimClock.fight_at(recorded_scale)
+	var most: int = _uncut_steps if _uncut_steps > 0 else Engine.max_physics_steps_per_frame
+	if not Replay.time_scale_changes_between(_tick, _tick + most):
 		_give_back_steps()
-	else:
-		_uncut_steps = full
-		Engine.max_physics_steps_per_frame = most
+	elif _uncut_steps == 0:
+		_uncut_steps = most
+		Engine.max_physics_steps_per_frame = 1
 
 
-## Let a frame run as many ticks again as it could before this battle cut it.
+## Let a frame run as many ticks again as it could before this battle cut it to one.
 func _give_back_steps() -> void:
 	if _uncut_steps > 0:
 		Engine.max_physics_steps_per_frame = _uncut_steps
