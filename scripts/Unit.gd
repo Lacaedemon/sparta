@@ -10260,10 +10260,8 @@ func release_soldier_facing() -> void:
 
 ## True when the unit can arm a standalone drill (about-face / quarter-turn / wheel) right
 ## now: standing idle -- not fighting, bodies seeded, no march or attack/support duty in
-## flight, not parked in a reform hold, and no other maneuver already running. The drills
-## are unrecorded gestures, so refusing them while any live behaviour runs keeps them from
-## clobbering the order that behaviour runs off (and keeps the live queue no further from
-## its replay than the old drill flags did).
+## flight, not parked in a reform hold, and no other maneuver already running. Refusing
+## a drill while any live behaviour runs keeps it from clobbering the order that behaviour runs off.
 func _can_drill() -> bool:
 	return state != State.FIGHTING and not _sim_soldier_facing.is_empty() \
 			and not has_move_target and target_enemy == null and support_target == null \
@@ -10283,7 +10281,7 @@ func _can_drill() -> bool:
 ## _formation_angle -- the same mechanism the quarter-turn and engage-turn use -- so
 ## soldier_world_slots reproduces each body's own pre-turn slot under the new facing,
 ## instead of the front/rear ranks trading slots. The standalone drill is a queue entry
-## (an ABOUT_FACE order created here, unrecorded); it no-ops unless the unit stands idle.
+## (an ABOUT_FACE order created here); it no-ops unless the unit stands idle.
 func conversio() -> void:
 	if not _can_drill():
 		return
@@ -10299,7 +10297,7 @@ func conversio() -> void:
 ## each man just turns where they stand. facing rotates toward the target with the arrival frozen so
 ## the bodies hold their ground; on arrival _formation_angle absorbs the rotation so
 ## soldier_world_slots reproduces the men's positions (no transpose, no relabel). A queue
-## entry like the about-face drill (a QUARTER_TURN order, unrecorded); it no-ops unless the
+## entry like the about-face drill (a QUARTER_TURN order); it no-ops unless the
 ## unit stands idle -- re-arming mid-turn would reset the start heading and corrupt the
 ## settled offset.
 func quarter_turn(dir: int) -> void:
@@ -10656,9 +10654,7 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## full rank leads the whole way for every variant, historical timing nuances aside -- a
 ## reasonable, stated simplification for this prototype (see the PR description for the design
 ## note). A standalone drill queue entry like conversio/quarter_turn/wheel: no-ops (per
-## _can_drill()) unless the unit stands idle. UNLIKE the visual-only conversio/quarter-turn
-## drills, a Macedonian/Laconian countermarch moves the regiment (position, not just facing),
-## which the sim reads -- so, like a wheel, it is issued through the recorded order path
+## _can_drill()) unless the unit stands idle. Like every drill it is issued through the recorded order path
 ## (Battle.enqueue_countermarch / ORDER_COUNTERMARCH), not called directly by the input layer.
 ## Its men cross the block (the reform marches the short rear rank's files through to the new
 ## front, and arms the mirror) only when its rear rank is short: a full block's half-turn already

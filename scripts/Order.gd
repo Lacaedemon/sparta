@@ -30,12 +30,9 @@ extends RefCounted
 ## fatigue, a per-order elapsed-tick counter) -- no wall-clock, no RNG -- so it evaluates
 ## identically on replay (docs/orders-queue-design.md, "Two invariants").
 
-## The order kinds phases 1-3 cover. Most arrive via Battle's recorded/replayed
-## order-dispatch path; the two standalone drills (ABOUT_FACE / QUARTER_TURN, the V/Q/E
-## keys) are queue entries created by Unit itself and deliberately NOT recorded -- see
-## SelectionManager.gd for why the drill gestures stay out of the replay stream. The queue
-## is not serialized, so an unrecorded drill order changes nothing about what a replay
-## reproduces (exactly as the old drill flags didn't).
+## The order kinds phases 1-3 cover. They arrive via Battle's recorded/replayed order-dispatch
+## path; a drill's own order (a wheel, or the ABOUT_FACE / QUARTER_TURN of the V/Q/E keys,
+## Battle.ORDER_TURN_IN_PLACE) is made by the Unit as the command reaches it.
 enum Type {
 	MOVE,       ## March to a destination (a waypoint leg or a plain move); carries an execution
 	            ## style chosen by geometry at issue time (direct march, or an about-face phase
@@ -51,10 +48,10 @@ enum Type {
 	            ## file-halve maneuver -- same execution, different caller-derived target width.
 	            ## Instantaneous.
 	ABOUT_FACE,   ## Standalone conversio drill (V key): every soldier reverses 180° in place.
-	              ## Created by Unit.conversio(), not recorded. Appended after the phase-1 types
+	              ## Created by Unit.conversio(). Appended after the phase-1 types
 	              ## so recorded transcripts keep their type values stable.
 	QUARTER_TURN, ## Standalone quarter-turn drill (Q/E keys): every soldier pivots 90° in place.
-	              ## Created by Unit.quarter_turn(), not recorded.
+	              ## Created by Unit.quarter_turn().
 	STANCE,       ## Standalone stance change (no movement): writes the durable order_mode
 	              ## and/or the intra-unit rank-relief mode on the unit. Instantaneous, like
 	              ## FORMATION/FRONTAGE. Appended after the phase-2 types so recorded

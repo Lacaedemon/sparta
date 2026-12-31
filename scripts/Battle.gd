@@ -138,9 +138,8 @@ enum RankRelief { LEAVE = 0, ON = 1, OFF = 2 }
 # (Unit.CountermarchVariant -- Macedonian/advance, Laconian/withdraw, Choral-Persian/same
 # ground), carried in the "x" field. Unit.countermarch() creates and installs its own composite
 # order (about-face, then reform, then the variant's march) when the unit stands idle, and
-# no-ops otherwise -- the same refusal contract Unit.wheel() already has. UNLIKE the visual-only
-# conversio/quarter-turn drills, a Macedonian/Laconian countermarch moves the regiment (position
-# AND facing), which the sim reads, so it IS recorded and replayed like a move (see ORDER_WHEEL).
+# no-ops otherwise -- the same refusal contract Unit.wheel() already has. Recorded and replayed like
+# a move (see ORDER_WHEEL).
 const ORDER_COUNTERMARCH := -8
 # Sentinel for a unit-settings-only order (no movement, no target): writes the durable
 # per-unit walk_advance, reform_before_move, file_major_reform_mode toggles and/or
@@ -217,10 +216,13 @@ const ORDER_SWITCH_WEAPON := -14
 # frontage it now presents (an explicatio measured against the NEW facing). Unit.
 # quarter_turn_explicatio() builds and installs its own COMBO composite when the unit
 # stands idle, and no-ops otherwise -- the same refusal contract Unit.wheel()/
-# countermarch() have. UNLIKE the visual-only quarter-turn drill, the explicatio reshapes
-# the block, which the sim reads, so the combo IS recorded and replayed like a file-double
-# (see ORDER_FRONTAGE_ONLY / ORDER_COUNTERMARCH).
+# countermarch() have. Recorded and replayed like a file-double (see ORDER_FRONTAGE_ONLY).
 const ORDER_TURN_EXPLICATIO := -15
+# Sentinel for every man turning where he stands (V, Q and E): which way rides in the "x" field
+# (TurnInPlace). Which way a block faces decides what it sees, whom it strikes and how hard it is
+# struck, so the turn is recorded like any other order, and goes to the unit as any other does.
+const ORDER_TURN_IN_PLACE := -16
+enum TurnInPlace { LEFT = -1, RIGHT = 1, ABOUT = 2 }
 
 ## Order modes: the "stance" an order applies to its units. NORMAL is the
 ## standard move/attack behaviour. Stances are chosen by the player's armed
@@ -3400,6 +3402,21 @@ func enqueue_wheel(uids: Array, dir: int) -> void:
 	_apply_order_live(cmd)
 
 
+## Every man of each selected unit turns where he stands, `way` (TurnInPlace). See ORDER_TURN_IN_PLACE.
+func enqueue_turn_in_place(uids: Array, way: int) -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return
+	var cmd := {
+		"units": uids,
+		"x": float(way),
+		"y": 0.0,
+		"target": ORDER_TURN_IN_PLACE,
+		"mode": OrderMode.NORMAL,
+	}
+	_pending_orders.append(cmd)
+	_apply_order_live(cmd)
+
+
 ## Countermarch (exelismos): each selected unit reverses which end of its block faces the
 ## enemy by marching files through each other, in `variant` (Unit.CountermarchVariant), which
 ## rides in the "x" field. Recorded so replays reproduce it -- see ORDER_COUNTERMARCH.
@@ -3880,6 +3897,17 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
 				u.wheel(wheel_dir)
+		return
+	# Every man turns where he stands. Unit.conversio() and quarter_turn() each install their own
+	# order when the unit stands idle, and leave a busy one's order alone.
+	if target_uid == ORDER_TURN_IN_PLACE:
+		var way: int = int(round(float(cmd["x"])))
+		for uid in cmd["units"]:
+			var u: Unit = _unit_by_uid(int(uid))
+			if u != null and way == TurnInPlace.ABOUT:
+				u.conversio()
+			elif u != null:
+				u.quarter_turn(way)
 		return
 	# Countermarch: reverse which end of the block faces the enemy via a file countermarch.
 	# The variant rides in "x". Unit.countermarch() builds its own composite order (about-face,

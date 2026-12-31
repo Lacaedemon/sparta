@@ -1,0 +1,8 @@
+{
+ "input": "demos/inputs/turn-about-by-rider-2533.json",
+ "caption": "Orders go by rider here, and two blocks are ordered to face about (V). Each block turns when its own rider has told it, the near one first. Before, both turned at the key press, with no word sent, and a replay of the battle left the turn out.",
+ "fixed_fps": 30,
+ "max_frames": 220,
+ "fps": 15,
+ "width": 720
+}
