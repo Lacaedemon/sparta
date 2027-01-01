@@ -206,20 +206,24 @@ jobs:
   # Render + deploy via the shared reusable workflow (Morrison-Lab/gha). It checks
   # out the repo, pulls the demo-media artifact into website/media, renders the
   # Quarto project, and deploys to the gh-pages branch. Skipped when the clips could not
-  # be gathered: an old site with its clips beats a new one without. Its own download of
-  # the artifact is best-effort, so a failure there still deploys without clips. As of
-  # gha v2 the deploy pushes to gh-pages (not the Pages artifact), so the job needs
-  # contents: write rather than pages/id-token.
+  # be gathered, or when the workflow cannot download them (require-pre-render-artifact):
+  # an old site with its clips beats a new one without. The deploy pushes to gh-pages
+  # (not the Pages artifact), so the job needs contents: write rather than
+  # pages/id-token.
+  # Keep this and website-preview-deploy.yml at v3 or later. At v2 both wait in one
+  # queue, where GitHub keeps a single waiting job, so a PR preview cancels a finished
+  # site publish before it deploys.
   publish:
     needs: [demo-media]
     if: ${{ !cancelled() && needs.demo-media.result == 'success' }}
     permissions:
       contents: write
-    uses: Morrison-Lab/gha/.github/workflows/quarto-publish.yml@v2
+    uses: Morrison-Lab/gha/.github/workflows/quarto-publish.yml@v3
     with:
       path: website
       pre-render-artifact: demo-media
       pre-render-artifact-path: website/media
+      require-pre-render-artifact: true
 
   # Main-branch deploy and recording failures only show in the Actions tab unless
   # something files an issue. Repeat failures comment on the issue already open for this

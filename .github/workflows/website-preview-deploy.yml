@@ -9,6 +9,10 @@
 # workflow (website-preview.yml). `workflow_run` triggers only fire when this
 # file lives on the default branch (main) -- so previews start deploying once
 # this lands on main, NOT on the PR that introduces it.
+#
+# Keep this at v3 or later: at v2 every PR's preview and the main site wait in one
+# queue, where GitHub keeps a single waiting job and cancels the rest. From v3 each PR
+# has its own queue, and the newest commit's preview wins.
 name: Website Preview Deploy
 
 on:
@@ -22,4 +26,4 @@ jobs:
       contents: write
       pull-requests: write
       actions: read
-    uses: Morrison-Lab/gha/.github/workflows/preview-deploy.yml@v2
+    uses: Morrison-Lab/gha/.github/workflows/preview-deploy.yml@v3
