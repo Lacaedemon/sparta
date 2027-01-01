@@ -7269,12 +7269,12 @@
           "soldier_summary": {
             "bbox": [
               165.13,
-              89.19
+              88.76
             ],
             "broken_count": 0,
             "centroid": [
-              486.97,
-              643.41
+              487.0,
+              643.51
             ],
             "count": 56,
             "prone_count": 0
@@ -7282,11 +7282,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               8.256,
-              4.459
+              4.438
             ],
             "centroid_m": [
-              24.349,
-              32.17
+              24.35,
+              32.176
             ]
           },
           "soldiers": 56,
@@ -7474,12 +7474,12 @@
           "soldier_summary": {
             "bbox": [
               181.83,
-              85.39
+              82.16
             ],
             "broken_count": 0,
             "centroid": [
-              486.99,
-              642.5
+              487.2,
+              643.06
             ],
             "count": 56,
             "prone_count": 0
@@ -7487,11 +7487,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               9.092,
-              4.269
+              4.108
             ],
             "centroid_m": [
-              24.35,
-              32.125
+              24.36,
+              32.153
             ]
           },
           "soldiers": 56,
@@ -7620,7 +7620,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 1.4 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 1.4 m/s\nAccel: +0.3 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -7632,7 +7632,7 @@
           "anchor_held": false,
           "blow_beats": 0,
           "body_overlap_max": 0.0,
-          "compression_max": 40.1,
+          "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -7661,12 +7661,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            487.04,
-            639.49
+            487.19,
+            639.47
           ],
           "position_m": [
-            24.352,
-            31.974
+            24.359,
+            31.973
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -7679,12 +7679,12 @@
           "soldier_summary": {
             "bbox": [
               212.41,
-              78.65
+              70.11
             ],
             "broken_count": 0,
             "centroid": [
-              487.06,
-              640.57
+              487.66,
+              641.68
             ],
             "count": 56,
             "prone_count": 0
@@ -7692,11 +7692,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               10.62,
-              3.932
+              3.505
             ],
             "centroid_m": [
-              24.353,
-              32.028
+              24.383,
+              32.084
             ]
           },
           "soldiers": 56,
@@ -7825,7 +7825,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 1.1 m/s\nAccel: -1.0 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 1.1 m/s\nAccel: -1.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -7836,7 +7836,7 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.0,
+          "body_overlap_max": 0.001,
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": null,
@@ -7866,12 +7866,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            487.13,
-            639.41
+            487.15,
+            639.43
           ],
           "position_m": [
-            24.357,
-            31.97
+            24.358,
+            31.971
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -7883,25 +7883,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              255.97,
-              69.38
+              255.83,
+              56.67
             ],
             "broken_count": 0,
             "centroid": [
-              487.1,
-              639.12
+              488.39,
+              640.5
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              12.799,
-              3.469
+              12.792,
+              2.833
             ],
             "centroid_m": [
-              24.355,
-              31.956
+              24.419,
+              32.025
             ]
           },
           "soldiers": 56,
@@ -8030,7 +8030,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.7 m/s\nAccel: -0.4 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.6 m/s\nAccel: -0.6 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -8071,12 +8071,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            487.17,
-            639.13
+            486.96,
+            639.44
           ],
           "position_m": [
-            24.358,
-            31.956
+            24.348,
+            31.972
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -8088,25 +8088,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              294.37,
-              65.08
+              295.84,
+              43.52
             ],
             "broken_count": 0,
             "centroid": [
-              487.76,
-              638.55
+              489.21,
+              639.91
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              14.718,
-              3.254
+              14.792,
+              2.176
             ],
             "centroid_m": [
-              24.388,
-              31.927
+              24.461,
+              31.995
             ]
           },
           "soldiers": 56,
@@ -8235,7 +8235,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: -0.9 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.2 m/s\nAccel: -0.6 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -8276,12 +8276,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            487.78,
-            638.82
+            486.92,
+            639.36
           ],
           "position_m": [
-            24.389,
-            31.941
+            24.346,
+            31.968
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -8293,25 +8293,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              318.29,
-              60.43
+              320.29,
+              37.36
             ],
             "broken_count": 0,
             "centroid": [
-              489.11,
-              638.46
+              489.71,
+              639.69
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              15.915,
-              3.022
+              16.015,
+              1.868
             ],
             "centroid_m": [
-              24.456,
-              31.923
+              24.485,
+              31.984
             ]
           },
           "soldiers": 56,
@@ -8440,7 +8440,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.2 m/s\nAccel: -0.2 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.2 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -8481,12 +8481,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.06,
-            638.49
+            486.98,
+            639.28
           ],
           "position_m": [
-            24.403,
-            31.924
+            24.349,
+            31.964
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -8498,25 +8498,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              325.49,
-              55.54
+              324.02,
+              36.23
             ],
             "broken_count": 0,
             "centroid": [
-              489.88,
-              638.3
+              489.95,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              16.274,
-              2.777
+              16.201,
+              1.812
             ],
             "centroid_m": [
-              24.494,
-              31.915
+              24.498,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -8642,7 +8642,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.3 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -8683,12 +8683,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.33,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.416,
-            31.917
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -8700,25 +8700,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              325.81,
-              53.81
+              324.0,
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              489.8,
-              638.37
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              16.29,
-              2.69
+              16.2,
+              1.8
             ],
             "centroid_m": [
-              24.49,
-              31.919
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -8844,7 +8844,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.2 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -8885,12 +8885,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.917
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -8902,25 +8902,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              335.25,
-              54.05
+              324.0,
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              489.67,
-              638.55
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              16.762,
-              2.702
+              16.2,
+              1.8
             ],
             "centroid_m": [
-              24.483,
-              31.928
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -9087,12 +9087,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.35,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.917
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -9104,25 +9104,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              336.96,
-              52.88
+              324.0,
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              489.78,
-              638.69
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              16.848,
-              2.644
+              16.2,
+              1.8
             ],
             "centroid_m": [
-              24.489,
-              31.935
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -9248,7 +9248,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.2 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -9289,12 +9289,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -9306,25 +9306,25 @@
           ],
           "soldier_summary": {
             "bbox": [
-              331.36,
-              53.07
+              324.0,
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
               489.91,
-              638.75
+              639.59
             ],
             "count": 56,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              16.568,
-              2.653
+              16.2,
+              1.8
             ],
             "centroid_m": [
               24.496,
-              31.937
+              31.98
             ]
           },
           "soldiers": 56,
@@ -9450,7 +9450,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -9491,12 +9491,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -9509,12 +9509,12 @@
           "soldier_summary": {
             "bbox": [
               324.0,
-              52.56
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              490.16,
-              638.77
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -9522,11 +9522,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               16.2,
-              2.628
+              1.8
             ],
             "centroid_m": [
-              24.508,
-              31.938
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -9652,7 +9652,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -9693,12 +9693,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -9711,12 +9711,12 @@
           "soldier_summary": {
             "bbox": [
               324.0,
-              52.07
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              490.37,
-              638.71
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -9724,11 +9724,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               16.2,
-              2.604
+              1.8
             ],
             "centroid_m": [
-              24.518,
-              31.936
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -9895,12 +9895,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -9913,12 +9913,12 @@
           "soldier_summary": {
             "bbox": [
               324.0,
-              50.64
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              490.28,
-              638.8
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -9926,11 +9926,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               16.2,
-              2.532
+              1.8
             ],
             "centroid_m": [
-              24.514,
-              31.94
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -10097,12 +10097,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -10115,12 +10115,12 @@
           "soldier_summary": {
             "bbox": [
               324.0,
-              46.29
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              490.36,
-              638.94
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -10128,11 +10128,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               16.2,
-              2.315
+              1.8
             ],
             "centroid_m": [
-              24.518,
-              31.947
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -10258,7 +10258,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -10299,12 +10299,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.35,
-            638.32
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -10317,12 +10317,12 @@
           "soldier_summary": {
             "bbox": [
               324.0,
-              41.23
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              490.69,
-              638.87
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -10330,11 +10330,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               16.2,
-              2.061
+              1.8
             ],
             "centroid_m": [
-              24.535,
-              31.943
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -10501,12 +10501,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.32
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -10519,12 +10519,12 @@
           "soldier_summary": {
             "bbox": [
               324.0,
-              36.55
+              36.0
             ],
             "broken_count": 0,
             "centroid": [
-              490.84,
-              638.8
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -10532,11 +10532,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               16.2,
-              1.827
+              1.8
             ],
             "centroid_m": [
-              24.542,
-              31.94
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -10703,12 +10703,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -10725,8 +10725,8 @@
             ],
             "broken_count": 0,
             "centroid": [
-              490.96,
-              638.8
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -10737,8 +10737,8 @@
               1.8
             ],
             "centroid_m": [
-              24.548,
-              31.94
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -10905,12 +10905,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.34,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.916
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -10927,8 +10927,8 @@
             ],
             "broken_count": 0,
             "centroid": [
-              491.14,
-              638.71
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -10939,8 +10939,8 @@
               1.8
             ],
             "centroid_m": [
-              24.557,
-              31.936
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -11066,7 +11066,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.2 m/s²",
+        "info_text": "Infantry 1  (+1 more)\nType: Infantry\nCommander: Centurion\nSoldiers: 56 / 56\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 19 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -11107,12 +11107,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.33,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.917
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -11129,8 +11129,8 @@
             ],
             "broken_count": 0,
             "centroid": [
-              491.22,
-              638.65
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -11141,8 +11141,8 @@
               1.8
             ],
             "centroid_m": [
-              24.561,
-              31.933
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -11309,12 +11309,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.33,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.917
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -11331,8 +11331,8 @@
             ],
             "broken_count": 0,
             "centroid": [
-              491.23,
-              638.65
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -11343,8 +11343,8 @@
               1.8
             ],
             "centroid_m": [
-              24.561,
-              31.933
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -11511,12 +11511,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.33,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.917
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -11533,8 +11533,8 @@
             ],
             "broken_count": 0,
             "centroid": [
-              491.23,
-              638.65
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -11545,8 +11545,8 @@
               1.8
             ],
             "centroid_m": [
-              24.561,
-              31.933
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
@@ -11713,12 +11713,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            488.33,
-            638.33
+            487.02,
+            639.27
           ],
           "position_m": [
-            24.417,
-            31.917
+            24.351,
+            31.963
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -11735,8 +11735,8 @@
             ],
             "broken_count": 0,
             "centroid": [
-              491.23,
-              638.65
+              489.91,
+              639.59
             ],
             "count": 56,
             "prone_count": 0
@@ -11747,8 +11747,8 @@
               1.8
             ],
             "centroid_m": [
-              24.561,
-              31.933
+              24.496,
+              31.98
             ]
           },
           "soldiers": 56,
