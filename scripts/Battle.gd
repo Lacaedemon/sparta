@@ -4454,7 +4454,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# already under way.
 				var wheel_turn: bool = rear_move and UnitManeuver.is_wheel_turn(u.facing, move_vec)
 				# Drag-to-form-up: apply frontage/facing immediately so soldiers begin
-				# adjusting during the reform phase rather than after the march starts.
+				# adjusting during the reform phase rather than after the march starts. A unit with
+				# no room beside it to widen where it stands does so at its mark (WidensAtMark).
 				# Also hold the DEPLOYED facing for the whole march (ordered_facing, the same
 				# "maneuvering" mechanism a side-step uses) instead of letting _move_to's
 				# ordinary centre-pivot re-aim the block at its travel direction: a form-up's
@@ -4468,7 +4469,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					u.deploy_facing = Vector2.from_angle(float(cmd["face"]))
 					u.ordered_facing = u.deploy_facing
 					if cmd.has("frontage"):
-						u.set_frontage(int(cmd["frontage"]))
+						WidensAtMark.order(u, int(cmd["frontage"]), u.deploy_facing)
 					reshape_timeout = u._reshape_timeout(old_files)
 				# Facing is not snapped here: an orderly move centre-pivots gradually toward
 				# its heading in Unit (turning in place during the reform hold and as it

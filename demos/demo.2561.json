@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/side-by-side-2561.json",
+  "caption": "Two blocks of infantry stand side by side and are dragged into one line of 19 files each. The one on the right has free ground beside it and widens where it stands. The one on the left now has that wider front beside it, so it marches off at once on the front it has and widens at its place in the line. Before, both widened at once into each other, and neither had moved half a minute later.",
+  "fixed_fps": 30,
+  "max_frames": 855,
+  "fps": 15,
+  "width": 720
+}

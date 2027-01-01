@@ -461,6 +461,7 @@ res://test/unit/test_wheel.gd	9
 res://test/unit/test_wheel_among_friends.gd	176
 res://test/unit/test_wheel_battle.gd	194
 res://test/unit/test_wheel_turn_maneuver.gd	7
+res://test/unit/test_widens_at_mark.gd	33
 res://test/unit/test_widens_beside_friends.gd	344
 res://test/unit/test_word_to_general.gd	104
 res://test/unit/test_world_scale.gd	6
