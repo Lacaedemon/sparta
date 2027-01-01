@@ -1048,6 +1048,10 @@ func show_unit(u, group_count: int) -> void:
 	lines.append("Formation: %s" % formation_caption(u, u.formation_mode))
 	lines.append("Width: %s" % UnitFormation.files_label_for_unit(u, UnitFormation.frontage(u)))
 	lines.append("Order: %s" % u.order_summary())
+	var battle: Node = get_parent()
+	var at_signal: String = battle.signal_words(u) if battle != null and battle.has_method("signal_words") else ""
+	if at_signal != "":
+		lines.append("At the signal: %s" % at_signal)
 	# The side's faction identity and its named historical doctrine, present only when this
 	# battle was told one -- absent entirely otherwise, matching the "Cohesion"/"Training"
 	# lines above that only appear when they apply. Faction.get_strategy_name is a display
@@ -1131,6 +1135,9 @@ func hud_state() -> Dictionary:
 	}
 
 
+## The cold a unit's men have to be in, in degrees of muscle warmth lost, before its panel says so: 1% of their strength.
+const COLD_SHOWN_C := 0.2
+
 # Selected-unit acceleration readout: the change per second of the shown unit's mean
 # soldier speed, sampled once per physics tick (so the derivative reads in sim time,
 # holding its last value while the game is paused). Keyed by unit uid so switching
@@ -1173,7 +1180,10 @@ func _dynamic_stats(u) -> String:
 					u._sim_soldier_stamina, u._sim_soldier_hp)
 	if not far and u._sim_soldier_stamina.is_empty():
 		stamina = Vector2(profile["max_stamina"], 0.0)   # bodies not seeded yet
-	return "\n".join([
+	var cold: float = ColdWater.mean(u)
+	var cold_line: Array = [] if cold < COLD_SHOWN_C \
+			else ["Cold: %d%% weaker" % roundi(100.0 * (1.0 - ColdWater.strength(cold)))]
+	return "\n".join(cold_line + [
 		"HP per man: %.0f ±%.0f of %.0f" % [hp.x, hp.y, profile["max_health"]],
 		"Stamina per man: %.0f ±%.0f of %.0f" % [stamina.x, stamina.y, profile["max_stamina"]],
 		"Gait: %s" % gait_text,

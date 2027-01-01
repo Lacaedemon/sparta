@@ -523,8 +523,8 @@ func test_an_about_face_takes_the_roles_and_keeps_the_files() -> void:
 		await _free_battle()
 
 
-## A countermarch since the explicatio turns the block about, so the heads of its intervals stand
-## at its rear: the roles go, and N narrows with the lateral deal. Nor is a block undone while an
+## A countermarch since the explicatio turns the block about and numbers its files from the other
+## end: the roles go, and N narrows with the lateral deal. Nor is a block undone while an
 ## about-face's mirror still stands over its files.
 func test_a_turned_block_is_not_undone() -> void:
 	var u: Unit = await _stage()
@@ -536,7 +536,7 @@ func test_a_turned_block_is_not_undone() -> void:
 	u._formation_mirror_x = false
 	_battle.enqueue_countermarch([u.uid], Unit.CountermarchVariant.CHORAL)
 	var turned: bool = false
-	for _t in range(600):
+	for _t in range(2400):   # the men open out first and go round one after another
 		await get_tree().physics_frame
 		turned = turned or u._sim_soldier_role.is_empty()
 		if turned and u.state == Unit.State.IDLE and not u.has_move_target:

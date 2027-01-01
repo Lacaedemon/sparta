@@ -16,10 +16,11 @@ static func is_carried(cmd: Dictionary) -> bool:
 	return not UNCARRIED.has(int(cmd["target"]))
 
 
-## Whether a call or a flag can say it: go in, come away, or halt. Whom to go in at is
-## taken as arranged before, though the player picks him in the moment.
+## Whether a call or a flag can say it: go in, come away, halt, or do as you were told beforehand. Whom
+## to go in at is taken as arranged before, though the player picks him in the moment.
 static func can_signal(cmd: Dictionary, target: Unit, team: int, by_uid: Callable) -> bool:
-	return int(cmd["target"]) == BattleRef.ORDER_DISENGAGE or _halts(cmd, by_uid) \
+	return [BattleRef.ORDER_DISENGAGE, BattleRef.ORDER_ON_SIGNAL].has(int(cmd["target"])) \
+			or _halts(cmd, by_uid) \
 			or (target != null and target.team != team)
 
 

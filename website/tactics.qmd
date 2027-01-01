@@ -2490,17 +2490,17 @@ With **Reform before move** on, that brief step is taken before the unit steps o
 with it off, the unit marches at once and reforms on arrival, buying speed at the
 price of leading the whole march with its thinnest rank.
 
-This full file-countermarch mechanism is available as its own standalone
+The countermarch is its own standalone
 drill --- see [How to play: Controls](how-to-play.qmd#controls) for the
 Countermarch (exelismos) hotkeys.
 A rear-move order reforms by holding ground;
-the standalone drill runs the full countermarch *deliberately*,
-always bringing a full
-rank forward, and offers a choice of where the whole regiment ends up
-afterward: the same ground (Choral/Persian), withdrawn (Macedonian), or
-advanced (Laconian).
-Use it instead of a rear-move order when you want the full-rank reform without
-also committing to a specific destination.
+in the standalone drill each man goes past the men of his own file,
+so the file leaders end in the new front rank.
+It offers a choice of where the regiment ends up:
+the same ground (Choral/Persian), withdrawn (Macedonian), or advanced (Laconian).
+Use it when you have time and room and want your best men in front.
+A block six men deep needs about 20 seconds in open order, and longer from close order, since it opens out first.
+Until it is done part of the block has its back to each side, and a march order or a fight breaks it off.
 
 ## The centre pivot
 
@@ -4078,6 +4078,12 @@ A custom map can run a river across the field, dark where it is deep and pale at
   In 1 m of water a stream of about 1 m/s, a slow walk, carries a man on foot off his feet.
   A horse stands in more than twice that.
   So a ford that is shallow enough can still be closed to your infantry and open to your cavalry (@fig-swift-ford).
+- **A river may be cold** --- a man in cold water loses strength, the faster the deeper he stands,
+  and wins it back slowly once he is out, over the better part of an hour.
+  Cold men strike weaker blows and ward them off worse (@fig-cold-river).
+  A quick crossing costs next to nothing, and a quarter of an hour breast-deep in water of 5 &deg;C costs about a quarter of a man's strength.
+  The selected unit's panel says how much weaker the cold has made it.
+  A rider sits above most of the water, so it chills him less.
 - **Units find the ford** --- order a unit over and it goes the shortest way with a ford in it.
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
   go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
@@ -4173,6 +4179,22 @@ The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over 
 24 spearmen and 9 horsemen are ordered straight over a river that runs at 1.3 m/s, to the right.
 The near ford is 1 m deep, and the horse take it.
 The stream there would carry a man on foot off his feet, so the spearmen go round by the far ford, half a metre deep.
+:::
+
+::: {#fig-cold-river .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/cold_river.jpg">
+  <source src="media/cold_river.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blue blocks each attack a red block like themselves.
+The men on the left have just spent a quarter of an hour breast-deep in the river behind them, in water of 5 &deg;C, and they break.
+The warm block on the right still holds.
 :::
 
 ::: {#fig-strung-out .demo}
@@ -4659,6 +4681,58 @@ shouted out to each side, so the wings step off last.
 Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man
 brings word back that they will halt short.
 :::
+
+### Telling them beforehand, and giving the signal {#on-the-signal}
+
+At Sellasia in 222 BC the Illyrians in Antigonus's army
+["had been ordered to lie quietly in reserve until, from the other wing, a signal should be made by the king with a scarlet coat stretched upon a spear"](https://cts.perseids.org/read/greekLit/tlg0007/tlg027/perseus-eng2/6.1-6.7)
+(Plutarch, *Philopoemen* 6).
+You can tell your own units beforehand in the same way.
+
+1. Select the units, press <kbd>Alt+G</kbd>, and give the order: a march, an attack, a guard order or a dragged line.
+   That one order waits.
+   <kbd>Alt+G</kbd> again, or <kbd>Esc</kbd>, takes the choice back before you give it.
+1. Each unit that has its order shows a **scarlet pennant**, with a faint line to where it will go or whom it will attack.
+   The unit panel says the same in words.
+   It goes on with what it was doing: a unit on the march finishes its march.
+1. Press <kbd>Alt+Shift+G</kbd> to give the signal to the units you have selected.
+   With none selected, every unit that waits has it.
+
+::: {#fig-on-the-signal .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/on_the_signal.jpg">
+  <source src="media/on_the_signal.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Riders tell three blocks to march, and to wait for the signal.
+Each has its order at a different time, and stands.
+Then a trumpet gives the signal, and all three step off together.
+:::
+
+This matters most where orders travel.
+A flag or a trumpet cannot say where to go, but it can say "do as you were told".
+So the riders go out while there is time, and the signal is with every unit at once.
+The trumpet gives it when every unit that waits is to go, and the flag when only some are.
+With a trumpet heard by all in earshot, every unit that waits and hears it goes, picked out or not.
+Where you chose riders, or word along the line, the signal goes that way too.
+
+- **A later order takes its place.**
+  A fresh march or attack makes the unit forget what it was to do at the signal.
+  Closing up, or a change of width, does not.
+
+- **Men who break forget it.**
+  So does a unit you hand to a subcommander.
+
+- **If its mark is gone, it waits no more.**
+  Its officer tells you so.
+
+- **A relief or a reinforcement goes at once.**
+  It cannot wait for a signal.
 
 ## Disengaging --- a risky lever
 

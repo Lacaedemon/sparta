@@ -220,6 +220,7 @@ static func enemy_contact_impulse(
 ##   delta: time step (seconds)
 ##
 ## Returns: the new velocity after friction damping is applied.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func apply_kinetic_friction(
 	current_velocity: Vector2,
 	mass: float,

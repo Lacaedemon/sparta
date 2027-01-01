@@ -40,7 +40,13 @@ Vector2 tie_break(int lower, int directions) {
 	return -turned;
 }
 
-// The rects of a script's array.
+enum Pass { ANY_OFF_SLOT, SETTLED, STANDOFF, INSIDE, ON_OR_INSIDE, WITHIN, PASSES };
+constexpr const char *PASS_NAMES[PASSES] = { "any_off_slot", "settled", "standoff", "inside",
+	"on_or_inside", "within" };
+int64_t ran[PASSES] = {};
+
+} // namespace
+
 std::vector<Rect2> plain_rects(const TypedArray<Rect2> &rects) {
 	std::vector<Rect2> out;
 	for (int r = 0; r < rects.size(); r++) {
@@ -49,12 +55,20 @@ std::vector<Rect2> plain_rects(const TypedArray<Rect2> &rects) {
 	return out;
 }
 
-enum Pass { ANY_OFF_SLOT, SETTLED, STANDOFF, INSIDE, ON_OR_INSIDE, WITHIN, PASSES };
-constexpr const char *PASS_NAMES[PASSES] = { "any_off_slot", "settled", "standoff", "inside",
-	"on_or_inside", "within" };
-int64_t ran[PASSES] = {};
-
-} // namespace
+PackedInt32Array SpartaBodies::far_from_slot(const PackedVector2Array &pos,
+		const PackedVector2Array &slots, const PackedByteArray &broken, int n, double near_sq) {
+	PackedInt32Array out;
+	ERR_FAIL_COND_V(pos.size() < n || slots.size() < n, out);
+	for (int i = 0; i < n; i++) {
+		if (i < broken.size() && broken[i] != 0) {
+			continue;
+		}
+		if (!(len_sq(slots[i] - pos[i]) <= near_sq)) {
+			out.append(i);
+		}
+	}
+	return out;
+}
 
 bool SpartaBodies::any_off_slot(const PackedVector2Array &pos, const PackedVector2Array &slots,
 		const PackedFloat32Array &hp, const PackedByteArray &broken, const PackedByteArray &engaged,
@@ -235,6 +249,9 @@ Dictionary SpartaBodies::runs() const {
 }
 
 void SpartaBodies::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("step", "given"), &SpartaBodies::step);
+	ClassDB::bind_method(D_METHOD("far_from_slot", "pos", "slots", "broken", "n", "near_sq"),
+			&SpartaBodies::far_from_slot);
 	ClassDB::bind_method(D_METHOD("runs"), &SpartaBodies::runs);
 	ClassDB::bind_method(
 			D_METHOD("any_off_slot", "pos", "slots", "hp", "broken", "engaged", "n", "off_sq"),

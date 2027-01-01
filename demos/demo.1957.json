@@ -2,7 +2,7 @@
   "input": "demos/inputs/countermarch-foe-behind-1957.json",
   "caption": "Red spearmen stand behind two blue blocks that face away from them. The left block countermarches the Macedonian way and ends farther from the foe. The right block countermarches the Laconian way and ends nearer to him. The game used to do each the other way round.",
   "fixed_fps": 30,
-  "max_frames": 250,
+  "max_frames": 750,
   "fps": 15,
   "width": 720
 }

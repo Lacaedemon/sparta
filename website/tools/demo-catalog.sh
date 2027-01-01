@@ -82,6 +82,7 @@ DEMOS=(
   "between_two_rivers|demos/inputs/round-each-other-between-rivers-2364.json|30|1300|720|input"
   "wading|demos/inputs/wading-two-fords.json|30|1200|720|input"
   "swift_ford|demos/inputs/foot-go-round-a-swift-ford-2341.json|30|1760|720|input"
+  "cold_river|demos/inputs/out-of-a-cold-river-2342.json|30|1260|720|input"
   "strung_out|demos/inputs/column-strung-out-in-the-water-2130.json|30|1660|720|input"
   "pin_down|demos/inputs/pin-down-attack.json|30|320|640|input"
   "sweep_routers|demos/inputs/sweep-past-the-fight-1753.json|30|190|720|input"
@@ -110,7 +111,7 @@ DEMOS=(
   "echelon_form_up|demos/inputs/echelon-oblique-form-up.json|30|650|720|input"
   "company_columns|demos/inputs/company-columns-2135.json|30|1250|720|input"
   "tray_formation_deploy|demos/inputs/tray-formation-deploy.json|30|460|720|input"
-  "countermarch|demos/inputs/countermarch-exelismos.json|30|560|640|input"
+  "countermarch|demos/inputs/countermarch-exelismos.json|30|742|640|input"
   "wheel_turn|demos/inputs/wheel-turn-oblique-move.json|30|440|720|input"
   "resize_flank_anchor|demos/inputs/flank-anchored-resize.json|30|160|640|input"
   "cavalry_grid|demos/inputs/cavalry-spacing.json|30|270|640|input"
@@ -228,9 +229,11 @@ DEMOS=(
   "call_to_all|demos/inputs/call-to-all-in-earshot-2262.json|30|420|720|input"
   "turn_about_by_rider|demos/inputs/turn-about-by-rider-2533.json|30|220|720|input"
   "whichever_suits|demos/inputs/whichever-suits-2261.json|30|360|720|input"
+  "on_the_signal|demos/inputs/on-the-signal-2265.json|30|1000|900|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
   "units_answer_together|demos/inputs/units-answer-together-1732.json|30|450|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
+  "square_closes_up|demos/inputs/square-closes-up-2117.json|30|330|720|input"
   "second_line_goes_in|demos/inputs/two-lines-go-in-2489.json|30|950|720|input"
 )
 
