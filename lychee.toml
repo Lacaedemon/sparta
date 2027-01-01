@@ -51,6 +51,12 @@ exclude = [
   # loads in a browser — same false-positive pattern as divideetimperamod.com
   # above. Skip it rather than reddening unrelated PRs on an upstream flake.
   "^https://freesound\\.org",
+  # ambientcg.com and docs.ambientcg.com (linked from docs/asset-sources.md) passed in one
+  # run on PR #2577 and timed out in the next, 50 minutes later, while both pages load in a browser.
+  "^https://(docs\\.)?ambientcg\\.com",
+  # horrd.com (linked from docs/asset-sources.md) answered one of the runner's requests on
+  # PR #2577 with HTTP 503, while the same page loads in a browser.
+  "^https://horrd\\.com",
   # play0ad.com (linked from docs/asset-sources.md, docs/related-games.md)
   # intermittently times out under lychee's 20s budget even though the site
   # loads in a browser.
