@@ -2,8 +2,10 @@ extends Node2D
 ## Draws a scarlet pennant at each unit that waits for its general's signal, and a faint line to where it
 ## is to go or whom it is to attack. Reads, never writes.
 
-const POLE := 3.0 * WorldScale.WU_PER_M
-const PENNANT := 1.6 * WorldScale.WU_PER_M
+const WorldScaleRef = preload("res://scripts/WorldScale.gd")
+
+const POLE := 3.0 * WorldScaleRef.WU_PER_M
+const PENNANT := 1.6 * WorldScaleRef.WU_PER_M
 const SCARLET := Color(0.93, 0.12, 0.08)
 
 var orders: SignalOrders = null

@@ -1045,7 +1045,8 @@ func show_unit(u, group_count: int) -> void:
 	lines.append("Formation: %s" % formation_caption(u, u.formation_mode))
 	lines.append("Width: %s" % UnitFormation.files_label_for_unit(u, UnitFormation.frontage(u)))
 	lines.append("Order: %s" % u.order_summary())
-	var at_signal: String = get_parent().signal_words(u) if get_parent().has_method("signal_words") else ""
+	var battle: Node = get_parent()
+	var at_signal: String = battle.signal_words(u) if battle != null and battle.has_method("signal_words") else ""
 	if at_signal != "":
 		lines.append("At the signal: %s" % at_signal)
 	# The side's faction identity and its named historical doctrine, present only when this
