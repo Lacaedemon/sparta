@@ -1694,6 +1694,8 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.set_formation(d.get("formation", Unit.FORMATION_NORMAL))
 	if d.has("morale"):
 		u.morale = float(d["morale"])
+	if d.has("waded"):
+		ColdWater.has_waded(u, d["waded"])
 	if d.has("ammo"):
 		u.missile_ammo = int(d["ammo"])
 	if d.has("missile_range"):
@@ -1738,6 +1740,8 @@ func _spawn_scenario(specs: Array) -> void:
 			d["soldiers"] = int(spec["count"])
 		if spec.has("morale"):
 			d["morale"] = float(spec["morale"])
+		if spec.has("waded"):   # a cold river its men came through before the battle (ColdWater)
+			d["waded"] = spec["waded"]
 		if spec.has("formation"):
 			d["formation"] = int(spec["formation"])
 		if spec.has("missile"):

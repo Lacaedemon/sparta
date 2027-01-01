@@ -160,6 +160,8 @@ script under `demos/inputs/`:
     Each bank falls `bank_rise_m` from the field to the water's edge over a width of `bank_run_m`, and `shelf_m` is how far the bed takes to reach its full depth.
     `"current_mps": 1.3` makes the water run at that speed, up the axis `flow`, or down it when negative.
     Without it the water stands still, and a ford may give its own (`demos/inputs/foot-go-round-a-swift-ford-2341.json`).
+    `"water_c": 5` says how warm the water is, in degrees Celsius.
+    Cold water weakens the men who stand in it, and a river without this key chills nobody.
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
 
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
@@ -350,6 +352,11 @@ script under `demos/inputs/`:
 
   - `ammo` (optional) -- ammunition count override for the unit's missile profile
     (`-1` for unlimited, positive integer for finite capacity).
+
+  - `waded` (optional) -- a cold river the unit's men came through before the battle, as
+    `{"water_c": 5, "depth_m": 1.2, "minutes": 15, "minutes_since": 10}`.
+    They start as cold as that leaves them (`demos/inputs/out-of-a-cold-river-2342.json`).
+    `minutes_since` is the time they have had on dry land, 0 when left out.
 
   - `under_fire_morale_floor` (optional) -- lowest morale value
     (default 50.0 / `THRESHOLD_SHAKEN`)
@@ -545,6 +552,7 @@ by `uid`, so a unit keeps its row across the rout/rally group changes:
 | `current_speed` | Current movement speed (world units/s). |
 | `current_speed_mps` | The same speed in m/s (folding in `Battle.SPEED_SCALE`, so it reads back as the loadout's declared figure). |
 | `stamina_mean` | Mean per-soldier stamina (including zero-stamina values) for close tier, or the far tier's aggregate scalar once demoted. |
+| `cold_mean_c` | How many degrees of muscle warmth its men have lost in cold water, on the mean; absent when none is chilled. |
 | `order_mode` | Readable order stance (`Normal`, `Hold`, `Attack flank`, …). |
 | `rank_relief` | Whether the intra-unit rank-relief mode is on (rear ranks rotate forward to relieve their own fighting line; written by a stance order). |
 | `current_order` | The head of the unit's orders queue -- readable `Order.Type` name (`MOVE`, `ATTACK`, `RELIEF`, `WHEEL`, …), or `null` when idle. |

@@ -361,7 +361,46 @@ At the Loire his riders were spread out to weaken the stream
 ([Gallic War 7.56](https://fgh.perseids.org/read/latinLit/phi0448/phi001/perseus-eng2/7.55-7.58)).
 Both are drills to add, and with them men who are carried off.
 
-Not modelled yet: men carried downstream, cold, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
+**The cold** ([`ColdWater.gd`](../scripts/ColdWater.gd), figures in [`data/cold_water.json`](../data/cold_water.json)).
+A river may name how warm its water is (`water_c`); left out, it chills nobody.
+Each man carries the degrees his own muscles have lost, and two things change that number.
+
+- **He cools** toward the water's temperature by Newton's law, at a rate set by the share of his skin under water where he stands.
+  The legs are 36% of his skin and the trunk as much again ([rule of nines](https://www.ncbi.nlm.nih.gov/books/NBK513287/)).
+  He holds his arms and weapons clear.
+  The time constant, 53 minutes, is fitted to one measurement: ten minutes at 10 &deg;C took 4.5 &deg;C off thigh muscle 2 cm deep
+  ([review of 2021](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8136288/)).
+  It then gives 2.0 &deg;C for four minutes at 8 &deg;C, where
+  [Costello et al. 2012](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3491015/) measured 1.7 &deg;C at 3 cm.
+
+- **He warms** again with a time constant of 40 minutes, by the share of him that is out of the water.
+  That figure is our estimate.
+  A chilled forearm had not recovered its grip after 15 minutes, and had nearly done so within 40
+  ([Coppin et al. 1978](https://pubmed.ncbi.nlm.nih.gov/718577/)).
+
+Each degree costs him 5% of his strength, both to strike and to ward off a blow, as tiredness does.
+[Bergh and Ekblom 1979](https://scilit.com/publications/baf11b09fc551c28d024736089a39fa4) measured 4 to 6% a degree for strength in movement,
+with the muscle between 30 and 39 &deg;C.
+Below 30 &deg;C the game carries the same line on, which nobody measured.
+
+| Time breast-deep (1.22 m) | Lost at 5 &deg;C | Strength left |
+| --- | --- | --- |
+| 1 minute | 0.4 &deg;C | 98% |
+| 5 minutes | 1.7 &deg;C | 91% |
+| 15 minutes | 4.6 &deg;C | 77% |
+| 30 minutes | 8.0 &deg;C | 60% |
+
+So a crossing in the course of a battle costs little, and a long stand or a line of channels before it costs a great deal.
+A scenario can therefore start a unit as its wading left it (`waded`, in [`demos/README.md`](../demos/README.md)).
+That is the Trebia, where Sempronius' men waded a river swollen by the night's rain up to their breasts,
+and came out so stiff that they could hardly hold their weapons
+([Livy 21.54](https://www.thelatinlibrary.com/livy/liv.21.shtml)).
+We read the physiology in abstracts and search excerpts, not in full.
+
+Not reckoned: cold wind and sleet on wet men, fires and oil (Hannibal's men had both), the cold of the horse itself,
+slower legs, and fingers too numb for a bowstring.
+
+Not modelled yet: men carried downstream, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
 
 ## Build order
 

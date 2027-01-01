@@ -4078,6 +4078,12 @@ A custom map can run a river across the field, dark where it is deep and pale at
   In 1 m of water a stream of about 1 m/s, a slow walk, carries a man on foot off his feet.
   A horse stands in more than twice that.
   So a ford that is shallow enough can still be closed to your infantry and open to your cavalry (@fig-swift-ford).
+- **A river may be cold** --- a man in cold water loses strength, the faster the deeper he stands,
+  and wins it back slowly once he is out, over the better part of an hour.
+  Cold men strike weaker blows and ward them off worse (@fig-cold-river).
+  A quick crossing costs next to nothing, and a quarter of an hour breast-deep in water of 5 &deg;C costs about a quarter of a man's strength.
+  The selected unit's panel says how much weaker the cold has made it.
+  A rider sits above most of the water, so it chills him less.
 - **Units find the ford** --- order a unit over and it goes the shortest way with a ford in it.
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
   go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
@@ -4173,6 +4179,22 @@ The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over 
 24 spearmen and 9 horsemen are ordered straight over a river that runs at 1.3 m/s, to the right.
 The near ford is 1 m deep, and the horse take it.
 The stream there would carry a man on foot off his feet, so the spearmen go round by the far ford, half a metre deep.
+:::
+
+::: {#fig-cold-river .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/cold_river.jpg">
+  <source src="media/cold_river.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blue blocks each attack a red block like themselves.
+The men on the left have just spent a quarter of an hour breast-deep in the river behind them, in water of 5 &deg;C, and they break.
+The warm block on the right still holds.
 :::
 
 ::: {#fig-strung-out .demo}

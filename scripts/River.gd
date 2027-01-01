@@ -15,6 +15,8 @@ var bank_run: float
 var shelf: float
 ## How fast the water runs along the flow axis: up the axis when positive, down it when negative, 0 for still water.
 var current: float = 0.0
+## How many degrees colder than warm muscle the water is; 0 chills nobody (ColdWater).
+var colder: float = 0.0
 var fords: Array[Dictionary] = []   # each {from, to: along the flow axis, depth, current}
 var source: Dictionary = {}   # the map entry it was read from (RiverMap), which is what a replay records
 
