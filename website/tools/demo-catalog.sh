@@ -38,6 +38,7 @@ DEMOS=(
   "about_face_residue|demos/inputs/about-face-onto-residue-1741.json|30|630|640|input"
   "order_outcome_report|demos/inputs/order-outcome-report-1711.json|30|180|640|input"
   "cycle_charge|demos/inputs/cycle-charge-open-ground.json|30|700|640|input"
+  "cycle_charge_cancelled|demos/inputs/cancelled-as-they-draw-off-2113.json|30|510|640|input"
   "cycle_charge_flee|demos/inputs/cycle-charge-flee.json|30|520|640|input"
   "men_turn_to_run|demos/inputs/men-turn-to-run-1658.json|30|210|720|input"
   "router_outruns_pursuer|demos/inputs/close-tier-router-outruns-pursuer.json|30|176|640|input"

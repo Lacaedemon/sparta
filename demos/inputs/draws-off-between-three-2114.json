@@ -1,0 +1,35 @@
+{
+ "_comment": "Twenty-four horse on cycle charge strike eighty swordsmen who hold their ground. While they fight, thirty swordsmen come up on their right and thirty more close in behind their left, so that men of three units stand round them. As they draw off, the riders find a way that leads toward none of the three: west, out through the gap between the two thirties. Before, they looked at two of the three only and bore north-west along the men of the third. On other seeds the men stand a little differently and the two ways lie closer together, so the checks ask only that the riders have fought and got away west. all_teams_control lets the script send the two thirties in.",
+ "seed": "2114",
+ "all_teams_control": true,
+ "map": {"field": [2200, 1300], "terrain": []},
+ "scenario": [
+  {"team": 0, "type": "Cavalry", "x": 700, "y": 640, "count": 24, "facing": [1, 0]},
+  {"team": 1, "type": "Infantry", "x": 1220, "y": 640, "count": 80, "facing": [-1, 0]},
+  {"team": 1, "type": "Infantry", "x": 1159, "y": 839, "count": 30, "facing": [0, -1]},
+  {"team": 1, "type": "Infantry", "x": 895, "y": 454, "count": 30, "facing": [0, 1]}
+ ],
+ "camera": [{"tick": 0, "x": 980, "y": 620, "zoom": 1.4}],
+ "steps": [
+  {"tick": 4, "click": [1220, 640]},
+  {"tick": 8, "key": "H", "ctrl": true},
+  {"tick": 16, "click": [700, 640]},
+  {"tick": 22, "key": "J", "ctrl": true},
+  {"tick": 26, "rmb_click": [1000, 640]},
+  {"tick": 192, "click": [1159, 839]},
+  {"tick": 196, "rmb_click": [1121, 660]},
+  {"tick": 274, "click": [895, 454]},
+  {"tick": 278, "rmb_click": [1033, 625]},
+  {"tick": 290, "click": [500, 1150]}
+ ],
+ "state": [8, 300, 600, 780, 870, 930, 990, 1020, 1050, 1080, 1110, 1140, 1170, 1200, 1230],
+ "defect_exemptions": {"follow_error": {"uids": [2, 3], "reason": "The two thirties run after the riders round each other and round the eighty, so their men string out from about tick 1080. On seeds 0, 3 and 4 uid 2 reads 17.9, 34.3 and 20.3 here against a limit of 13.5, and 18.4, 37.4 and 21.6 before the change to the riders. On seed 4 uid 3 reads 25.4 here. The clip is about the riders."}},
+ "expect": [
+  {"tick": 8, "uid": 0, "field": "position", "value": [700, 640], "tol": 3},
+  {"tick": 8, "uid": 2, "field": "position", "value": [1159, 839], "tol": 3},
+  {"tick": 8, "uid": 3, "field": "position", "value": [895, 454], "tol": 3},
+  {"tick": 870, "uid": 0, "field": "engaged", "value": true},
+  {"tick": 1230, "uid": 0, "field": "soldiers", "min": 1, "max": 12},
+  {"tick": 1230, "uid": 0, "field": "position", "min": [null, null], "max": [920, 720]}
+ ]
+}

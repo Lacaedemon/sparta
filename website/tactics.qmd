@@ -3044,7 +3044,11 @@ into different tools:
   until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's
   men, they ride back the way they came in, until the ground between the nearest
   rider and the nearest foe is the run a horse needs to reach its gallop from a
-  halt: 18 m for the default cavalry. The same loop also keeps after
+  halt: 18 m for the default cavalry.
+  Cancel the attack as they draw off, and they still ride on until they have that run
+  (@fig-cycle-charge-cancelled).
+  With several foes about them, they take a way back that leads into none of them.
+  The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
   re-engaging, and a routed target draws the horse's canter rather than its trot.
 - **Sweep routers** (<kbd>,</kbd>) --- the unit prioritizes a routing (fleeing) enemy
@@ -3168,6 +3172,21 @@ Two identical Spearmen lines face an identical cavalry charge. The right line is
 ordered to Brace and settles well before contact; the left is left at the
 merely-engaged default. The braced line holds its ground almost exactly on
 impact, while the unbraced line visibly presses forward into the melee.
+:::
+
+::: {#fig-cycle-charge-cancelled .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/cycle_charge_cancelled.jpg">
+  <source src="media/cycle_charge_cancelled.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An attack cancelled just after the blow.
+The horse draw off to their full run and stand there, out of the swordsmen's reach.
 :::
 
 ::: {#fig-cycle-charge-flee .demo}
