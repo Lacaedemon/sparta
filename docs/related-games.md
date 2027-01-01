@@ -620,10 +620,10 @@ predict a walker's stair speed from his own weight, leg power and the gradient.
   architecture references -- read, learn, reimplement clean-room; never copy code
   in.** The legitimately vendorable exceptions: **TotalWarSimulator (MIT)** and
   **godot-open-rts (MIT)** -- both directly relevant to the 3D conversion, the
-  latter even in our own engine -- plus **Medieval Quest (MIT, except what it
-  took from *Medieval: Total War*)** for the campaign layer, **OpenCiv (MIT)** and the **original
-  C-evo (public-domain source)**, which are different engines/languages and
-  turn-based, so their design value beats their code value.
+  latter even in our own engine -- plus **Medieval Quest**
+  (MIT, except what it took from *Medieval: Total War*), also in our engine, for the campaign layer.
+  **OpenCiv (MIT)** and the **original C-evo (public-domain source)** may be copied from too,
+  but they are different engines/languages and turn-based, so their design value beats their code value.
   The small battle projects with a permissive licence are in other languages too.
 
 - **Art:** the best opportunity is **0 A.D.'s CC-BY-SA 3.0 ancient-warfare
