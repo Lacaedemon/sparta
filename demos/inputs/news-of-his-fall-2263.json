@@ -1,0 +1,210 @@
+{
+  "_comment": "Blue's line is wavering when its general, in the front rank on the right (the left of the screen) with a guard of four, is cut down by sixty spearmen. The news goes by mouth from unit to unit, and each breaks as it hears.",
+  "seed": "226311",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      2400,
+      1700
+    ],
+    "terrain": [],
+    "orders": {
+      "carried_by": "rider",
+      "general_stands": "right",
+      "pass_down_s": 0
+    }
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 460,
+      "y": 560,
+      "count": 5,
+      "morale": 60,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 840,
+      "y": 560,
+      "count": 40,
+      "morale": 1,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1220,
+      "y": 560,
+      "count": 40,
+      "morale": 1,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1600,
+      "y": 560,
+      "count": 40,
+      "morale": 1,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 460,
+      "y": 680,
+      "count": 60,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 1030.0,
+      "y": 600.0,
+      "zoom": 0.72
+    }
+  ],
+  "steps": [
+    {
+      "tick": 8,
+      "click": [
+        460,
+        690
+      ]
+    },
+    {
+      "tick": 14,
+      "rmb_click": [
+        460,
+        560
+      ]
+    },
+    {
+      "tick": 20,
+      "click": [
+        2200,
+        1500
+      ]
+    }
+  ],
+  "state": [
+    8,
+    30,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300,
+    330,
+    360,
+    390,
+    420,
+    450,
+    480,
+    510,
+    540,
+    570,
+    600,
+    630,
+    660,
+    690,
+    720
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 120,
+      "uid": 0,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 210,
+      "uid": 1,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 240,
+      "uid": 1,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 300,
+      "uid": 1,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 390,
+      "uid": 2,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 450,
+      "uid": 2,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 540,
+      "uid": 3,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 630,
+      "uid": 3,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 630,
+      "uid": 1,
+      "field": "soldiers",
+      "value": 40
+    },
+    {
+      "tick": 630,
+      "uid": 2,
+      "field": "soldiers",
+      "value": 40
+    },
+    {
+      "tick": 630,
+      "uid": 3,
+      "field": "soldiers",
+      "value": 40
+    }
+  ]
+}

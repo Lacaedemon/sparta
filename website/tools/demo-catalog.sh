@@ -243,6 +243,7 @@ DEMOS=(
   "word_spreads|demos/inputs/word-spreads-2264.json|30|450|720|input"
   "orders_from_the_centre|demos/inputs/orders-from-the-centre-2263.json|30|300|720|input"
   "the_general_falls|demos/inputs/the-general-falls-2263.json|30|540|720|input"
+  "news_of_his_fall|demos/inputs/news-of-his-fall-2263.json|30|360|720|input"
   "units_answer_together|demos/inputs/units-answer-together-1732.json|30|450|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
   "square_closes_up|demos/inputs/square-closes-up-2117.json|30|330|720|input"

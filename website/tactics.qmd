@@ -4904,6 +4904,29 @@ Sixty red spearmen cut him down.
 The leading man of the next unit takes over, and the rider with the next order sets out from him.
 :::
 
+His men lose heart when they hear of it, and not before (@fig-news-of-his-fall).
+The comrades he fell among know at once.
+Each unit then tells the next by mouth, if it stands within 20 m, and men in flight tell it too.
+So a line that is shaken already can go from one end to the other, while fresh men stand.
+At Cunaxa it was the news of Cyrus's death that sent Ariaeus and all he led into flight ([Xenophon, *Anabasis* 1.9.31](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/1.9.29-1.10.8)).
+How much heart it costs is our estimate: twice what it costs to see a friendly unit break close by.
+
+::: {#fig-news-of-his-fall .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/news_of_his_fall.jpg">
+  <source src="media/news_of_his_fall.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+The general on the right of a wavering line is cut down with his guard.
+Nobody touches the other three units.
+The news goes from each to the next, and each breaks as it hears.
+:::
+
 ::: {#fig-word-comes-back .demo}
 ```{=html}
 <video class="demo-video" controls muted loop playsinline preload="metadata"

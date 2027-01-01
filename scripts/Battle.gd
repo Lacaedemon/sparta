@@ -484,6 +484,8 @@ var _officers_view := OfficersView.new()   # what each enemy officer knows of th
 var _wings_sent := WingsSent.new()
 var _in_reserve := FollowsInReserve.new()   # whom each unit held back follows
 var _word := WordToGeneral.new()
+# The news that a general has fallen, on its way through his army.
+var _news_of_fall := NewsOfHisFall.new()
 # What the enemy's general told the officers of his reserve before the battle.
 var _standing_instructions := StandingInstructions.new()
 const SIGNAL_TO_GO := {"type": StandingInstructions.DIRECTIVE_GO}
@@ -2013,6 +2015,7 @@ func capture_snapshot() -> Dictionary:
 		snap["held_directives"] = _held_directives.to_snapshot_dict()
 		snap["officers_view"] = _officers_view.to_snapshot_dict()
 		snap["word_to_general"] = _word.to_snapshot_dict()
+		snap["news_of_fall"] = _news_of_fall.to_snapshot_dict()
 	return snap
 
 
@@ -2124,6 +2127,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
 		_officers_view.apply_snapshot_dict(snap["officers_view"])
 		_word.apply_snapshot_dict(snap["word_to_general"])
+		_news_of_fall.apply_snapshot_dict(snap["news_of_fall"])
 	if _hud != null and _hud.has_method("_sync_fog_label"):
 		_hud._sync_fog_label()
 		_hud._sync_setting_toggles()
@@ -3144,9 +3148,11 @@ func _carry_orders(delta: float) -> void:
 		var army: Array = _team_roster(team)
 		var heir: Unit = GeneralInRanks.keep(army, order_carriage["general_stands"], _dispatch.posts[team])
 		if heir != null:
+			_news_of_fall.begin(team, _dispatch.posts[team])
 			general_killed_or_routed.emit(team, heir, "killed")
 			if _hud != null and (team == 0 or all_teams_control):
 				_hud.flash_message("Your general has fallen. The officer of %s takes over." % heir.unit_name)
+		_news_of_fall.step(team, army, order_carriage, delta)
 		_dispatch.posts[team] = GeneralPost.now(army, _dispatch.posts[team])
 	for order in _dispatch.step(delta, _unit_by_uid, _team_units):
 		var cmd: Dictionary = order["cmd"]

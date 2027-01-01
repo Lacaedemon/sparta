@@ -10,8 +10,8 @@ extends RefCounted
 ##   the centre, and that an order from there reaches the army in half the time (Anabasis 1.8.22).
 ##
 ## That he stands in the very first rank is our reading. There he is one of the men (Unit.general_man)
-## and falls like any other. The leading man of the nearest unit then takes over, and at once, which is a
-## simplification: word of his death takes no time.
+## and falls like any other. The leading man of the nearest unit then takes over at once, a simplification,
+## while the news goes about among the men (NewsOfHisFall).
 
 enum Stands { BEHIND = 0, RIGHT = 1, CENTRE = 2 }
 
