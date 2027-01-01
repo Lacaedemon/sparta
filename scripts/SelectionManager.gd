@@ -463,13 +463,13 @@ func _dispatch_key(event: InputEventKey) -> bool:
 		_toggle_rank_relief()   # I: toggle the intra-unit rank-relief (discipline) mode
 		return true
 	elif _is_key(event, KEY_V):
-		_issue_conversio()   # conversio: every soldier reverses 180 deg in place
+		_issue_turn_in_place(BattleRef.TurnInPlace.ABOUT)   # conversio: every soldier reverses 180 deg in place
 		return true
 	elif _is_key(event, KEY_Q):
-		_issue_quarter_turn(-1)   # quarter-turn left: every soldier pivots 90 deg CCW
+		_issue_turn_in_place(BattleRef.TurnInPlace.LEFT)   # quarter-turn left: every soldier pivots 90 deg CCW
 		return true
 	elif _is_key(event, KEY_E):
-		_issue_quarter_turn(1)    # quarter-turn right: every soldier pivots 90 deg CW
+		_issue_turn_in_place(BattleRef.TurnInPlace.RIGHT)   # quarter-turn right: every soldier pivots 90 deg CW
 		return true
 	elif _is_key(event, KEY_Z):
 		_issue_wheel(-1)   # wheel left: swing 90 deg about the left flank file
@@ -1441,46 +1441,25 @@ func _form_up_facing(a: Vector2, b: Vector2) -> float:
 	return (b - a).angle() - PI * 0.5
 
 
-## Conversio (about-face): each soldier on every selected friendly unit reverses 180°
-## in place. Blocked during replay playback; Unit.conversio() also no-ops unless the
-## unit stands idle (not fighting, marching, or mid-maneuver), so the drill can't clobber
-## a live order. Does not enter the replay stream — conversio affects visual/drill state
-## only (the per-soldier facing layer has no effect on combat, movement, or morale
-## outcomes), so battles reproduce correctly without recording it. The drill rides the
-## orders queue as an unrecorded ABOUT_FACE entry; the queue is not serialized, so that
-## changes nothing about what a replay reproduces.
-func _issue_conversio() -> void:
+## Every man of each selected friendly unit turns where he stands, `way` (Battle.TurnInPlace): about
+## (the conversio), or a quarter-turn left or right, which swaps the unit's frontage and depth. Goes
+## through the recorded order path (Battle.enqueue_turn_in_place). A unit that is not standing idle
+## goes on with what it was doing (Unit._can_drill). Blocked during replay playback.
+func _issue_turn_in_place(way: int) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
-	var issued: bool = false
+	var uids: Array = []
 	for unit in _selected:
 		if is_instance_valid(unit) and _is_own_team(unit.team):
-			unit.conversio()
-			issued = true
-	if issued:
-		Sfx.play(&"order")
-
-
-## Quarter-turn: each soldier on every selected friendly unit pivots 90° in place (`dir`
-## = -1 left / +1 right); the unit's frontage and depth swap. Same drill-state-only path as
-## the conversio -- blocked during playback, idle-gated in Unit.quarter_turn(), and not
-## recorded in the replay stream (an unrecorded QUARTER_TURN queue entry).
-func _issue_quarter_turn(dir: int) -> void:
-	if Replay.mode == Replay.Mode.PLAYBACK:
+			uids.append(unit.uid)
+	if uids.is_empty():
 		return
-	var issued: bool = false
-	for unit in _selected:
-		if is_instance_valid(unit) and _is_own_team(unit.team):
-			unit.quarter_turn(dir)
-			issued = true
-	if issued:
-		Sfx.play(&"order")
+	_battle.enqueue_turn_in_place(uids, way)
+	Sfx.play(&"order")
 
 
 ## Wheel (circumductio): each selected friendly unit swings 90° about a fixed flank file (`dir`
-## = -1 left / +1 right). UNLIKE the conversio and quarter-turn — which touch only per-soldier
-## facing and stay out of the replay stream — a wheel moves the regiment (position + facing),
-## which the sim reads, so it goes through the recorded order path (Battle.enqueue_wheel).
+## = -1 left / +1 right). Goes through the recorded order path (Battle.enqueue_wheel).
 ## Blocked during replay playback; combat-engaged units ignore it in Unit.wheel().
 func _issue_wheel(dir: int) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
@@ -1497,10 +1476,8 @@ func _issue_wheel(dir: int) -> void:
 
 ## Countermarch (exelismos): each selected friendly unit reverses which end of its block
 ## faces the enemy, each file going round on itself (`variant` = Unit.CountermarchVariant).
-## UNLIKE the conversio/quarter-turn drills -- which touch only per-soldier facing and stay out
-## of the replay stream -- a Macedonian/Laconian countermarch moves the regiment (position and
-## facing), which the sim reads, so it goes through the recorded order path
-## (Battle.enqueue_countermarch), the same as a wheel. Blocked during replay playback;
+## Goes through the recorded order path (Battle.enqueue_countermarch), the same as a wheel.
+## Blocked during replay playback;
 ## combat-engaged or already-maneuvering units ignore it in Unit.countermarch() (_can_drill()).
 func _issue_countermarch(variant: int) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
@@ -1517,10 +1494,8 @@ func _issue_countermarch(variant: int) -> void:
 
 ## Quarter-turn -> explicatio combo (Shift+Q / Shift+E): each selected friendly unit
 ## quarter-turns in place to `dir`'s side (-1 left / +1 right, as the plain Q/E drill) and,
-## the moment the turn completes, doubles the frontage it now presents. UNLIKE the plain
-## quarter-turn -- visual-only, never recorded -- the explicatio reshapes the block, which
-## the sim reads, so the combo goes through the recorded order path
-## (Battle.enqueue_turn_explicatio), the same as a file-double or a countermarch. Blocked
+## the moment the turn completes, doubles the frontage it now presents. Goes through the recorded
+## order path (Battle.enqueue_turn_explicatio), the same as a file-double or a countermarch. Blocked
 ## during replay playback; combat-engaged or already-maneuvering units ignore it in
 ## Unit.quarter_turn_explicatio() (_can_drill()).
 func _issue_turn_explicatio(dir: int) -> void:

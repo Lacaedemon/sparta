@@ -209,9 +209,8 @@ func test_the_men_go_and_the_block_is_not_marched() -> void:
 
 # --- Battle.enqueue_countermarch: the recorded-order path -------------------
 
-## Unlike conversio/quarter-turn (visual-only, never recorded), a Macedonian/Laconian
-## countermarch moves the regiment, so Battle.enqueue_countermarch must respect the same
-## playback guard every other recorded order (enqueue_wheel, enqueue_order, ...) has.
+## A Macedonian/Laconian countermarch moves the regiment and is recorded, so
+## Battle.enqueue_countermarch must respect the same playback guard every other recorded order (enqueue_wheel, enqueue_order, ...) has.
 func test_enqueue_countermarch_noops_during_playback() -> void:
 	var b = load("res://scripts/Battle.gd").new()
 	autofree(b)

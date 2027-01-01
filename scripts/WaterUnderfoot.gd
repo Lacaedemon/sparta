@@ -32,7 +32,13 @@ static func pace_at(who: Dictionary, pos: Vector2, dir: Vector2, pace: float) ->
 	if who.is_empty():
 		return 1.0
 	var field: GroundField = GroundField.active
-	return Wading.pace_share(who, field.river_depth_at(pos), field.slope_at(pos).dot(dir), pace)
+	return Wading.pace_share(who, field.river_depth_at(pos), field.slope_at(pos).dot(dir), pace, _stream(pos, dir))
+
+
+## The current at `pos` as a man going along `dir` meets it: x along his way, y across it.
+static func _stream(pos: Vector2, dir: Vector2) -> Vector2:
+	var runs: Vector2 = GroundField.active.river_current_at(pos)
+	return Vector2(runs.dot(dir), runs.dot(dir.orthogonal()))
 
 
 ## The share a man at `pos` going at `vel` makes of the pace the same effort would give him on dry level ground.
@@ -41,7 +47,8 @@ static func effort_share(who: Dictionary, pos: Vector2, vel: Vector2) -> float:
 	if who.is_empty() or speed <= 0.0:
 		return 1.0
 	var field: GroundField = GroundField.active
-	return speed / Wading.dry_pace(who, field.river_depth_at(pos), field.slope_at(pos).dot(vel / speed), speed)
+	return speed / Wading.dry_pace(who, field.river_depth_at(pos), field.slope_at(pos).dot(vel / speed), speed,
+			_stream(pos, vel / speed))
 
 
 ## The share of `pace` a block on the march makes along `dir`: the water and the bank where the man who leads it
@@ -71,9 +78,11 @@ static func wading(positions: PackedVector2Array) -> int:
 			return field.river_depth_at(p) > 0.0 or field.slope_at(p) != Vector2.ZERO).size()
 
 
-## The share of his weight the water leaves on the feet of a man at `pos`, and so his grip.
+## The grip the water leaves the feet of a man at `pos`: the share of his weight still on them, less what it takes
+## to stand against the current.
 static func grip_at(who: Dictionary, pos: Vector2) -> float:
-	return 1.0 if who.is_empty() else Wading.grip(who, GroundField.active.river_depth_at(pos))
+	return 1.0 if who.is_empty() else Wading.footing(who, GroundField.active.river_depth_at(pos),
+			GroundField.active.river_current_at(pos).length())
 
 
 ## The same for a single man of `unit` at `pos`: what his body weighs is worked out only if he stands in water.

@@ -1,0 +1,23 @@
+{
+  "_comment": "One block of 48 spearmen on open ground, facing up the field, is sent up and to the right, and then back down to a mark behind it. Its men keep on each other, and the leader of the right-hand file, the guide, alone walks to a mark. He stops on it and stays there while the files come to a stand on him. The two halts are pinned by the block's place and by the greatest error in the intervals between the men.",
+  "seed": "20351",
+  "drill": true,
+  "map": {"field": [1800, 1400], "terrain": []},
+  "camera": [{"tick": 0, "x": 900, "y": 640, "zoom": 1.5}],
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 840, "y": 740, "count": 48, "frontage": 8, "facing": [0, -1]}
+  ],
+  "steps": [
+    {"tick": 10, "click": [840, 740]},
+    {"tick": 40, "rmb_click": [940, 560]},
+    {"tick": 1000, "rmb_click": [900, 760]}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [840, 740]},
+    {"tick": 960, "uid": 0, "field": "position", "value": [940, 560], "tol": 3.0},
+    {"tick": 960, "uid": 0, "field": "interval_error_max", "value": 0, "tol": 4.5},
+    {"tick": 1900, "uid": 0, "field": "position", "value": [900, 760], "tol": 3.0},
+    {"tick": 1900, "uid": 0, "field": "interval_error_max", "value": 0, "tol": 4.5}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1440, 1500, 1560, 1620, 1680, 1740, 1800, 1860, 1900, 1920]
+}

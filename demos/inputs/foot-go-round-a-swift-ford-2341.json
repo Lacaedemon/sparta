@@ -1,0 +1,244 @@
+{
+  "_comment": "A ford can be shallow enough and still run too fast to stand in (Wading.stands_to). 24 Spearmen, 6 files wide, and 9 Cavalry, 3 files wide, stand side by side before a river 11 m across whose water runs at 1.3 m/s to the right. Each is ordered straight over. The near ford is 1 m deep: the horse take it, but the stream would carry a man on foot off his feet, so the spearmen go round by the far ford, half a metre deep. In still water both would go straight over. Open field, no enemy (drill). World coordinates; physics ticks (60/s).",
+  "seed": "234107",
+  "drill": true,
+  "map": {
+    "field": [
+      1100,
+      960
+    ],
+    "terrain": [],
+    "rivers": [
+      {
+        "rect": [
+          0,
+          360,
+          1100,
+          220
+        ],
+        "flow": "x",
+        "depth_m": 1.9,
+        "current_mps": 1.3,
+        "bank_rise_m": 0.3,
+        "bank_run_m": 1.0,
+        "shelf_m": 4.4,
+        "fords": [
+          {
+            "from": 160,
+            "to": 480,
+            "depth_m": 1.0
+          },
+          {
+            "from": 610,
+            "to": 830,
+            "depth_m": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 550,
+      "y": 470,
+      "zoom": 1.05
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 430,
+      "y": 150,
+      "count": 24,
+      "frontage": 6,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 240,
+      "y": 170,
+      "count": 9,
+      "frontage": 3,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        430,
+        150
+      ]
+    },
+    {
+      "tick": 20,
+      "rmb_click": [
+        430,
+        720
+      ]
+    },
+    {
+      "tick": 60,
+      "click": [
+        240,
+        170
+      ]
+    },
+    {
+      "tick": 70,
+      "rmb_click": [
+        240,
+        740
+      ]
+    },
+    {
+      "tick": 100,
+      "click": [
+        950,
+        700
+      ]
+    }
+  ],
+  "state": [
+    8,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    720,
+    780,
+    840,
+    900,
+    960,
+    1020,
+    1080,
+    1140,
+    1200,
+    1260,
+    1320,
+    1380,
+    1440,
+    1500,
+    1560,
+    1620,
+    1680,
+    1740,
+    1800,
+    1860,
+    1920,
+    1980,
+    2040,
+    2100,
+    2160,
+    2220,
+    2280,
+    2340,
+    2400,
+    2460,
+    2520,
+    2580,
+    2640,
+    2700,
+    2760,
+    2820,
+    2880,
+    2940,
+    3000,
+    3060,
+    3120,
+    3180,
+    3240,
+    3300,
+    3360,
+    3420,
+    3480,
+    3540
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        430,
+        150
+      ],
+      "tol": 1
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        240,
+        170
+      ],
+      "tol": 1
+    },
+    {
+      "tick": 900,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        590,
+        335
+      ],
+      "tol": 12
+    },
+    {
+      "tick": 900,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        240,
+        480
+      ],
+      "tol": 12
+    },
+    {
+      "tick": 1860,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        657,
+        493
+      ],
+      "tol": 15
+    },
+    {
+      "tick": 2160,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        240,
+        740
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 3480,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        430,
+        720
+      ],
+      "tol": 8
+    }
+  ]
+}

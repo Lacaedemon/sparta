@@ -5,6 +5,7 @@ extends GutTest
 
 const HUDScript = preload("res://scripts/HUD.gd")
 const UnitScript = preload("res://scripts/Unit.gd")
+const BattleRef := preload("res://scripts/Battle.gd")
 
 
 func _hud() -> CanvasLayer:
@@ -45,6 +46,34 @@ func test_stat_sheet_reports_combat_stats_and_loadout() -> void:
 			"the soldier's own mass reports in absolute kilograms")
 	assert_string_contains(text, "On foot: 0 kg, pace 0.0 m/s",
 			"the mount row shows uniformly even on foot, like the Unshielded row")
+
+
+func test_a_unit_far_from_every_foe_shows_its_health_and_pace() -> void:
+	var hud := _hud()
+	var u := _unit()
+	u.max_soldiers = 100
+	u.soldiers = 100
+	TierTransition.demote(u)
+	u._current_speed = 24.0
+	hud.show_unit(u, 1)
+	assert_string_contains(hud._info.text, "HP per man: 110 ±0 of 110", "nobody has been lost")
+	assert_string_contains(hud._info.text, "Speed: " + DistanceLegend.speed_label_text(
+			DistanceLegend.mps_for_world_speed(24.0, BattleRef.WORLD_UNITS_PER_METER, BattleRef.SPEED_SCALE)))
+	u.soldiers = 40
+	hud.show_unit(u, 1)
+	assert_string_contains(hud._info.text, "HP per man: 94 ±10 of 110", "the rest may be hurt")
+	u.max_soldiers = 0
+	assert_eq(TierTransition.far_health(u), Vector2(110.0, 0.0))
+
+
+func test_the_health_shown_far_off_is_what_the_men_have_when_called_out() -> void:
+	var u := _unit()
+	u.max_soldiers = 1000
+	u.soldiers = 500
+	TierTransition.demote(u)
+	var shown: Vector2 = TierTransition.far_health(u)
+	TierTransition.promote(u, 1, 1)
+	assert_lt(shown.distance_to(UnitStats.mean_sd_positive(u._sim_soldier_hp)), 1.0)
 
 
 func test_stat_sheet_shows_the_cavalry_mount_with_its_stats() -> void:

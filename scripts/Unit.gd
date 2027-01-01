@@ -10205,10 +10205,8 @@ func release_soldier_facing() -> void:
 
 ## True when the unit can arm a standalone drill (about-face / quarter-turn / wheel) right
 ## now: standing idle -- not fighting, bodies seeded, no march or attack/support duty in
-## flight, not parked in a reform hold, and no other maneuver already running. The drills
-## are unrecorded gestures, so refusing them while any live behaviour runs keeps them from
-## clobbering the order that behaviour runs off (and keeps the live queue no further from
-## its replay than the old drill flags did).
+## flight, not parked in a reform hold, and no other maneuver already running. Refusing
+## a drill while any live behaviour runs keeps it from clobbering the order that behaviour runs off.
 func _can_drill() -> bool:
 	return DrillRefusal.why(self) == ""
 
@@ -10233,7 +10231,7 @@ func _can_start(what: String) -> bool:
 ## _formation_angle -- the same mechanism the quarter-turn and engage-turn use -- so
 ## soldier_world_slots reproduces each body's own pre-turn slot under the new facing,
 ## instead of the front/rear ranks trading slots. The standalone drill is a queue entry
-## (an ABOUT_FACE order created here, unrecorded); it no-ops unless the unit stands idle.
+## (an ABOUT_FACE order created here); it no-ops unless the unit stands idle.
 func conversio() -> void:
 	if not _can_start("face about"):
 		return
@@ -10249,7 +10247,7 @@ func conversio() -> void:
 ## each man just turns where they stand. facing rotates toward the target with the arrival frozen so
 ## the bodies hold their ground; on arrival _formation_angle absorbs the rotation so
 ## soldier_world_slots reproduces the men's positions (no transpose, no relabel). A queue
-## entry like the about-face drill (a QUARTER_TURN order, unrecorded); it no-ops unless the
+## entry like the about-face drill (a QUARTER_TURN order); it no-ops unless the
 ## unit stands idle -- re-arming mid-turn would reset the start heading and corrupt the
 ## settled offset.
 func quarter_turn(dir: int) -> void:
@@ -10321,8 +10319,8 @@ func begin_combo(steps: Array[Order]) -> bool:
 ## depth (the old frontage) halves. A column marching by files quarter-turns to bring its
 ## long side to the front and then unfolds into line; the one gesture historically combines
 ## the two evolutions. Recorded (Battle.enqueue_turn_explicatio / ORDER_TURN_EXPLICATIO):
-## unlike the visual-only quarter-turn drill, the explicatio reshapes the block, which the
-## sim reads, so it must replay -- the same reasoning as a countermarch or a file-double.
+## it turns the men and reshapes the block, which the sim reads, so it must replay, like the
+## quarter-turn alone, a countermarch or a file-double.
 ## `close_order` (CloseOrderDrill.Reading) is what the widen does if the turned block stands in
 ## close order: opens out first, or is refused (_apply_file_double_step).
 func quarter_turn_explicatio(dir: int,
@@ -10605,8 +10603,8 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## Any other block (ranks that keep no files, horse, a square, a single rank) goes as one body:
 ## an about-face, then reform_ranks(), then the march of `variant`.
 ## A standalone drill like conversio, quarter_turn and wheel: it does nothing unless the unit
-## stands idle (_can_drill). It moves the men, which the sim reads, so it is issued through the
-## recorded order path (Battle.enqueue_countermarch), never by the input layer.
+## stands idle (_can_drill). Like every drill it is issued through the recorded order path
+## (Battle.enqueue_countermarch), never by the input layer.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if not _can_start("countermarch"):
@@ -11087,9 +11085,11 @@ func _bake_formation_mirror() -> void:
 	if _file_assignment_files > 0 and _sim_soldier_file.size() == count:
 		for i in range(count):
 			_sim_soldier_file[i] = _file_assignment_files - 1 - _sim_soldier_file[i]
-		if keep_guide_file >= 0:   # the guide's file is relabelled with him
-			keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 		note_file_assignment_changed()
+	# The guide's file is relabelled with him, also where the files are filled afresh, mirrored, on
+	# the next query (_fallback_mirror_x).
+	if _file_assignment_files > 0 and keep_guide_file >= 0:
+		keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 	# Relabelled by its own length, like the row pairing below: a pairing a regiment-path loss
 	# has left longer than the headcount is closed up from its cells on the next query
 	# (_ensure_square_slot_assignment), so it has to be in the baked frame by then.
