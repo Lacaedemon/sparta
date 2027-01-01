@@ -2203,6 +2203,8 @@ var _march_box: Rect2 = Rect2()
 var _held_up_by: int = -1
 # The uid of the friend it stands and lets go by first, where each held the other up (GivesWay), or -1.
 var _gives_way_to: int = -1
+# Whether it stands short of its mark till friends there have gone on (MarkSoonFree).
+var _waits_for_mark: bool = false
 # How near its mark the march has come (INF before its first look, _think), and for how many seconds it
 # has come no nearer (_comes_no_nearer).
 var _march_nearest: float = INF
@@ -4294,7 +4296,17 @@ func _think(delta: float) -> void:
 		# Or the block has come as far as its men can, some held short of their places at the mark
 		# by what stands there (MarchHeld), or to the edge of water it cannot pass: the march is over.
 		var held: bool = not on_guide and MarchHeld.arrived(self, mark) or RiverCrossing.ends_march(self, mark)
-		if on_guide and not arrived and not held:
+		var waited: bool = _waits_for_mark
+		_waits_for_mark = arrived and (on_guide or mark != move_target) and MarkSoonFree.held_by(self) != null
+		if _waits_for_mark:
+			state = State.IDLE   # he stands at ease short of them till they have left his mark
+			_current_speed = 0.0
+			_approach_velocity = Vector2.ZERO
+		elif waited or on_guide and arrived and MarkSoonFree.lies_open(self):
+			guide_way = PackedVector2Array()   # it is free now: he looks for his way there afresh
+			_kept_way = {}
+			state = State.MOVING
+		elif on_guide and not arrived and not held:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
 		elif not on_guide and not held \
@@ -14865,6 +14877,7 @@ func to_snapshot_dict() -> Dictionary:
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
+		"waits_for_mark": _waits_for_mark,
 		"gives_way_to": _gives_way_to,
 		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
 		"arrive_wait_s": arrive_wait_s, "wheel_held_lag": wheel_held_lag,
@@ -15241,6 +15254,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())
 	_held_up_by = int(d.get("held_up_by", -1))
+	_waits_for_mark = bool(d.get("waits_for_mark", false))
 	_gives_way_to = int(d.get("gives_way_to", -1))
 	_march_nearest = float(d.get("march_nearest", INF))
 	_march_stuck_s = float(d.get("march_stuck_s", 0.0))

@@ -199,6 +199,7 @@ res://test/unit/test_march_to_contact_battle.gd	1
 res://test/unit/test_march_to_contact_order.gd	1
 res://test/unit/test_marching_explicatio.gd	530
 res://test/unit/test_marching_near_quarter_square.gd	0
+res://test/unit/test_mark_soon_free.gd	110
 res://test/unit/test_melee_front_line.gd	66
 res://test/unit/test_melee_front_line_anchored.gd	0
 res://test/unit/test_melee_front_line_geometry.gd	0

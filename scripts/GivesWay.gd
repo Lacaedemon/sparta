@@ -50,7 +50,7 @@ static func _waits_at_a_ford(u: Unit) -> bool:
 
 
 static func _marches(u: Unit) -> bool:
-	return u.has_move_target and u.state != Unit.State.FIGHTING and u.state != Unit.State.ROUTING
+	return u.has_move_target and not u._waits_for_mark and u.state != Unit.State.FIGHTING and u.state != Unit.State.ROUTING
 
 
 ## The blocks who hold back for each other round to `u` again, `u` first: none if it is not held up so.
