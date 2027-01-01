@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Changes only the statistics of the melee-outcome comparison tool: which rows its false-flag correction counts. Nothing in the game reads it, so no battle looks different."
+}

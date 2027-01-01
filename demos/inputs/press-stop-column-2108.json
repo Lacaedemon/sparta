@@ -1,0 +1,31 @@
+{
+  "_comment": "Men held fast stop the men behind them (SoldierPressStop, part of #2108): the rock, the edge of a man's ground and a tree trunk or boulder hold him only the way he cannot go, a foe touching him every way. A small block of 30 infantry holds with a rock wall at its back; a block of 120 infantry, ten abreast and twelve deep, drives it against the rock, and the small block routs along the rock with the deep block after it. The field has no trees or boulders, so the trunk and boulder hold cannot reach it. Measured 2026-12-30 on Windows on the press-stop branch at dce22ed2 (its merge with main at 2135963a) against main at 2135963a, with dump-state (state every 30 ticks to 1800, the per-tick hash stream on both), seed runs 0 to 4. While the blocks fight at arm's length no man touches a man held fast, and the two runs are the same tick for tick: on seed run 0 their per-tick state hashes first part at tick 970 (on runs 1 to 4 at ticks 847, 1097, 1177 and 1082). On seed run 0 the small block (uid 0) first reads ROUTING at tick 1140 in the 30-tick samples, against 1140 on main. From its rout the most compressed man of either block bears at most 1534 units of compression (tick 1260), against 2596 on main (tick 1350); on seed runs 1 to 4 the peaks are 965, 1260, 1377 and 1360 against main's 1385, 1311, 1405 and 1360, so the press is lighter on runs 0, 1, 2 and 3; on run 4 the peak (tick 1080) comes before the runs part at 1082, so that run does not test the stop. These rout ticks and peaks are read from the state sampled every 30 ticks; the rout and rally ticks 1127 and 1488 below are read from a dump of every tick. The press stop's effect shows in those peaks, not in the counts: the pins below show only that the clip plays the same broad course as main. Main reads the same counts at 600 and 900 on every seed run; at 1500 its small block reads 10, 13, 7, 4 and 6 men, outside the bounds below on seed run 1. The counts move with each change to main and spread over the seed runs, so each count is bounded by min and max over seed runs 0 to 4 on Windows at dce22ed2; main's changes from 4fef39e7 to 2135963a moved them. At 600 the small block reads 23 to 26 and the deep block 116 to 119; at 900 19 to 24 and 113 to 115; at 1500 4 to 10 and 109 to 112. A routed block that has broken contact and keeps enough men, with a leader to rally on, rallies once its morale is back to 35 or when its rout runs out (6 s); one that has not when its rout runs out shatters and runs on. Read every tick, on seed run 0 the small block routs at tick 1127 and rallies at tick 1488, 361 ticks later, with 10 men, its morale raised from 18 to 30, so it reads IDLE at 1500; on seed runs 1 to 4 it shatters and reads ROUTING at 1500, and on main it rallies on seed runs 0 and 1. So the state is pinned at 1320: it lies after the latest sampled rout on either (1140, on seed run 0 on both and on main's seed run 1) and before the earliest the rout can run out (seed run 2 first reads ROUTING at the 1020 sample on both, so it routed after 990 and its rout runs out no sooner than about 1350), and all five seed runs read ROUTING there on both. Tick 1800 is not pinned: by then the rout has run out on every seed run, and whether the remnant rallied or shattered, and how many men it kept, turns on that seed run's late flight.",
+  "seed": "21082108",
+  "all_teams_control": true,
+  "map": {
+    "field": [1200, 900],
+    "terrain": [{"rect": [420, 180, 360, 60], "type": "hill", "kind": "block"}]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 600, "y": 285, "count": 30, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 600, "y": 440, "count": 120, "frontage": 10, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 600, "y": 330, "zoom": 2.0}],
+  "steps": [
+    {"tick": 4, "click": [600, 285]},
+    {"tick": 8, "key": "H", "ctrl": true},
+    {"tick": 20, "click": [600, 440]},
+    {"tick": 26, "rmb_click": [600, 285]}
+  ],
+  "state": [60, 600, 900, 1320, 1500],
+  "expect": [
+    {"tick": 60, "uid": 0, "field": "soldiers", "value": 30},
+    {"tick": 600, "uid": 0, "field": "soldiers", "min": 23, "max": 26},
+    {"tick": 600, "uid": 1, "field": "soldiers", "min": 116, "max": 119},
+    {"tick": 900, "uid": 0, "field": "soldiers", "min": 19, "max": 24},
+    {"tick": 900, "uid": 1, "field": "soldiers", "min": 113, "max": 115},
+    {"tick": 1320, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 1500, "uid": 0, "field": "soldiers", "min": 4, "max": 10},
+    {"tick": 1500, "uid": 1, "field": "soldiers", "min": 109, "max": 112}
+  ]
+}
