@@ -999,7 +999,7 @@ var _fallback_mirror_x: bool = false
 var deploy_facing: Vector2 = Vector2.ZERO
 ## The files it is to form up on at its mark, as `deploy_facing` is the way it is to face there, when it
 ## had no room to take that front where it stood (WidensAtMark); 0 when it has the front it was ordered.
-## Read only while `deploy_facing` is set.
+## It stays once the unit is there, and its men form on it (WidensAtMark.forming). Each order to form up sets it.
 var front_at_mark: int = 0
 # A commanded heading held throughout a move order so the unit translates toward
 # its target WITHOUT turning to face travel -- the side-step maneuver (a small

@@ -60,7 +60,13 @@ func test_two_side_by_side_both_march_off_and_stand_on_their_new_fronts() -> voi
 		assert_between(off[i], 0, 600, "block %d marches off within ten seconds" % i)
 		assert_lt(units[i].position.distance_to(Vector2(480 + 350 * i, 640)), 12.0, "block %d is at its mark" % i)
 		assert_eq(UnitFormation.frontage(units[i]), FILES, "block %d has the front it was ordered" % i)
-	assert_eq(units[1].front_at_mark, 0, "nothing is left to take")
+	assert_true(WidensAtMark.forming(units[1]), "its men walk to their places on it")
+	assert_true(OnHisWay.straight_in(units[1]), "and straight to them")
+	var took: int = 0
+	while WidensAtMark.forming(units[1]) and took < 400:
+		await get_tree().physics_frame
+		took += 1
+	assert_lt(took, 400, "they all stand there within seven seconds")
 
 
 func test_rock_beside_the_block_bars_the_wider_front() -> void:

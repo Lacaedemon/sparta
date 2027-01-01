@@ -19,10 +19,15 @@ static func order(unit: Unit, files: int, face: Vector2) -> void:
 
 ## `unit` has come to its mark: it takes the front it was ordered, if it has not yet.
 static func arrived(unit: Unit) -> void:
-	var files: int = unit.front_at_mark
-	unit.front_at_mark = 0
-	if files > 0:
-		unit.set_frontage(files)
+	if unit.front_at_mark > 0:
+		unit.set_frontage(unit.front_at_mark)
+
+
+## Whether the men of `unit` are walking to their places on the front it takes at its mark: they go as those
+## do who widen in the halt before a march, straight to them (OnHisWay).
+static func forming(unit: Unit) -> bool:
+	return unit.front_at_mark > 0 and unit.front_at_mark == UnitFormation.frontage(unit) \
+			and unit.state == Unit.State.IDLE and not unit.has_move_target and not unit._couple_transit.is_empty()
 
 
 ## Whether `unit` could stand on a front of `files`, facing `face`, where it is now, clear of rock and of

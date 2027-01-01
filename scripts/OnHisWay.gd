@@ -5,9 +5,9 @@ class_name OnHisWay
 
 ## Whether the men of `unit` are walking to the places a deal gave them, in the hold of an order: one
 ## that re-forms it on other files, or any other given to men who waited for their places
-## (DealUnderWay) and had yet to walk there.
+## (DealUnderWay) and had yet to walk there. Or to those on the front it takes at its mark (WidensAtMark).
 static func to_places_dealt(unit: Unit) -> bool:
-	return unit._reform_holding() and (unit._deal_given \
+	return WidensAtMark.forming(unit) or unit._reform_holding() and (unit._deal_given \
 			or unit.active_leaf().reform_settle_eps == Unit.REFORM_SETTLE_EPS_RESHAPE)
 
 

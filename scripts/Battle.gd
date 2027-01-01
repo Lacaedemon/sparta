@@ -4468,6 +4468,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					var old_files: int = UnitFormation.frontage(u)
 					u.deploy_facing = Vector2.from_angle(float(cmd["face"]))
 					u.ordered_facing = u.deploy_facing
+					u.front_at_mark = 0
 					if cmd.has("frontage"):
 						WidensAtMark.order(u, int(cmd["frontage"]), u.deploy_facing)
 					reshape_timeout = u._reshape_timeout(old_files)
