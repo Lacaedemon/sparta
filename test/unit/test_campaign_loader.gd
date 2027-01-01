@@ -335,6 +335,18 @@ func test_deployment_gap_m_is_optional_and_carried_through() -> void:
 	assert_eq(float(p1.get("deployment_gap_m", -1.0)), 60.0, "the declared gap carries through as metres")
 
 
+func test_a_country_is_optional_and_must_be_one_of_the_kinds() -> void:
+	var raw := _valid_raw()
+	raw["provinces"][1]["country"] = "marsh"
+	var provinces: Array = CampaignLoader.parse_map(raw)["provinces"]
+	assert_false(provinces[0].has("country"), "a province that declares nothing stays undeclared")
+	assert_eq(provinces[1]["country"], "marsh")
+	raw["provinces"][1]["country"] = "moon"
+	assert_true(CampaignLoader.parse_map(raw).is_empty(), "no such country -> rejected")
+	raw["provinces"][1]["country"] = 3
+	assert_true(CampaignLoader.parse_map(raw).is_empty(), "a number -> rejected")
+
+
 func test_rejects_a_non_positive_or_non_numeric_deployment_gap() -> void:
 	# A zero or negative gap would put the defender on or above the attacker's line, and
 	# a string would coerce surprisingly; each is rejected here rather than asserted on

@@ -289,6 +289,11 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 	var defended: Dictionary = _state.provinces[to_id]
 	if defended.has("deployment_gap_m"):
 		CampaignBattle.pending["deployment_gap_m"] = float(defended["deployment_gap_m"])
+	# And what country they meet in, with the place's own seed, so that every battle fought over
+	# one province finds the same ground.
+	if defended.has("country"):
+		CampaignBattle.pending["country"] = defended["country"]
+		CampaignBattle.pending["country_seed"] = Country.seed_of(str(_map.get("name", "")), to_id)
 
 
 ## On load, if we're coming back from a campaign-launched battle, restore the
@@ -566,3 +571,8 @@ func _draw() -> void:
 		# the starting values), so it reflects moves and combat.
 		draw_string(font, label + Vector2(-8, 16), "⚔ %d" % _state.army_of(id),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 0.85))
+		# What country a battle there would be fought in.
+		if p.has("country"):
+			var country: String = Country.display_name(str(p["country"]))
+			draw_string(font, label + Vector2(-country.length() * 2.8, 32), country,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))

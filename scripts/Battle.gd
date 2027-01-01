@@ -91,9 +91,15 @@ var spawn_line_ys: Array = SPAWN_LINE_YS
 # script's field of the same name. Authored in metres, like the loadout's reaches and
 # gaits, and converted once at the spawn boundary in _ready.
 var deployment_gap_m: float = -1.0
+# The kind of country the battle is fought in (Country, data/countries.json), and the seed of the
+# place, from which its ground is dealt: _ready lays them out between the two lines in place of
+# `terrain`. "" (the default) keeps `terrain` as set. Settable BEFORE the node enters the tree.
+var country: String = ""
+var country_seed: int = 0
 const TERRAIN_COLOR := {
 	"forest": Color(0.12, 0.28, 0.10),
 	"hill":   Color(0.55, 0.48, 0.32),
+	"marsh":  Color(0.27, 0.29, 0.19),
 }
 # Base grass green: the palette anchor for the field's procedural texture, its flat
 # fallback, and the dimmer retreat margin -- one constant so they can't drift apart.
@@ -715,6 +721,10 @@ func _ready() -> void:
 	# demo/test that staged its own gap before entering the tree keeps that value.
 	if CampaignBattle.active and CampaignBattle.pending.has("deployment_gap_m") and deployment_gap_m <= 0.0:
 		deployment_gap_m = float(CampaignBattle.pending["deployment_gap_m"])
+	# The country of the defended province likewise.
+	if CampaignBattle.active and CampaignBattle.pending.has("country") and country == "":
+		country = str(CampaignBattle.pending["country"])
+		country_seed = int(CampaignBattle.pending["country_seed"])
 	# Re-derive the spawn lines and the field from the gap BEFORE the map is published to
 	# the recording below, so the replay header carries the widened map and playback
 	# rebuilds it. Playback itself skips this: the recorded map already holds the result.
@@ -727,6 +737,8 @@ func _ready() -> void:
 		spawn_line_ys = widened["spawn_lines"]
 	if Replay.mode != Replay.Mode.PLAYBACK:
 		_find_places()   # before the map is published below, since a large army makes the field grow
+		if country != "":
+			terrain = Country.lay(country, country_seed, field, spawn_line_ys)
 
 	# The main menu's "All-Teams Control" button requests all-teams control across the scene
 	# swap the same way ParadeGround does below. Same replay-playback exclusion for the

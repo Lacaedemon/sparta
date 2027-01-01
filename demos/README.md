@@ -176,6 +176,12 @@ script under `demos/inputs/`:
   a non-numeric, non-positive, or non-finite value fails the recording loudly.
   Beyond 30 m both armies open in the far tier (see `tier_ranges` below for the thresholds)
   and promote back as they close.
+
+- `country` and `country_seed` (optional) -- **fight on the ground of a kind of country**:
+  `country` names one of the kinds in `data/countries.json`, and `country_seed` is the place it is dealt from.
+  The patches lie between the two spawn lines and replace the map's own terrain.
+  A campaign battle sets the same two fields of `Battle` from the defended province,
+  with `Country.seed_of(<campaign name>, <province id>)` as the seed.
   (`demos/inputs/campaign-deployment-gap.json` is the worked example.)
 
 - `drill` (optional bool, **default it to `true` unless the demo needs an enemy**) -- solo/
