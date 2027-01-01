@@ -3,7 +3,7 @@
 The regular defect delta samples every 60 ticks.
 It missed three regressions on PR #1746 that the dense delta caught.
 `tools/ci/website-demo-defect-delta.sh` runs the dense pass when `DEMO_DEFECT_DENSE_BASE_TREE` names the merge-base checkout (CI sets it in `website-demo-diff.yml`).
-The dense pass samples every `DEMO_DEFECT_DENSE_STEP` ticks (default 2), from the divergence tick to the clip's end.
+The dense pass samples at gaps of `DEMO_DEFECT_DENSE_STEP` ticks (default 1, 2, 1, 3, over and over), from the divergence tick to the clip's end.
 It is capped by `DEMO_DEFECT_DENSE_MAX_CLIPS` and `DEMO_DEFECT_DENSE_BUDGET_SEC`; clips past the caps fall back to the regular samples.
 
 - **Do:** for a local check, export `DEMO_DEFECT_DENSE_BASE_TREE` before running the script, and read whether any changed clip fell back to the regular samples.

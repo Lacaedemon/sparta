@@ -2474,8 +2474,8 @@ A rear-move order reforms by holding ground;
 the standalone drill runs the full countermarch *deliberately*,
 always bringing a full
 rank forward, and offers a choice of where the whole regiment ends up
-afterward: the same ground (Choral/Persian), advanced (Macedonian), or
-withdrawn (Laconian).
+afterward: the same ground (Choral/Persian), withdrawn (Macedonian), or
+advanced (Laconian).
 Use it instead of a rear-move order when you want the full-rank reform without
 also committing to a specific destination.
 
@@ -3044,7 +3044,11 @@ into different tools:
   until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's
   men, they ride back the way they came in, until the ground between the nearest
   rider and the nearest foe is the run a horse needs to reach its gallop from a
-  halt: 18 m for the default cavalry. The same loop also keeps after
+  halt: 18 m for the default cavalry.
+  Cancel the attack as they draw off, and they still ride on until they have that run
+  (@fig-cycle-charge-cancelled).
+  With several foes about them, they take a way back that leads into none of them.
+  The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
   re-engaging, and a routed target draws the horse's canter rather than its trot.
 - **Sweep routers** (<kbd>,</kbd>) --- the unit prioritizes a routing (fleeing) enemy
@@ -3168,6 +3172,21 @@ Two identical Spearmen lines face an identical cavalry charge. The right line is
 ordered to Brace and settles well before contact; the left is left at the
 merely-engaged default. The braced line holds its ground almost exactly on
 impact, while the unbraced line visibly presses forward into the melee.
+:::
+
+::: {#fig-cycle-charge-cancelled .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/cycle_charge_cancelled.jpg">
+  <source src="media/cycle_charge_cancelled.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An attack cancelled just after the blow.
+The horse draw off to their full run and stand there, out of the swordsmen's reach.
 :::
 
 ::: {#fig-cycle-charge-flee .demo}
@@ -3732,8 +3751,13 @@ An idle ranged unit --- yours or the enemy's --- will not loose a volley at a ta
 a unit on **Support** stance will not peel off to fire on, or chase down, a threat near its ward until its own side actually perceives that threat.
 Only ONE reflex stays enemy-side only: an idle unit auto-marching toward a merely-detected foe is exclusively how the AI closes distance on its own (your own units always hold formation and wait for an order, fog or no fog, so this specific reflex never applied to you either way).
 Everything else --- who freshly fires, who freshly gives chase, who enters combat unprompted --- plays by one identical rule on both sides: nothing on either side of the field can newly react to what its own side's perception has not yet sighted, though because that perception itself differs by sight radius and terrain, an equal rule does not guarantee equal information.
-One disclosed exception, on both sides: this gate only ever stops a FRESH pick.
-Once a unit has already committed to an explicit attack order, it keeps closing on and fighting that same target's current live position even after your side's perception of it lapses --- an attack already under way is not re-checked, tracked as [#1626](https://github.com/Lacaedemon/sparta/issues/1626) for a future last-known-contact model.
+A unit already sent against a target is held to the same rule.
+Once nobody on its side sees that target any more, it marches to where he was last seen, not to where he is.
+If it sees nobody there, it halts.
+An enemy unit with nothing else to do goes to look where your men were last seen, so a unit that slips away should not wait near that place.
+So you can shake off a pursuer by getting out of his sight, behind a hill or beyond his sight disc, and then changing direction.
+Horse see farther than foot, so a troop can stand off where it watches a block that cannot see it.
+Keep a second unit in sight of a target you mean to run down: what one of your units sees, all of them know.
 
 ## Terrain
 

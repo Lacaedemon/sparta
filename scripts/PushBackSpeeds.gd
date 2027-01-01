@@ -24,9 +24,14 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 	# him, still coming on, meets him again next tick, a body the heavier for the file behind him.
 	var foes := PackedInt32Array()   # the touching pairs of enemies, and those of comrades
 	var comrades := PackedInt32Array()
+	# Every pair touching (PushBackTouch.touching), in the grid walk's order: what the press stop
+	# reads, so no margin decides who is held fast.
+	var touching := PackedInt32Array()
 	for q in range(pairs.size() / 2):
 		var i: int = pairs[2 * q]
 		var j: int = pairs[2 * q + 1]
+		if PushBackTouch.touching(c, i, j):
+			touching.append(q)
 		if c.pos[i].distance_squared_to(c.pos[j]) > touch_sq[q] * near_sq:
 			continue   # the cheap test, before either call
 		if c.team[i] == c.team[j]:
@@ -59,6 +64,9 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 	PushBackStruck._hurt(c)   # each runner once, by what all his blows summed to
 	for q in comrades:
 		PushBackComrades._go_together(c, pairs[2 * q], pairs[2 * q + 1], before)
+	# Men held fast stop the men behind them down the whole press (SoldierPressStop), but for the
+	# two men of a pair a blow fell on: the striker still comes on at the man he struck.
+	looks += SoldierPressStop.settle(c, pairs, touching, blow, met)
 	# The edge of his ground holds off what foes' and comrades' blows alike left him.
 	PushBackGround._keep_on_ground(c, before, delta)
 	return looks

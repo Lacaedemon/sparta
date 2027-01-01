@@ -49,7 +49,9 @@
 #                          divergence tick is re-dumped on both trees with extra samples
 #                          from that tick to the clip's end, and judged on those (see
 #                          densify_clip below). Unset, every row uses the regular samples.
-#   DEMO_DEFECT_DENSE_STEP Sample spacing in ticks inside that window (default 2).
+#   DEMO_DEFECT_DENSE_STEP Gaps in ticks between samples inside that window: one number, or
+#                          a comma list gone through again and again (default 1,2,1,3;
+#                          SPARTA_STATE_DENSE_STEP in dump-demo-states.sh says why).
 #   DEMO_DEFECT_DENSE_MAX_CLIPS
 #                          Most clips densified per run (default 60).
 #   DEMO_DEFECT_DENSE_BUDGET_SEC
@@ -266,15 +268,17 @@ annotate_metric() {
 # every 60 ticks, and DemoDefects' facing metrics compare consecutive SAMPLES, so a facing
 # snap that starts and ends between two samples is invisible to them. When
 # DEMO_DEFECT_DENSE_BASE_TREE names the merge-base checkout, a changed clip with a known
-# divergence tick is re-dumped on both trees with extra samples every
-# DEMO_DEFECT_DENSE_STEP ticks from that tick to the clip's end, and its row is judged on
+# divergence tick is re-dumped on both trees with extra samples
+# DEMO_DEFECT_DENSE_STEP ticks apart from that tick to the clip's end, and its row is judged on
 # those dumps instead. Only the window is dense and only changed clips are re-dumped, but
 # a full dump at that density runs to ~100 MB for an 800-tick clip, so each clip's dense
 # dumps are deleted once its row is built. Densifying stops at DEMO_DEFECT_DENSE_MAX_CLIPS
 # clips or DEMO_DEFECT_DENSE_BUDGET_SEC seconds, whichever comes first; rows past either
 # limit stay on the regular samples and say so.
 DENSE_BASE_TREE="${DEMO_DEFECT_DENSE_BASE_TREE:-}"
-DENSE_STEP="${DEMO_DEFECT_DENSE_STEP:-2}"
+# A fault that the clip's script excuses is listed as a warning, so a row says when a PR adds one.
+export DEMO_DEFECT_SHOW_EXCUSED=1
+DENSE_STEP="${DEMO_DEFECT_DENSE_STEP:-1,2,1,3}"
 DENSE_MAX="${DEMO_DEFECT_DENSE_MAX_CLIPS:-60}"
 DENSE_BUDGET="${DEMO_DEFECT_DENSE_BUDGET_SEC:-900}"
 JOBS="${DEMO_DEFECT_JOBS:-$(nproc 2>/dev/null || echo 1)}"
@@ -326,7 +330,7 @@ judge_clip() {
       base_dir="$dir/dense-base/$name"
       pr_dir="$dir/dense-pr/$name"
       echo dense > "$WORK_ROOT/$n.dense"
-      sampling="; ${DENSE_STEP}-tick samples after it"
+      sampling="; samples ${DENSE_STEP//,/\/} ticks apart after it"
     else
       sampling="; 60-tick samples (dense re-dump failed)"
     fi
@@ -402,7 +406,7 @@ fi
     printf '\n**%d candidate regression clip(s)** -- review those rows first, weighting each by its Diverges column.\n' "$REGRESSION_COUNT"
   fi
   if [ -n "$DENSE_BASE_TREE" ]; then
-    printf '\nThe Diverges column also says how each row was sampled. The transcripts above sample every 60 ticks, which can step over a facing snap that starts and ends between two samples, so %d changed clip(s) were re-dumped on both sides with a sample every %d ticks from the divergence to the clip end and judged on that.' "$DENSE_COUNT" "$DENSE_STEP"
+    printf '\nThe Diverges column also says how each row was sampled. The transcripts above sample every 60 ticks, which can step over a facing snap that starts and ends between two samples, so %d changed clip(s) were re-dumped on both sides with samples %s ticks apart from the divergence to the clip end and judged on that.' "$DENSE_COUNT" "${DENSE_STEP//,/\/}"
     if [ "$DENSE_SKIPPED" -gt 0 ]; then
       printf ' %d more were past the limit (%d clips or %d s of re-dumping) and use the 60-tick samples.' "$DENSE_SKIPPED" "$DENSE_MAX" "$DENSE_BUDGET"
     fi

@@ -125,6 +125,7 @@ script under `demos/inputs/`:
     `shift` toggles the form-up ordering variant). Drags animate over a few ticks so the
     live preview renders.
 
+  - `cancel_order <index>` -- cancel an order of the first selected unit, as the cross in the unit panel does (0 is the one under way).
   - `time_scale <val>` / `slow_motion <val>` -- change the engine playback speed / slow motion
     at that tick (e.g. `{"tick": 60, "time_scale": 0.25}` or `{"tick": 60, "slow_motion": true}`).
 
@@ -879,14 +880,16 @@ A dump taken before `relations` existed is not judged by the relational checks.
 Facing flutter is the small-amplitude counterpart of whipsaw: a facing that flips back and
 forth sample after sample, however small each swing, while marching out of contact.
 It fails on more than three reversals in a row, with the samples, and the turns themselves, at most four ticks apart.
-A period-2 flip only shows on per-tick samples, so it needs a per-tick dump to see that.
+A heading that changes each tick reads as steady when every second tick is sampled.
+So the close samples of `website/tools/dump-demo-states.sh` stand 1, 2, 1 and 3 ticks apart, over and over (`SPARTA_STATE_DENSE_STEP`).
+A search over every such list of up to five gaps found that this one sees nine kinds of flicker of 2 to 6 ticks, whichever tick it starts on.
 `snapped_round` reads how far each man's own body turns between two samples less than 30 ticks apart.
 It fails when any man turns faster than a man on foot can, 360 degrees a second, in a fight or a rout too.
 A clip whose samples lie farther apart is not judged by it, since a man can turn right about between them.
 Run it headless over a dump directory:
 
 ```sh
-"$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json]
+"$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json] [--script <input>] [--ignore-exemptions]
 ```
 
 Exit `0` = clean, `1` = at least one defect (the verdict lines name the unit, metric, worst
@@ -960,6 +963,13 @@ with its reason attached, and one whose metric has started passing on its own pr
 `STALE` so it gets deleted rather than outliving the problem it was written for. A stale
 exemption is reported, not failed -- failing it would redden the very PR that fixed the
 underlying defect.
+
+An excused fault counts as a pass, and the last line says how many there are.
+To measure whether an exemption is needed, or to compare its figure with another branch, add `--ignore-exemptions`:
+each verdict then passes or fails on its own figure.
+Take the dump with `SPARTA_DEMO_STATE_FULL=1`.
+Without the men's bodies only the `expect` entries are judged, and the analyzer says so.
+The PR comment on changed clips lists an excused fault that the base does not have as a new warning.
 
 CI runs this scan on every PR demo (the demo workflow's "Demo defect scan" step, with the
 script's own `expect` assertions included) and appends the verdict table to the posted

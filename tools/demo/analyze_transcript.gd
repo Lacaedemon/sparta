@@ -19,6 +19,10 @@ extends SceneTree
 ## as STALE so it gets removed. Either declaration may be absent, but a present one of the
 ## wrong shape exits 3 and gates, rather than skipping the scan behind a green check.
 ## --expect is an alias for the same flag.
+## --ignore-exemptions judges the clip as if its script excused nothing: a verdict that an
+## exemption names passes or fails on its own figure and says that the exemption was not
+## applied. Use it to measure whether an exemption is needed: with exemptions in force a
+## fault they cover reads as a pass.
 ## --compare-hashes is its own mode: instead of defect analysis, compare the two dump
 ## runs' per-tick hash streams (hash_stream.jsonl, written by every armed dump run --
 ## see DemoStateHash / DemoHashStream) and report the FIRST divergent tick and tier, replacing an
@@ -54,7 +58,7 @@ extends SceneTree
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.is_empty():
-		push_error("usage: godot --headless -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json] [--script <input-script.json>] [--compare-hashes <other-dump-dir>] [--compare-hash-trees <pr-tree>] [--compare-bit-dumps <other-dump-dir>]")
+		push_error("usage: godot --headless -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json] [--script <input-script.json>] [--ignore-exemptions] [--compare-hashes <other-dump-dir>] [--compare-hash-trees <pr-tree>] [--compare-bit-dumps <other-dump-dir>]")
 		quit(2)
 		return
 	var dir_path: String = args[0]
@@ -144,8 +148,9 @@ func _init() -> void:
 		return
 	var result: Dictionary = DemoDefects.analyze(snapshots)
 	var verdicts: Array = result["verdicts"]
+	var judged_men: bool = not verdicts.is_empty()   # before the expectations join the same array
 	verdicts.append_array(DemoDefects.check_expectations(expects, snapshots))
-	verdicts = DemoDefects.apply_exemptions(verdicts, exemptions)
+	verdicts = DemoDefects.apply_exemptions(verdicts, exemptions, args.has("--ignore-exemptions"))
 	if verdicts.is_empty():
 		# A transcript without soldiers_full/motion_ref (a non-FULL dump) has nothing to
 		# verify -- fail loudly rather than passing vacuously. (Declared expectations
@@ -153,18 +158,26 @@ func _init() -> void:
 		push_error("no analyzable units: the dump lacks soldiers_full/motion_ref (run with SPARTA_DEMO_STATE_FULL=1)")
 		quit(2)
 		return
+	var excused: int = DemoDefects.excused(verdicts)
+	# With none of the men's bodies in the dump, only the script's own expectations were judged. Say so:
+	# their passing says nothing about the shape of any block.
+	if not judged_men:
+		push_warning("no shape or facing was judged: the dump lacks the men's bodies (run with SPARTA_DEMO_STATE_FULL=1)")
 	var failed := 0
 	for v in verdicts:
 		if not v["pass"]:
 			failed += 1
 	if as_json:
-		print(JSON.stringify({"failed": failed, "verdicts": verdicts}))
+		print(JSON.stringify({"failed": failed, "excused": excused, "judged_men": judged_men,
+				"verdicts": verdicts}))
 	else:
 		for v in verdicts:
 			# An exemption never hides: it prints in place of the verdict, with the reason
 			# the script had to state to claim it.
 			print(DemoDefects.verdict_line(v))
-		print("%d/%d verdicts passed" % [verdicts.size() - failed, verdicts.size()])
+		print("%d/%d verdicts passed%s%s" % [verdicts.size() - failed, verdicts.size(),
+				", %d of them excused by an exemption" % excused if excused > 0 else "",
+				"" if judged_men else "; no shape or facing was judged"])
 	quit(0 if failed == 0 else 1)
 
 
