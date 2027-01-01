@@ -12,6 +12,9 @@ placeholder tokens, so the battle is playable the moment you press play.
 Pre-built binaries for **Windows, macOS, and Linux** are attached to each
 [GitHub Release](https://github.com/Lacaedemon/sparta/releases). Grab the zip for
 your platform, unzip it, and run --- no Godot install needed.
+Keep the files of the zip together:
+the C++ library in it, `sparta_native`, makes big battles run faster.
+Without it the game plays the same, only slower.
 
 The builds are **unsigned**, so the first launch needs one extra step:
 

@@ -11,7 +11,7 @@ const BESIDE := 0.35
 
 
 ## `team`'s general's brief. `in_view` is what his army sees, his own men among it.
-static func written(team: int, in_view: Array, terrain: Array, rivers: Array) -> String:
+static func written(team: int, in_view: Array, terrain: Array, rivers: Array, rises: Array[Rise] = []) -> String:
 	var own: Array = in_view.filter(func(u: Unit) -> bool: return u.team == team)
 	var foes: Array = in_view.filter(func(u: Unit) -> bool: return u.team != team)
 	own.sort_custom(_by_uid)
@@ -19,8 +19,9 @@ static func written(team: int, in_view: Array, terrain: Array, rivers: Array) ->
 	var at: Vector2 = _middle(own)
 	var front: Vector2 = _front(own)
 	var lines: PackedStringArray = ["Your army, in order:"]
+	var in_lines: bool = ArmyInLines.count(own) > 1
 	for u: Unit in own:
-		lines.append("- " + _unit(u, at, front))
+		lines.append("- " + _unit(u, at, front) + (", in line %d from the front" % (u.line_index + 1) if in_lines else ""))
 	lines.append("")
 	if foes.is_empty():
 		lines.append("You cannot see the enemy yet.")
@@ -39,7 +40,11 @@ static func written(team: int, in_view: Array, terrain: Array, rivers: Array) ->
 	for river: River in rivers:
 		lines.append("- a river %s, with %d ford(s)." % [
 				_where(river.rect.get_center(), at, front), river.fords.size()])
-	if terrain.is_empty() and rivers.is_empty():
+	for rise in rises:
+		lines.append("- a hill men can climb, %s m high, %s." % [
+				str(snappedf(DistanceLegend.metres_for_world(rise.height, WorldScaleRef.WU_PER_M), 0.1)),
+				_where(rise.rect.get_center(), at, front)])
+	if terrain.is_empty() and rivers.is_empty() and rises.is_empty():
 		lines.append("- open everywhere.")
 	return "\n".join(lines) + "\n"
 

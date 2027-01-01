@@ -93,6 +93,26 @@ func test_extract_router_cut_down_in_contact_is_censored() -> void:
 	assert_eq(m["team_1_men"], 0, "an absent unit has no men")
 
 
+func test_extract_tells_a_router_that_got_away_from_one_cut_down() -> void:
+	var away: Array = _router_run(80)
+	away.append(_snap(90, [_rec(0, 0, "FIGHTING", 20, false, 0.0)]))
+	away[-1]["escaped"] = [{"uid": 1, "team": 1, "men": 8, "tick": 86}]
+	var m: Dictionary = MeleeOutcomes.extract(away, [60], 90)
+	assert_eq(m["uid1_escaped"], 86)
+	assert_eq(m["uid1_removed"], 90, "gone by the next snapshot")
+	assert_eq([m["team_1_men"], m["team_1_escaped_men"]], [0, 8])
+	assert_eq(m["team_0_escaped_men"], 0)
+	assert_false(m.has("uid0_escaped"), "a unit that never broke has nothing to escape from")
+	away[-1].erase("escaped")
+	var cut: Dictionary = MeleeOutcomes.extract(away, [60], 90)
+	assert_eq(cut["uid1_escaped"], MeleeOutcomes.NEVER, "cut down")
+	assert_eq(cut["team_1_escaped_men"], 0)
+	var short: Dictionary = MeleeOutcomes.extract(away, [60], 400)
+	assert_eq([short["uid1_escaped"], short["team_1_escaped_men"]], [null, null], "a stream cut off cannot say")
+	assert_eq(MeleeOutcomeDelta.metric_unit("team_1_escaped_men"), "men")
+	assert_eq(MeleeOutcomeDelta.metric_unit("uid1_escaped"), "ticks")
+
+
 func test_extract_unit_removed_before_routing() -> void:
 	var snaps: Array = [
 		_snap(0, [_rec(0, 0, "FIGHTING", 20, true, 0.0), _rec(1, 1, "FIGHTING", 5, true, 5.0)]),
@@ -214,6 +234,50 @@ func test_single_row_level_bh_and_by() -> void:
 	assert_almost_eq(MeleeOutcomeDelta.single_row_level(10, {}), 0.005, 1e-12)
 	assert_almost_eq(MeleeOutcomeDelta.single_row_level(10, {"correction": "by"}),
 			0.005 / OutcomeStats.harmonic(10), 1e-12)
+
+
+## One clip whose first row runs higher on head, beside `rare` rows seen in `events` runs of the 32,
+## shared out between the sides: too few for any change to flag them among so many.
+func _with_rare_rows(rare: int, config: Dictionary, events: int = 1) -> Dictionary:
+	var sides: Array = [[], []]
+	for side in range(2):
+		for i in range(16):
+			var run: Dictionary = {"uid0_break": 10 * i + 45 * side}
+			for k in range(rare):
+				run["uid%d_removed_by_60" % (k + 1)] = 1 if (i + k) % 16 < (events + 1 - side) / 2 else 0
+			sides[side].append(run)
+	return MeleeOutcomeDelta.compare({"c": sides[0]}, {"c": sides[1]}, config)
+
+
+func test_rows_that_no_change_could_flag_do_not_count_against_the_others() -> void:
+	var alone: Dictionary = _with_rare_rows(0, {})
+	var p: float = alone["rows"][0]["p"]
+	assert_between(p, 0.05 / 41.0, 0.05, "precondition: small enough alone, too large among 41 rows")
+	var all: Dictionary = _with_rare_rows(40, {"family": "all"})
+	assert_eq([all["tested"], all["family"]], [41, 41])
+	assert_eq(all["rows"].filter(func(r: Dictionary) -> bool: return r["flag"]).size(), 0)
+	var kept: Dictionary = _with_rare_rows(40, {})
+	assert_eq([kept["tested"], kept["family"]], [41, 1])
+	assert_almost_eq(float(kept["level"]), 0.05, 1e-12)
+	var flagged: Array = kept["rows"].filter(func(r: Dictionary) -> bool: return r["flag"])
+	assert_eq(flagged.map(func(r: Dictionary) -> String: return r["metric"]), ["uid0_break"])
+	var left_out: Array = kept["rows"].filter(func(r: Dictionary) -> bool: return not r["counted"])
+	assert_eq(left_out.size(), 40)
+	assert_true(left_out.all(func(r: Dictionary) -> bool: return r["mds"] == INF))
+	assert_string_contains(MeleeOutcomeReport.markdown(kept, {}, {"c": []}),
+			"40 of 41 tested rows cannot be flagged alone by any change, so the correction counts the other 1")
+
+
+func test_a_row_left_out_could_not_have_reached_the_level_reported() -> void:
+	# Six events: all on one side gives p = 0.0177, under 0.05 / 2 and over 0.05 / 3. With one row that
+	# can go lower, six rows reach the level among two and one the level among three.
+	var kept: Dictionary = _with_rare_rows(5, {}, 6)
+	assert_eq([kept["tested"], kept["family"], kept["among"]], [6, 1, 3])
+	assert_almost_eq(float(kept["level"]), 0.05 / 3.0, 1e-12)
+	for row in kept["rows"]:
+		assert_eq(row["counted"], row["min_p"] <= kept["level"], str(row["metric"]))
+	assert_string_contains(MeleeOutcomeReport.markdown(kept, {}, {"c": []}),
+			"5 of 6 tested rows cannot be flagged alone by any change, so the correction counts the other 1 as 3")
 
 
 func test_metric_units_and_thresholds() -> void:

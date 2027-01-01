@@ -205,7 +205,35 @@ func _place_unit(u) -> void:
 	_grid.append(new_row)
 
 
+## Fills an empty tray with an army drawn up in several lines: a row for each line, and the
+## units of a line from left to right as they stand. An army in one line is left to
+## _place_unit(), which wraps it at the tray's width.
+func _lay_out_in_lines(units: Array) -> void:
+	var alive: Array = units.filter(func(u): return (
+			u != null and is_instance_valid(u) and u.state != UnitRef.State.DEAD))
+	var rows: int = 1
+	for u in alive:
+		rows = maxi(rows, u.line_index + 1)
+	if rows == 1:
+		return
+	alive.sort_custom(func(a, b): return a.position.x < b.position.x)
+	var grid: Array = []
+	for _row in range(rows):
+		grid.append([])
+	var widest: int = 1
+	for u in alive:
+		var row: Array = grid[maxi(0, u.line_index)]
+		row.append(u)
+		widest = maxi(widest, row.size())
+	for row in grid:
+		row.resize(widest)
+	_grid = grid
+
+
 func sync_units(all_friendly_units: Array) -> void:
+	if get_units_in_tray_order().is_empty():
+		_lay_out_in_lines(all_friendly_units)
+
 	# Prune dead/freed units -- clear their cell (keeps the grid's shape) rather than
 	# removing it the way a variable-length row used to.
 	for r in _grid:
@@ -410,6 +438,9 @@ func _on_group_selector_changed(value: float) -> void:
 ## unit SET the tray should show changes identity (a group switch), as opposed to
 ## sync_units()'s incremental prune-dead-then-place-new-arrivals update for the same group.
 func reset_and_sync(units: Array) -> void:
+	if _rows_container != null:
+		for row in _rows_container.get_children():   # other units, seen from the first card
+			(row.get_child(1) as ScrollContainer).get_h_scroll_bar().value = 0.0
 	_grid.clear()
 	_append_empty_row()   # keeps the always-at-least-one-row invariant _ready() establishes,
 	                      # even when `units` is empty (a bound group with no live members) --
@@ -494,7 +525,13 @@ func _build_card_cell(u, r_idx: int, c_idx: int, cols: int) -> Control:
 func _rebuild_ui() -> void:
 	if _rows_container == null:
 		return
+	# Each row's scroll bar as the player left it. HUD rebuilds the tray once a second, and a long
+	# line that sprang back to its left end each time could never be read to the right one.
+	var scrolled: Array[Vector2] = []
 	for c in _rows_container.get_children():
+		if not c.is_queued_for_deletion():
+			var bar: HScrollBar = (c.get_child(1) as ScrollContainer).get_h_scroll_bar()
+			scrolled.append(Vector2(bar.value, bar.max_value))
 		c.queue_free()
 
 	if _row_placement_check != null:
@@ -533,3 +570,8 @@ func _rebuild_ui() -> void:
 			else:
 				cell = _build_card_cell(u, r_idx, c_idx, cols)
 			cards_hbox.add_child(cell)
+
+		if r_idx < scrolled.size():
+			var bar: HScrollBar = cards_scroll.get_h_scroll_bar()
+			bar.max_value = scrolled[r_idx].y   # the row is not laid out yet, so its bar has no range
+			bar.value = scrolled[r_idx].x

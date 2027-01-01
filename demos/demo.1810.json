@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/there-and-back-1810.json",
+  "caption": "A troop of 42 horse and a block of 105 spearmen are each sent up the field and, in the same way given with Shift, back again. Each stops at the first mark, turns about and goes back facing the way it goes. Before, neither turned about for the way back: the horse rode backward to their mark, and the spearmen swung slowly round and were still not back when the horse had long arrived.",
+  "fixed_fps": 30,
+  "max_frames": 630,
+  "fps": 15,
+  "width": 720
+}

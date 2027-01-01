@@ -85,11 +85,11 @@
 #             list-item merge splices on lines added since the base (diff-scoped, committed
 #             changes only, like CI) and blank lines splitting a table (whole tracked tree),
 #             plus check-new-line-breaks.yml's missing semantic line breaks on the same
-#             added lines. Runs gha's own Node and Python scripts, fetched on first use
+#             added lines and on those of the website's *.qmd pages. Runs gha's own Node and Python scripts, fetched on first use
 #             into .check-cache/ at the commit SPARTA_CHECK_GHA_REF (default v2) resolves
-#             to. In the default set, but skips unless this diff touches *.md; name it to
-#             run it regardless. The Node checks skip when node is missing, the line-break
-#             check when python3 is.
+#             to. In the default set, but skips unless this diff touches *.md or *.qmd (only
+#             the line-break check reads *.qmd); name it to run it regardless. The Node checks
+#             skip when node is missing, the line-break check when python3 is.
 #
 # Usage:
 #   tools/check.sh                 # default set: validate, test, chars, comments, units, file_length, shell_tests, markdown, own_links
@@ -191,12 +191,16 @@ DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 
 # shellcheck source=lib/run-bounded.sh
 . "$SCRIPT_DIR/lib/run-bounded.sh"
+# shellcheck source=lib/godot-import-lock.sh
+. "$SCRIPT_DIR/lib/godot-import-lock.sh"
 # shellcheck source=lib/demo-defect-metrics.sh
 . "$SCRIPT_DIR/lib/demo-defect-metrics.sh"
 # shellcheck source=lib/isolated-user-dir.sh
 . "$SCRIPT_DIR/lib/isolated-user-dir.sh"
 # shellcheck source=lib/gut-run-log.sh
 . "$SCRIPT_DIR/lib/gut-run-log.sh"
+# shellcheck source=lib/check-scope-notes.sh
+. "$SCRIPT_DIR/lib/check-scope-notes.sh"
 
 DEFAULT_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links)
 ALL_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links coverage patch_coverage lint links demo_defects)
@@ -463,11 +467,11 @@ ensure_project_imported() {
   # A timeout is the one exit status that IS meaningful here: a killed run
   # leaves a truncated log with no error markers, which has_script_errors below
   # would wrongly read as a pass.
-  local rc=0
-  ( cd "$PROJECT_ROOT" && run_bounded "$VALIDATE_TIMEOUT" \
-      "$GODOT_BIN" --headless --import --verbose ) >"$log" 2>&1 || rc=$?
-  if run_bounded_timed_out "$rc"; then
-    err "Godot import timed out after ${VALIDATE_TIMEOUT}s and was killed (no orphan left behind)."
+  # The log is read here, so this always imports: a skipped import has no log to read.
+  rm -f "$(godot_import_stamp_path "$PROJECT_ROOT")"
+  if ! GODOT_IMPORT_LOG="$log" \
+      godot_import_project "$VALIDATE_TIMEOUT" "$GODOT_BIN" "$PROJECT_ROOT" --verbose; then
+    err "Godot's import of the project did not run to its end (see above)."
     rm -f "$log"
     set_result _project_imported fail
     return 1
@@ -1605,10 +1609,11 @@ check_markdown() {
   #   - list-item merge splices, on lines ADDED since the base (diff-scoped, as in CI);
   #   - blank lines splitting a GFM table, over the whole tracked tree (as in CI);
   #     both from lint-markdown.yml, which keeps markdownlint itself advisory;
-  #   - missing semantic line breaks on the same added lines (check-new-line-breaks.yml).
+  #   - missing semantic line breaks on the same added lines (check-new-line-breaks.yml),
+  #     and on those of the website's *.qmd pages.
   # The first two are Node scripts and the third a Python one, all fetched from gha
   # rather than vendored so they stay identical to what CI runs. In the default set
-  # this skips unless the diff touches *.md; name it explicitly to run it regardless.
+  # this skips unless the diff touches *.md or *.qmd; name it explicitly to run it regardless.
   # Only the table check needs no base, so without one an explicit run checks just
   # that. Each runtime is optional on its own: a missing one skips only its checks.
   local have_node=1 have_python=1
@@ -1649,7 +1654,7 @@ check_markdown() {
   fi
   if [ -z "$MARKDOWN_REQUESTED" ]; then
     local changed
-    changed="$(cd "$PROJECT_ROOT" && git diff --name-only "$merge_base" HEAD -- '*.md')"
+    changed="$(cd "$PROJECT_ROOT" && git diff --name-only "$merge_base" HEAD -- '*.md' '*.qmd')"
     if [ -z "$changed" ]; then
       info "No committed Markdown changes since $base -- skipping (run 'tools/check.sh markdown' to force)."
       set_result markdown skip
@@ -1718,8 +1723,9 @@ check_markdown_node() {
 }
 
 # check_markdown_line_breaks <merge-base> -- check-new-line-breaks.yml's check on the
-# Markdown lines added since <merge-base>. The NLB_* inputs mirror the reusable
-# workflow's defaults, since this repo's caller overrides none of them. NLB_SCOPE is
+# lines added since <merge-base> to Markdown files and the website's *.qmd pages. The
+# NLB_* inputs mirror CI's: NLB_GLOBS is the caller's `globs`, and the rest are the
+# reusable workflow's defaults, which the caller leaves alone. NLB_SCOPE is
 # left at the checker's own default, as in CI: on a clean tree it reads the
 # committed lines, and on a dirty one the working tree, which keeps line numbers and
 # line text in step (pinning committed scope on a dirty tree reads one from HEAD and
@@ -1747,7 +1753,7 @@ check_markdown_line_breaks() {
   if have cygpath && [ "$max_path" -gt 0 ]; then
     local names f win
     names="$(mktemp)"
-    if ! ( cd "$PROJECT_ROOT" && git diff -z --name-only --diff-filter=d "$merge_base" -- '*.md' ) > "$names"; then
+    if ! ( cd "$PROJECT_ROOT" && git diff -z --name-only --diff-filter=d "$merge_base" -- '*.md' '*.qmd' ) > "$names"; then
       err "Could not list the Markdown files changed since $merge_base."
       rm -f "$names"
       return 1
@@ -1766,7 +1772,7 @@ check_markdown_line_breaks() {
   fi
   info "Missing semantic line breaks on lines added since $merge_base:"
   # PYTHONUTF8 keeps a Windows Python from decoding the Markdown as cp1252.
-  ( cd "$PROJECT_ROOT" && PYTHONUTF8=1 NLB_BASE_REF="$merge_base" NLB_GLOBS='*.md' \
+  ( cd "$PROJECT_ROOT" && PYTHONUTF8=1 NLB_BASE_REF="$merge_base" NLB_GLOBS='*.md *.qmd' \
       NLB_PATHS_IGNORE='' NLB_FAIL=true NLB_CLAUSE_BREAKS=true NLB_CLAUSE_MIN_LENGTH=80 \
       python3 "$dir/check-new-line-breaks.py" )
 }
@@ -2022,8 +2028,20 @@ run_check() {
   fi
 }
 
+# Say under the summary what this run did not look at: uncommitted edits, and, for a list of
+# checks given by hand ($1 non-empty), any default check or lint that the diff calls for.
+scope_notes() {
+  local by_hand="$1" base merge_base
+  shift
+  note_uncommitted_edits "$PROJECT_ROOT" "$@"
+  [ -n "$by_hand" ] || return 0
+  base="$(resolve_comments_base)" || return 0
+  merge_base="$(git -C "$PROJECT_ROOT" merge-base HEAD "$base" 2>/dev/null)" || return 0
+  note_omitted_checks "$PROJECT_ROOT" "$merge_base" "${DEFAULT_CHECKS[*]} lint" "$@"
+}
+
 main() {
-  local checks=()
+  local checks=() by_hand=1
   for arg in "$@"; do
     case "$arg" in
       -h|--help) usage; exit 0 ;;
@@ -2036,6 +2054,7 @@ main() {
   done
   if [ ${#checks[@]} -eq 0 ]; then
     checks=("${DEFAULT_CHECKS[@]}")
+    by_hand=""
   fi
 
   # De-duplicate (order-preserving) so e.g. `all validate` or repeated names run
@@ -2095,6 +2114,7 @@ main() {
       *)    printf '  %sFAIL%s  %s\n' "$C_RED" "$C_RESET" "$name"; failed=1 ;;
     esac
   done
+  scope_notes "$by_hand" "${checks[@]}"
   if [ "$failed" -ne 0 ]; then
     printf '\n%sSome checks failed.%s\n' "$C_RED$C_BOLD" "$C_RESET"
     exit 1

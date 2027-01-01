@@ -1,0 +1,239 @@
+{
+  "_comment": "A way of two legs, there and back, given in one go: a troop of 42 horse (uid 0) and a block of 105 spearmen (uid 1), alone on open ground, are each sent forward and then, with Shift, back again. Each comes to a stand at the first mark, turns about and goes back facing the way it goes. Before, neither turned about for the second leg: the horse rode backward to their mark at up to 95 wu/s, and the spearmen swung slowly round it.",
+  "seed": "41810",
+  "drill": true,
+  "map": {
+    "terrain": [],
+    "field": [
+      1500,
+      1700
+    ]
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760,
+      "y": 850,
+      "zoom": 0.62
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 480,
+      "y": 1050,
+      "count": 42,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1040,
+      "y": 1050,
+      "count": 105,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "click": [
+        480,
+        1050
+      ]
+    },
+    {
+      "tick": 30,
+      "rmb_click": [
+        480,
+        700
+      ]
+    },
+    {
+      "tick": 44,
+      "rmb_drag": {
+        "from": [
+          480,
+          1000
+        ],
+        "to": [
+          480,
+          1000
+        ],
+        "shift": true
+      }
+    },
+    {
+      "tick": 70,
+      "click": [
+        1040,
+        1050
+      ]
+    },
+    {
+      "tick": 84,
+      "rmb_click": [
+        1040,
+        820
+      ]
+    },
+    {
+      "tick": 98,
+      "rmb_drag": {
+        "from": [
+          1040,
+          1050
+        ],
+        "to": [
+          1040,
+          1050
+        ],
+        "shift": true
+      }
+    }
+  ],
+  "state": [
+    8,
+    600,
+    720,
+    960,
+    1240
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        480,
+        1050
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        1040,
+        1050
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 600,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        0,
+        -1
+      ],
+      "tol": 0.05
+    },
+    {
+      "tick": 960,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ],
+      "tol": 0.05
+    },
+    {
+      "tick": 960,
+      "uid": 1,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ],
+      "tol": 0.05
+    },
+    {
+      "tick": 960,
+      "uid": 0,
+      "field": "position",
+      "min": [
+        null,
+        800
+      ],
+      "max": [
+        null,
+        1000
+      ]
+    },
+    {
+      "tick": 960,
+      "uid": 1,
+      "field": "position",
+      "min": [
+        null,
+        840
+      ],
+      "max": [
+        null,
+        1000
+      ]
+    },
+    {
+      "tick": 1240,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        480,
+        1000
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 1240,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        1040,
+        1050
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 1240,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 1240,
+      "uid": 1,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 1240,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ],
+      "tol": 0.05
+    },
+    {
+      "tick": 1240,
+      "uid": 1,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ],
+      "tol": 0.05
+    }
+  ]
+}

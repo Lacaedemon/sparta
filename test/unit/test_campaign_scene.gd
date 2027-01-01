@@ -235,6 +235,16 @@ func test_capture_clash_carries_the_defended_province_deployment_gap() -> void:
 			float(celtica["deployment_gap_m"]), "the declared gap rides along in the clash record")
 
 
+func test_capture_clash_carries_the_country_of_the_defended_province() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	map._capture_clash(0, 6)
+	assert_eq(CampaignBattle.pending["country"], "hills", "Helvetia lies among mountains")
+	assert_eq(CampaignBattle.pending["country_seed"], Country.seed_of("Gallic War", 6))
+	map._capture_clash(0, 1)
+	assert_false(CampaignBattle.pending.has("country"), "Aquitania declares none")
+
+
 func test_resume_applies_won_battle_result() -> void:
 	# Simulate returning from a battle the attacker won and confirm the map applies the
 	# outcome (province captured with the reported survivors) and clears the holder.
@@ -380,6 +390,35 @@ func test_clock_freezes_across_a_tactical_battle() -> void:
 	var resumed := returned.get_node("CampaignMap")
 	assert_eq(resumed._clock.tick(), launched_at, "the campaign resumes where it stopped")
 	assert_true(resumed._clock.is_paused(), "and hands the world back to the player")
+
+
+func test_a_battle_costs_the_campaign_the_time_it_took() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	map._clock.set_tick(7, 3000.0)
+	map._capture_clash(0, 6)
+	CampaignBattle.result = {"attacker_won": true, "attacker": CampaignArmyRef.raise(2), "defender": [], "seconds": 960.0}
+	var returned = await _scene()
+	var resumed := returned.get_node("CampaignMap")
+	assert_eq(resumed._clock.tick(), 8, "fifty minutes and sixteen more make an hour")
+	assert_almost_eq(resumed._clock.seconds_past(), 360.0, 0.001, "and six minutes")
+	assert_string_contains(returned.get_node("CampaignHUD")._clock_label.text, "Day 1, 08:06")
+	assert_eq(CampaignBattle.campaign_seconds_past, 0.0, "nothing is left to charge twice")
+
+
+func test_a_battle_settled_on_the_map_is_charged_too() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	map._on_auto_resolve_toggled(true)
+	map._selected = 0
+	map._on_click(map._map["provinces"][6]["label"])
+	var players: float = map._clock.seconds_past()
+	assert_gt(players, 0.0, "the player's own")
+	map._state.declare_war(1, 2)
+	map._state.provinces[7]["regiments"] = CampaignArmyRef.raise(30)
+	map._state.current_faction = 2
+	map._run_enemy_ai()
+	assert_gt(map._clock.tick() * 3600.0 + map._clock.seconds_past(), players, "and a rival's")
 
 
 func test_space_reaches_the_clock_through_unhandled_input() -> void:

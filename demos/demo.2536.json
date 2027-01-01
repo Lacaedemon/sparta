@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/panel-of-a-far-unit-2536.json",
+  "caption": "Sixty swordsmen march with no foe within 80 m. The panel on them shows the health of their men, 110 of 110. That line used to read 0 for a unit so far from every foe.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720
+}

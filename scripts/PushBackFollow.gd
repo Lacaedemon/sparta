@@ -2,6 +2,7 @@ class_name PushBackFollow
 extends RefCounted
 ## SoldierPushBack's following of the file leader: a man held up who cannot tell which way to get
 ## round steps after the man ahead of him in his file.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")

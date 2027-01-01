@@ -57,8 +57,8 @@ func test_set_one_soldier_facing_leaves_the_rest() -> void:
 	var u := _make_unit()
 	u.seed_sim_soldiers()
 	u.set_soldier_facing(2, Vector2.LEFT)
-	assert_true(u.soldier_facing(2).is_equal_approx(Vector2.LEFT), "body 2 took the new facing")
-	assert_true(u.soldier_facing(0).is_equal_approx(Vector2.DOWN), "body 0 keeps the unit heading")
+	assert_true(u._sim_soldier_facing[2].is_equal_approx(Vector2.LEFT), "body 2 took the new facing")
+	assert_true(u._sim_soldier_facing[0].is_equal_approx(Vector2.DOWN), "body 0 keeps the unit heading")
 	assert_true(u._per_soldier_facing, "one set still takes ownership")
 
 
@@ -95,7 +95,7 @@ func test_growth_during_an_owned_maneuver_keeps_alignment() -> void:
 	u.step_sim_soldiers(0.1)
 	assert_eq(u._sim_soldier_facing.size(), u._sim_soldier_pos.size(),
 		"facing stays index-aligned with the bodies after growth")
-	assert_true(u.soldier_facing(0).is_equal_approx(Vector2.UP),
+	assert_true(u._sim_soldier_facing[0].is_equal_approx(Vector2.UP),
 		"an existing body keeps its owned facing")
 	assert_true(u.soldier_facing(25).is_equal_approx(Vector2.DOWN),
 		"a fresh tail body joins at the unit heading")
@@ -123,7 +123,7 @@ func test_accessor_and_setters_guard_bad_input() -> void:
 
 
 # --- Conversio (about-face, #370) -------------------------------------------
-# The drill's in-progress state lives on the unit's current_order (an unrecorded
+# The drill's in-progress state lives on the unit's current_order (an
 # ABOUT_FACE queue entry) as of the phase-2 queue migration.
 
 ## Stage a completed (or interrupted-partial) in-place turn the way _think's order-turn
@@ -171,8 +171,8 @@ func test_conversio_blocked_before_bodies_are_seeded() -> void:
 
 
 func test_conversio_blocked_while_marching() -> void:
-	# The drill is an unrecorded gesture: refusing it while a live order runs keeps it
-	# from clobbering the queue entry that order runs off.
+	# The drill is only for a unit that stands: refusing it while a live order runs keeps
+	# it from clobbering the queue entry that order runs off.
 	var u := _make_unit()
 	u.seed_sim_soldiers()
 	var move := Order.new_move(Vector2(100, 100))

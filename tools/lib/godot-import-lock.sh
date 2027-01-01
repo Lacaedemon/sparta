@@ -1,8 +1,9 @@
 # tools/lib/godot-import-lock.sh -- shared helper: import a Godot project at most once
 # per source change, under a per-project lock.
 #
-# Sourced by website/tools/dump-demo-states.sh (after tools/lib/run-bounded.sh, whose
+# Sourced by every script that imports the project (after tools/lib/run-bounded.sh, whose
 # run_bounded / run_bounded_timed_out this builds on); not executable on its own.
+# Such a script calls godot_import_project.
 #
 # Why: every dump-demo-states.sh run used to start with its own unguarded
 # `godot --headless --import`, so N dumps started in parallel against one project ran N
@@ -307,11 +308,14 @@ godot_lock_release() {
 # Runs `<godot-bin> --headless --import --path <project>` under run_bounded, holding the
 # project's import lock, unless the import is already current (see
 # godot_import_is_current), in which case it says so and does nothing. Pass an empty
-# <stamp-content> when the Godot version is unknown: that always imports.
+# <stamp-content> when the Godot version is unknown: that always imports. Any further
+# arguments go to Godot, after the ones above.
 #
 # The stamp is created BEFORE the import and only moved into place after it, so its mtime
 # predates the import: a source edited while the import runs is newer than the stamp and
-# is imported next time. Godot's output goes to .godot/sparta-import.log.
+# is imported next time. Godot's output goes to .godot/sparta-import.log,
+# or to the file GODOT_IMPORT_LOG names when the caller reads it after the lock is gone.
+# Godot exits 0 even when an import logs errors, so error lines print a ::warning::.
 #
 # Only a timeout (run_bounded's 124/137) fails the call: status 1, no stamp. Any other
 # non-zero status, a signal death included, is not fatal: Godot's --import exit code is
@@ -321,23 +325,26 @@ godot_lock_release() {
 # stamp, so the next caller imports again rather than trusting it, and returns 0.
 godot_import_once() {
   local secs="$1" godot="$2" project="$3" want="$4"
+  shift 4
   local lock="$project/.godot/sparta-import.lock" rc=0
   local stamp log pending
   stamp="$(godot_import_stamp_path "$project")"
-  log="$project/.godot/sparta-import.log"
+  log="${GODOT_IMPORT_LOG:-$project/.godot/sparta-import.log}"
   pending="$stamp.pending.${BASHPID:-$$}.$RANDOM"
   mkdir -p "$project/.godot"
-  # Wait at most one import's budget plus slack for another run's import to finish.
-  godot_lock_acquire "$lock" "$(( secs + 30 ))" || return 1
+  # A cold project imports twice (see the top of this file), so wait for two imports in a
+  # row plus slack.
+  godot_lock_acquire "$lock" "$(( 2 * secs + 30 ))" || return 1
   if godot_import_is_current "$project" "$want"; then
     echo "godot-import-lock: import cache in $project is current; skipping --import" >&2
     godot_lock_release "$lock"
     return 0
   fi
-  rm -f "$stamp"
+  # Under the lock nobody else has a pending stamp, so any found here is from a killed run.
+  rm -f "$stamp" "$stamp".pending.*
   # >| rather than >: a caller running under set -C must not fail on last run's log.
   printf '%s' "$want" >| "$pending"
-  run_bounded "$secs" "$godot" --headless --import --path "$project" >|"$log" 2>&1 || rc=$?
+  run_bounded "$secs" "$godot" --headless --import --path "$project" "$@" >|"$log" 2>&1 || rc=$?
   if run_bounded_timed_out "$rc"; then
     rm -f "$pending"
     godot_lock_release "$lock"
@@ -352,6 +359,37 @@ godot_import_once() {
     return 0
   fi
   mv "$pending" "$stamp"
+  local errors
+  errors="$(grep -E '^(SCRIPT |USER )?ERROR' "$log" | head -n 10 || true)"
   godot_lock_release "$lock"
+  if [ -n "$errors" ]; then
+    echo "::warning::godot --import of $project logged errors (first lines of them follow; full log: $log)" >&2
+    printf '%s\n' "$errors" | sed 's/^/  | /' >&2
+  fi
   return 0
+}
+
+# godot_import_stamp_for <godot-bin> -- the stamp content for this Godot: its path and its
+# version, or nothing when it does not tell its version.
+godot_import_stamp_for() {
+  local version
+  # Godot prints its version as the last line of --version (a console wrapper may print
+  # more before it).
+  version="$("$1" --version 2>/dev/null | tail -n1 || true)"
+  [ -z "$version" ] || printf 'godot=%s version=%s\n' "$1" "$version"
+}
+
+# godot_import_project <timeout-secs> <godot-bin> <project> [godot args...]
+#
+# What a script calls before it runs the project: godot_import_once for this Godot.
+godot_import_project() {
+  local want
+  want="$(godot_import_stamp_for "$2")"
+  godot_import_once "$1" "$2" "$3" "$want" "${@:4}"
+}
+
+# godot_import_stamped <project> -- whether the last import of <project> ran to its end.
+# For a caller that must stop on an import that died, which godot_import_once lets pass.
+godot_import_stamped() {
+  [ -f "$(godot_import_stamp_path "$1")" ]
 }

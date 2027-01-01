@@ -12,32 +12,46 @@ extends RefCounted
 ##   only the legion near Caesar heard the recall, a valley lying before the others (Gallic War 7.47).
 ##   That it speaks to the whole army or not at all is a simplification, and that a hill stops it our
 ##   inference. Any other order, and any man it does not reach, gets a rider.
+## TRUMPET_TO_ALL: the call as Caesar's was: every unit that hears it obeys, whoever it was meant for, and
+##   each unit's trumpeter sounds it on (CallToAll). A unit picked out that hears no trumpet gets a rider.
 ## FLAG: a flag raised for some of the men, as Antigonus raised one for the Illyrians and another for
 ##   the horse at Sellasia (Polybius 2.66). There it meant "begin", settled beforehand; "come away" by
 ##   flag is our extension. It has to be seen: high ground and trees hide it.
 ## WORD_ALONG_LINE: an officer shouts it to the next along the line, as the watchword went along the
 ##   ranks at Cunaxa (Xenophon, Anabasis 1.8.16), but from officer to officer, since the men need only
-##   their own officer's word. Past a gap wider than a shout a man runs it over.
+##   their own officer's word. Each unit that has it tells every neighbour in earshot, so it comes by the
+##   quickest way (WordSpreads). Past a gap wider than a shout a man runs it over.
+## ALL_MEANS: the general uses all of these together, each for what it can say and whom it reaches. The
+##   trumpet calls the whole army on or away, the flag speaks to some of it or tells men to begin what
+##   was settled beforehand, he tells an officer within a shout himself, and a rider takes the rest.
+##   Caesar put out the flag, had the trumpet sounded and sent men to call others back, all in one
+##   breath (Gallic War 2.20); Asclepiodotus lists a herald, a signalman and a trumpeter side by side
+##   (Tactics 6.3). Which of them a general reaches for first is our choice.
 ## AT_ONCE: the order is with the unit as it is given, and only the unit's own reaction delay
 ##   (Unit.order_response_delay) stands between it and the men.
 
-enum Reading { AT_ONCE = 0, RIDER = 1, TRUMPET = 2, FLAG = 3, WORD_ALONG_LINE = 4 }
+enum Reading { AT_ONCE = 0, RIDER = 1, TRUMPET = 2, FLAG = 3, WORD_ALONG_LINE = 4, ALL_MEANS = 5,
+		TRUMPET_TO_ALL = 6 }
 
 ## The names a map's `orders` block gives the readings.
 const KEYS := {
 	"at_once": Reading.AT_ONCE,
 	"rider": Reading.RIDER,
 	"trumpet": Reading.TRUMPET,
+	"trumpet_to_all": Reading.TRUMPET_TO_ALL,
 	"flag": Reading.FLAG,
 	"word_along_line": Reading.WORD_ALONG_LINE,
+	"all_means": Reading.ALL_MEANS,
 }
 ## The names a player sees.
 const LABELS := {
 	Reading.AT_ONCE: "Orders arrive at once",
 	Reading.RIDER: "Orders by rider",
 	Reading.TRUMPET: "Orders by trumpet",
+	Reading.TRUMPET_TO_ALL: "Orders by trumpet, to all in earshot",
 	Reading.FLAG: "Orders by raised flag",
 	Reading.WORD_ALONG_LINE: "Orders by word along the line",
+	Reading.ALL_MEANS: "Orders by whichever of these suits",
 }
 
 ## What a battle may set beside the reading, each with its default. Metres and seconds.
@@ -49,8 +63,9 @@ const DEFAULTS := {
 	"runner_speed_mps": 4.0,   # estimate: a man with shield laid by, running over broken ranks and turf
 	"pass_down_s": 6.0,        # estimate: three officers in turn, telling_s each
 	"earshot_m": 300.0,        # estimate: a trumpet over the noise of a battle
+	"quiet_times": 2.0,        # estimate: how many times as far it carries before any fighting starts
 	"shout_m": 20.0,           # estimate: a shout understood over the same noise
-	"telling_s": 2.0,          # estimate: an officer hears it, turns and shouts it on
+	"telling_s": 2.0,          # estimate: an officer, or a trumpeter, hears it and passes it on
 	"general_back_m": 10.0,    # estimate: how far behind his rearmost men the general stands
 	"changed_mind_m": 5.0,     # estimate: a mark moved less than this is not worth a second rider
 }
@@ -76,7 +91,7 @@ static func parse(block) -> Dictionary:
 		if out[key] <= 0.0:
 			return {"error": "map.orders.%s must be above 0" % key}
 	for key: String in DEFAULTS:
-		if not key.ends_with("_s"):
+		if key.ends_with("_m") or key.ends_with("_mps"):
 			out[key.trim_suffix("_mps").trim_suffix("_m")] = WorldScale.m_to_wu(out[key])
 	out["carried_by"] = str(block["carried_by"])
 	out["reading"] = KEYS[block["carried_by"]]

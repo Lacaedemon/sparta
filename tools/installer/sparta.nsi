@@ -3,7 +3,9 @@
 ;
 ; Build with:
 ;   makensis -DVERSION=0.1.0 -DEXE_PATH=sparta.exe sparta.nsi
-; or let the release workflow set VERSION, EXE_PATH and OUTFILE.
+; or let the release workflow set VERSION, EXE_PATH, LIBRARY_PATH and OUTFILE.
+;
+; LIBRARY_PATH is the optional C++ library (native/README.md), which goes beside the game.
 ;
 ; OUTFILE is where the setup.exe is written. A relative OutFile resolves
 ; against this script's directory (tools/installer/), not the caller's working
@@ -38,6 +40,9 @@ Section "Sparta (required)"
 
   SetOutPath "$INSTDIR"
   File "${EXE_PATH}"
+  !ifdef LIBRARY_PATH
+    File "${LIBRARY_PATH}"
+  !endif
 
   ; Start-menu shortcut
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
@@ -63,6 +68,7 @@ SectionEnd
 ; --- Uninstaller ---
 Section "Uninstall"
   Delete "$INSTDIR\sparta.exe"
+  Delete "$INSTDIR\sparta_native.windows.x86_64.dll"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
 

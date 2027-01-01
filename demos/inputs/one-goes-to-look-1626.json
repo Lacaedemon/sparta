@@ -1,0 +1,187 @@
+{
+ "_comment": "An enemy officer goes to look for a foe his side has lost sight of. Fog is on, on open ground 120 m by 80 m. 120 red archers shoot at two blue foot who stand about 170 wu off, with their morale set high (400) so that they do not run. Fifteen blue horse beyond them walk off at tick 30 and are soon out of the archers' sight (360 wu). When the last of the foot has fallen, between ticks 360 and 720 on seeds 0 to 4, nobody is in view of the archers and their general has no order for them. They march to where the horse were last seen, near (1476, 856) on all five seeds, and halt there by tick 1440. The horse stand 440 wu from that place, still out of their sight. Six more blue horse stand by, about 370 to 415 wu from the archers all the way: they see them (horse see 420 wu) and are not seen (archers see 360), so the player and the film can watch the archers go. Before, on such a staging, the archers stood where they had been shooting. Two men and 120 archers, so that the shooting is soon over; an archer's fight, so that no man is out of his place when the march begins.",
+ "seed": "162602",
+ "fog_of_war": true,
+ "map": {
+  "field": [
+   2400,
+   1600
+  ],
+  "terrain": []
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "x": 1470,
+   "y": 860,
+   "count": 15,
+   "facing": [
+    360,
+    -270
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1290,
+   "y": 913,
+   "count": 2,
+   "morale": 400,
+   "facing": [
+    -0.75,
+    0.66
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Archers",
+   "x": 1160,
+   "y": 1028,
+   "count": 120,
+   "facing": [
+    0.75,
+    -0.66
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "x": 1496,
+   "y": 1269,
+   "count": 6,
+   "facing": [
+    -0.478,
+    -0.878
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 1400.0,
+   "y": 960.0,
+   "zoom": 0.85
+  }
+ ],
+ "steps": [
+  {
+   "tick": 20,
+   "click": [
+    1470,
+    860
+   ]
+  },
+  {
+   "tick": 30,
+   "rmb_click": [
+    1830,
+    590
+   ]
+  },
+  {
+   "tick": 90,
+   "click": [
+    1450,
+    1150
+   ]
+  }
+ ],
+ "state": [
+  8,
+  120,
+  240,
+  360,
+  480,
+  600,
+  720,
+  840,
+  960,
+  1080,
+  1200,
+  1320,
+  1440,
+  1560,
+  1680
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    1470,
+    860
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    1290,
+    913
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 240,
+   "uid": 2,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 840,
+   "uid": 2,
+   "field": "current_order",
+   "value": "MOVE"
+  },
+  {
+   "tick": 1680,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    1830,
+    590
+   ],
+   "tol": 15
+  },
+  {
+   "tick": 1680,
+   "uid": 2,
+   "field": "current_order",
+   "value": null
+  },
+  {
+   "tick": 1680,
+   "uid": 2,
+   "field": "position",
+   "value": [
+    1476,
+    856
+   ],
+   "tol": 20
+  },
+  {
+   "tick": 8,
+   "uid": 3,
+   "field": "position",
+   "value": [
+    1496,
+    1269
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 1680,
+   "uid": 3,
+   "field": "position",
+   "value": [
+    1496,
+    1269
+   ],
+   "tol": 3
+  }
+ ]
+}

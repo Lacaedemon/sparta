@@ -11,7 +11,7 @@ extends RefCounted
 ## ground and its speed scale always agree about which patch a spot belongs to.
 ##
 ## A man's footing in a shove reads foot_friction_at (SoldierCombat's friction
-## anchor). His pace, on foot or horse, reads the rivers (WaterUnderfoot); other ground
+## anchor). His pace, on foot or horse, reads the rivers and the rises (WaterUnderfoot); other ground
 ## starts to weigh on it in later terrain steps.
 
 ## The live battle's ground; built in Battle._ready, cleared in _exit_tree.
@@ -22,6 +22,8 @@ var _rects: Array[Rect2] = []
 var _grounds: Array[Dictionary] = []
 ## The rivers cut through this ground, in the map's order.
 var rivers: Array[River] = []
+## The hills on it that men can climb.
+var rises: Array[Rise] = []
 ## The trunks and boulders that stand on this ground; null where there are none.
 var standing: StandingBodies = null
 
@@ -62,13 +64,46 @@ func river_depth_at(pos: Vector2) -> float:
 	return depth
 
 
-## Which way the ground at `pos` climbs, as rise over run: the first river holding `pos` says.
-## Zero everywhere else, the field being flat.
+## Which way the river water at `pos` runs, and how fast: the fastest where rivers meet, zero on dry ground.
+func river_current_at(pos: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	for river in rivers:
+		var here: Vector2 = river.current_at(pos)
+		if here.length_squared() > out.length_squared():
+			out = here
+	return out
+
+
+## Whether any river here can chill a man (ColdWater).
+func has_cold_river() -> bool:
+	return rivers.any(func(river: River) -> bool: return river.colder > 0.0)
+
+
+## The river water at `pos` that can chill a man: how deep it is, and how many degrees colder than he. The coldest
+## where rivers meet, zero on dry ground and in water that chills nobody.
+func river_cold_at(pos: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	for river in rivers:
+		if river.colder > out.y and river.depth_at(pos) > 0.0:
+			out = Vector2(river.depth_at(pos), river.colder)
+	return out
+
+
+## Whether every spot here is dry and level.
+func is_plain() -> bool:
+	return rivers.is_empty() and rises.is_empty()
+
+
+## Which way the ground at `pos` climbs, as rise over run: the first river holding `pos` says, cut as it is into
+## whatever it crosses, and elsewhere the rises there together. Zero on the level field.
 func slope_at(pos: Vector2) -> Vector2:
 	for river in rivers:
 		if river.rect.has_point(pos):
 			return river.slope_at(pos)
-	return Vector2.ZERO
+	var out := Vector2.ZERO
+	for rise in rises:
+		out += rise.slope_at(pos)
+	return out
 
 
 ## How many patches lie over the default ground.

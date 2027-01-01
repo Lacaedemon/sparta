@@ -278,6 +278,9 @@ static func engaged_fraction_above(u: Unit, fraction: float) -> bool:
 ## merely because a fight happened somewhere along the way. A routing enemy doesn't count -- a
 ## broken, fleeing regiment doesn't hold ground the way a live one does (mirrors flanked()'s and
 ## enemy_in_range()'s own routing exclusion).
+## Nor does one the unit is drawing off from, to a mark farther from him than it stands now: its
+## way leads out of his reach, and to stop it there would turn it back into the fight it was told
+## to leave.
 static func move_target_occupied_by_enemy(u: Unit, dest: Vector2) -> bool:
 	var u_reach: float = u.separation_radius + u.soldier_block_extent()
 	for o in u.get_tree().get_nodes_in_group("units"):
@@ -288,6 +291,8 @@ static func move_target_occupied_by_enemy(u: Unit, dest: Vector2) -> bool:
 			continue
 		var reach: float = u_reach + other.separation_radius + other.soldier_block_extent()
 		# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
-		if dest.distance_squared_to(other.position) <= reach * reach:
+		# A unit already nearer the foe than its mark is goes away from him: he holds no ground of its.
+		var to_mark: float = dest.distance_squared_to(other.position)
+		if to_mark <= reach * reach and to_mark <= u.position.distance_squared_to(other.position):
 			return true
 	return false

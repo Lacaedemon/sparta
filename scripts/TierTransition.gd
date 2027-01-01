@@ -70,6 +70,9 @@ static func can_demote(u: Unit, is_reinforce_target: bool = false) -> bool:
 	# REFORM leaf order mechanism. Plain MARCH is aggregate-safe.
 	if u._per_soldier_facing or u._reform_holding():
 		return false
+	# A drill of several parts: its men are on their way to other files or ranks.
+	if MenForADrill.under_way(u):
+		return false
 	# A rallied unit a man of which still pulls up from his flight: he runs on his own, and the
 	# aggregate record has no place to put him on until he has slowed.
 	if u.shedding_flight():
@@ -126,6 +129,7 @@ static func demote(u: Unit) -> void:
 	# the bodies left off, and promotion re-seeds them from it. Read BEFORE the tier
 	# flips, since mean_soldier_stamina reads the aggregate once the unit is far-tier.
 	u.far_stamina = u.mean_soldier_stamina()
+	u.far_cold = ColdWater.mean(u)   # and how cold they are (ColdWater)
 	# An explicatio under way ends with the grid laid on the men, while there are men to lay it on.
 	u._end_explicatio_drill()
 	u.tier = FormationTier.FAR
@@ -136,10 +140,12 @@ static func demote(u: Unit) -> void:
 	u._sim_prone = PackedFloat32Array()
 	u._sim_attack_cd = PackedFloat32Array()
 	u._sim_soldier_stamina = PackedFloat32Array()
+	u._sim_soldier_cold = PackedFloat32Array()
 	u._sim_soldier_weapon_id = PackedInt32Array()
 	u._sim_soldier_shield_id = PackedInt32Array()
 	u._sim_soldier_shield_hold_angle = PackedFloat32Array()
 	u._sim_soldier_facing = PackedVector2Array()
+	u._sim_body_facing = PackedVector2Array()
 	u._per_soldier_facing = false
 	# file_major_reform's persistent file assignment goes with every other per-soldier
 	# array: dropped here, lazily rebuilt fresh on promotion (Unit._ensure_file_assignment,
@@ -177,6 +183,7 @@ static func demote(u: Unit) -> void:
 	u._vel_at_step = PackedVector2Array()
 	u._sim_pressed = PackedVector2Array()
 	u._sim_compression = PackedFloat32Array()
+	u._sim_held_fast = PackedByteArray()
 	u._sim_dresses_on = PackedInt32Array()
 	u._sim_to_place = PackedVector2Array()
 	# And what the men kept on each other: promote() builds new men, who start on their slots.
@@ -193,28 +200,39 @@ static func promotion_seed(uid: int, tick: int, battle_seed: int) -> int:
 	return hash([uid, tick, battle_seed])
 
 
+## The largest share of his health a man of `u` can turn out to have lost (WOUND_SPREAD).
+static func _wound_cap(u: Unit) -> float:
+	return WOUND_SPREAD * float(u.max_soldiers - u.soldiers) / float(u.max_soldiers) if u.max_soldiers > 0 else 0.0
+
+
+## The health of the men of `u` while it has none of its own, for a readout: the mean and the standard
+## deviation of what promote() would give them, any share up to _wound_cap being as likely.
+static func far_health(u: Unit) -> Vector2:
+	var most: float = u.combat_profile()["max_health"]
+	return most * Vector2(1.0 - _wound_cap(u) / 2.0, _wound_cap(u) / sqrt(12.0))
+
+
 ## Promote `u` back to the close tier: reconstruct the full per-soldier state from the
 ## unit's aggregate fields, seeded by promotion_seed — a locally-seeded RNG, never the
 ## shared Replay.rng stream, so promotion neither draws live randomness nor perturbs any
 ## later combat roll. The layout fills the formation grid front-to-back up to the living
 ## count (rear ranks absorb the recorded casualties), each body landing within
-## SCATTER_FRACTION of its slot at rest; survivors of a formation that took losses carry
+## SCATTER_FRACTION of its slot and moving as the unit marches; survivors of a formation that took losses carry
 ## a seeded wound distribution (see WOUND_SPREAD), everyone stands (no prone carry-over),
 ## and every body carries the aggregate stamina the far tier kept ticking (Unit.far_stamina;
 ## full for a unit that was never demoted) -- the per-body spread is below the far tier's
 ## resolution, so the reconstruction is uniform.
-static func promote(u: Unit, tick: int, battle_seed: int) -> void:
+## `scatter` is that share of the spacing: 0 for men who are to stand just where they were drawn.
+static func promote(u: Unit, tick: int, battle_seed: int, scatter: float = SCATTER_FRACTION) -> void:
 	u.tier = FormationTier.CLOSE
 	var n: int = u.soldiers
 	var slots: PackedVector2Array = u.soldier_world_slots(n)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = promotion_seed(u.uid, tick, battle_seed)
-	var scatter_r: float = minf(u.file_pitch_wu(), u.rank_pitch_wu()) * SCATTER_FRACTION
+	var scatter_r: float = minf(u.file_pitch_wu(), u.rank_pitch_wu()) * scatter
 	var profile: Dictionary = u.combat_profile()
 	var max_health: float = profile["max_health"]
-	var wound_cap: float = 0.0
-	if u.max_soldiers > 0:
-		wound_cap = WOUND_SPREAD * float(u.max_soldiers - n) / float(u.max_soldiers)
+	var wound_cap: float = _wound_cap(u)
 	var pos := PackedVector2Array()
 	pos.resize(n)
 	var hp := PackedFloat32Array()
@@ -230,7 +248,10 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_soldier_pos = pos
 	u._sim_soldier_hp = hp
 	u._sim_body_vel = PackedVector2Array()
-	u._sim_body_vel.resize(n)   # at rest; the arrival dynamics ease each body onto its slot
+	u._sim_body_vel.resize(n)
+	# Each man goes the way the unit was going, and stands if it stood; the arrival dynamics ease him
+	# onto his slot.
+	u._sim_body_vel.fill(u._approach_velocity)
 	u._sim_steer = PackedVector2Array()
 	u._sim_steer.resize(n)
 	u._sim_prone = PackedFloat32Array()
@@ -244,6 +265,10 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_soldier_stamina.fill(clampf(u.far_stamina, 0.0, max_stamina)
 			if u.far_stamina >= 0.0 else max_stamina)
 	u.far_stamina = -1.0   # consumed; the bodies own the pool again
+	u._sim_soldier_cold = PackedFloat32Array()
+	if u.far_cold > 0.0:   # they may be at blows before ColdWater.step next runs
+		u._sim_soldier_cold.resize(n)
+		u._sim_soldier_cold.fill(u.far_cold)
 	u._sim_soldier_weapon_id = PackedInt32Array()
 	u._sim_soldier_weapon_id.resize(n)
 	u._sim_soldier_weapon_id.fill(u.weapon_type_id)
@@ -256,5 +281,6 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_soldier_shield_hold_angle.resize(n)
 	u._sim_soldier_shield_hold_angle.fill(u.shield_rest_angle())
 	u._sim_soldier_facing = u.soldier_world_facings(n)
+	u._sim_body_facing = u._sim_soldier_facing.duplicate()
 	u._per_soldier_facing = false
 	u._render_dirty = true   # fresh bodies need an initial draw

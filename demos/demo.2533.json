@@ -1,0 +1,8 @@
+{
+ "input": "demos/inputs/drills-far-from-the-foe-2533.json",
+ "caption": "The only foe stands more than 60 m off, below the picture. The spears on the left wheel to the right (C); the swords on the right face about (V), then turn to the right (E). Before, a unit so far from every foe could do none of these.",
+ "fixed_fps": 30,
+ "max_frames": 220,
+ "fps": 15,
+ "width": 720
+}

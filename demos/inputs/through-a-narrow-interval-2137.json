@@ -1,13 +1,5 @@
 {
  "_comment": "A lone Infantry block stands close behind a line of friendly columns, too close together to pass between but for one interval, itself narrower than the block's own front, and is ordered to a mark on the far side. Round the line is much the longer way. It backs off with its front held until its outer files have room, they fall back behind the middle ones, the block goes through the interval, and beyond it the files come up again. It wheels onto its way to the interval on the ground it backed off to.",
- "defect_exemptions": {
-  "follow_error": {
-   "uids": [
-    0
-   ],
-   "reason": "On the slant leg to the interval (ticks 1000 to 1250) the block passes close by the corner of a standing column: the men of the file on that side are held up there, and close up again once past it."
-  }
- },
  "seed": "21805",
  "drill": true,
  "camera": [

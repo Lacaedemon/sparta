@@ -30,12 +30,9 @@ extends RefCounted
 ## fatigue, a per-order elapsed-tick counter) -- no wall-clock, no RNG -- so it evaluates
 ## identically on replay (docs/orders-queue-design.md, "Two invariants").
 
-## The order kinds phases 1-3 cover. Most arrive via Battle's recorded/replayed
-## order-dispatch path; the two standalone drills (ABOUT_FACE / QUARTER_TURN, the V/Q/E
-## keys) are queue entries created by Unit itself and deliberately NOT recorded -- see
-## SelectionManager.gd for why the drill gestures stay out of the replay stream. The queue
-## is not serialized, so an unrecorded drill order changes nothing about what a replay
-## reproduces (exactly as the old drill flags didn't).
+## The order kinds phases 1-3 cover. They arrive via Battle's recorded/replayed order-dispatch
+## path; a drill's own order (a wheel, or the ABOUT_FACE / QUARTER_TURN of the V/Q/E keys,
+## Battle.ORDER_TURN_IN_PLACE) is made by the Unit as the command reaches it.
 enum Type {
 	MOVE,       ## March to a destination (a waypoint leg or a plain move); carries an execution
 	            ## style chosen by geometry at issue time (direct march, or an about-face phase
@@ -51,10 +48,10 @@ enum Type {
 	            ## file-halve maneuver -- same execution, different caller-derived target width.
 	            ## Instantaneous.
 	ABOUT_FACE,   ## Standalone conversio drill (V key): every soldier reverses 180° in place.
-	              ## Created by Unit.conversio(), not recorded. Appended after the phase-1 types
+	              ## Created by Unit.conversio(). Appended after the phase-1 types
 	              ## so recorded transcripts keep their type values stable.
 	QUARTER_TURN, ## Standalone quarter-turn drill (Q/E keys): every soldier pivots 90° in place.
-	              ## Created by Unit.quarter_turn(), not recorded.
+	              ## Created by Unit.quarter_turn().
 	STANCE,       ## Standalone stance change (no movement): writes the durable order_mode
 	              ## and/or the intra-unit rank-relief mode on the unit. Instantaneous, like
 	              ## FORMATION/FRONTAGE. Appended after the phase-2 types so recorded
@@ -336,6 +333,13 @@ var gait: int = -1
 var haste: bool = false
 ## The front the block keeps on this march, as the line it was ordered off with does (LineFront), or ZERO.
 var line_front: Vector2 = Vector2.ZERO
+## The uids of the units sent off together to march in line, its own among them (MarchInLine); empty when
+## each goes by itself.
+var abreast: Array = []
+## How long it has stood on this march for a neighbour in that line, in seconds, since he last came nearer by
+## some way, and how far behind he was then; 0 while it goes on.
+var halted_in_line: float = 0.0
+var line_lag: float = 0.0
 ## STANCE target order_mode (Battle.OrderMode) to write on the unit; -1 = leave unchanged.
 var stance: int = -1
 ## STANCE rank-relief mode toggle (Battle.RankRelief): LEAVE keeps the unit's current
@@ -519,6 +523,9 @@ func to_dict() -> Dictionary:
 		"gait": gait,
 		"haste": haste,
 		"line_front": line_front,
+		"abreast": abreast.duplicate(),
+		"halted_in_line": halted_in_line,
+		"line_lag": line_lag,
 		"stance": stance,
 		"rank_relief": rank_relief,
 		"weapon": weapon,
@@ -580,6 +587,9 @@ static func from_dict(d: Dictionary) -> Order:
 	o.gait = int(d.get("gait", -1))
 	o.haste = bool(d.get("haste", false))
 	o.line_front = d.get("line_front", Vector2.ZERO)
+	o.abreast = d.get("abreast", []).duplicate()
+	o.halted_in_line = float(d.get("halted_in_line", 0.0))
+	o.line_lag = float(d.get("line_lag", 0.0))
 	o.stance = int(d.get("stance", -1))
 	o.rank_relief = int(d.get("rank_relief", 0))
 	o.weapon = int(d.get("weapon", 0))

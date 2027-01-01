@@ -82,6 +82,11 @@ const MARCH_SHARE_MAX_ACCEL_MULT: float = 1.0
 # whose time to reach from rest at the unit's accel sets how long a body's arrival target
 # takes to move from the standing one to the marching one (advance_march_target_frac).
 const MARCH_TARGET_WALK_FRAC: float = 1.0
+# How much lower the square of a march's speed may read from one step to the next and still count as
+# the same speed, as a share of it. A heading turned in single precision reads up to a few parts in
+# ten million longer or shorter; a real slowing at the gentlest pace change is far above this.
+const SAME_SPEED_SLACK: float = 1e-5
+
 # Defaults for Unit.march_share_from_pitches and Unit.march_share_full_pitches: how far off
 # his own slot, in file pitches, a body takes none of march_accel_budget and all of it
 # (march_share_frac).
@@ -145,7 +150,15 @@ static func seed(unit: Unit) -> void:
 	# place: the last bodies' readings go with them, though as many men stand in their stead.
 	unit._sim_felt = []
 	unit._sim_compression = PackedFloat32Array()
+	unit._sim_held_fast = PackedByteArray()
 	unit._sim_to_place = PackedVector2Array()
+	# Nor have they a step behind them, or a rout or a chase to come back from.
+	unit._pos_at_step = PackedVector2Array()
+	unit._vel_at_step = PackedVector2Array()
+	unit._pos_before_wheel = PackedVector2Array()
+	unit._sim_pulling_up = PackedByteArray()
+	unit._sim_riding_back = PackedByteArray()
+	unit._sim_rounds = PackedVector2Array()
 	unit._sim_body_vel = PackedVector2Array()
 	unit._sim_body_vel.resize(unit._sim_soldier_pos.size())
 	unit._sim_steer = PackedVector2Array()
@@ -159,6 +172,7 @@ static func seed(unit: Unit) -> void:
 	unit._sim_soldier_stamina = PackedFloat32Array()
 	unit._sim_soldier_stamina.resize(unit._sim_soldier_pos.size())
 	unit._sim_soldier_stamina.fill(unit.combat_profile()["max_stamina"])
+	unit._sim_soldier_cold.clear()
 	unit._sim_soldier_broken = PackedByteArray()
 	unit._sim_soldier_broken.resize(unit._sim_soldier_pos.size())   # 0 = holding formation
 	# Loadout type ids: every soldier carries its unit's interned weapon/shield
@@ -179,6 +193,7 @@ static func seed(unit: Unit) -> void:
 	# ring faces outward; every other formation is uniform at the unit heading, the prior
 	# behaviour), with no maneuver active.
 	unit._sim_soldier_facing = unit.soldier_world_facings(unit._sim_soldier_pos.size())
+	unit._sim_body_facing = unit._sim_soldier_facing.duplicate()
 	unit._per_soldier_facing = false
 	# Bodies seeded at rest have taken no march yet: measure the next step's march change
 	# from rest, as from any other standstill, and start their arrival target from the
@@ -307,6 +322,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# A river's men wade each at his own pace, and pay for the water as for slow ground (WaterUnderfoot).
 	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
+	ColdWater.step(unit, n, delta)
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)
@@ -563,7 +579,21 @@ static func step(unit: Unit, delta: float) -> void:
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
 	var follow_width: float = unit.follow_line_width()
 	unit._sim_to_place.resize(n)
-	for i in range(n):
+	# Where the C++ library is built, it steps the men of a unit with none of the rare cases below,
+	# by a copy of this loop (native/README.md): change both together.
+	var plain: bool = NativeSim.enabled and not (pursuing or pulling or riders_back) \
+			and wader.is_empty() and brake_accel <= body_accel
+	var stepped: bool = plain and NativeBodies.step(unit, n, {
+		"heads": heads_for, "slots": target_slots, "engaged": is_engaged, "sep": sep_vels,
+		"keeps": keeps, "keeping": keeping, "keep_guide": keep_guide, "keep_take": keep_take,
+		"keep_contact": keep_contact, "guide_carry": guide_carry, "guide_short": guide_short,
+		"turning": turning, "straight_in": straight_in, "giving_ground": giving_ground,
+		"march_vel": march_vel, "march_budget": march_budget, "turn_rate": turn_rate,
+		"body_accel": body_accel, "mass": mass, "delta": delta,
+		"file_front": file_front_neighbor, "file_rear": file_rear_neighbor,
+		"ground": ground, "standing": standing,
+	}, march_frac, straight_march)
+	for i in range(0 if stepped else n):
 		unit._sim_to_place[i] = heads_for[i] - unit._sim_soldier_pos[i] \
 				if i < heads_for.size() else Vector2.ZERO
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
@@ -803,7 +833,10 @@ static func step(unit: Unit, delta: float) -> void:
 					var closing: Vector2 = closing_on(keep_bodies[i], step_vel, keep_bodies[other],
 							keep_vels[other], keep_contact)
 					step_vel -= closing
-					new_vel -= closing
+					# The guide's clamp above may have left the two apart: what he keeps is trimmed by
+					# its own way toward that man, so he is never sent back from him.
+					new_vel -= closing if keeper else closing_on(keep_bodies[i], new_vel,
+							keep_bodies[other], keep_vels[other], keep_contact)
 		# Lane follower forward speed cap: prevent sprinting through a friendly body directly ahead in the file lane:
 		elif file_front_neighbor.size() == n:
 			var speed_sq: float = step_vel.length_squared()
@@ -923,6 +956,7 @@ static func step(unit: Unit, delta: float) -> void:
 ## that man beyond the speed that man draws away from him at. It only ever trims his own motion,
 ## never adds to it, so a man walked into is not pushed; what is left takes him round the man or
 ## along with him, never through him.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func closing_on(my_pos: Vector2, vel: Vector2, other_pos: Vector2, other_vel: Vector2,
 		contact: float) -> Vector2:
 	var gap: Vector2 = other_pos - my_pos
@@ -946,6 +980,7 @@ static func standoff_min_sep(unit: Unit) -> float:
 ## Whether a man who went at `vel` can go on at `landed` a tick later: no faster than he went by more
 ## than the speed `gain` his legs can add in the tick, and if it takes him back the way he came, no
 ## faster than they add from a stand.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func carried_on(vel: Vector2, landed: Vector2, gain: float) -> bool:
 	return landed.length() <= (vel.length() if vel.dot(landed) >= 0.0 else 0.0) + gain
 
@@ -958,10 +993,8 @@ static func carried_on(vel: Vector2, landed: Vector2, gain: float) -> bool:
 ## body_accel keeping pace with the accelerating slot and gains on it little or not at all.
 ## With it he keeps pace on the share and closes on the slot at his full body_accel. The
 ## rate is of the whole velocity vector, so a heading swing counts toward it, but only on a
-## step whose march speed has not dropped: the test compares the squared speeds of this step
-## and the last exactly, with no tolerance, so a swing at what is meant to be an unchanged
-## speed grants the share on a step where rounding leaves the speed equal or higher and none
-## on one where it reads lower by any amount. While the march runs at a steady velocity the
+## step whose march speed has not dropped by more than rounding (SAME_SPEED_SLACK), so a
+## swing at a steady speed grants it on every step. While the march runs at a steady velocity the
 ## share is zero, and step() grants it only to a man well off his slot (march_share_frac), so a block marching
 ## in good order moves exactly as before. That gate matters: without it the share also took
 ## up the small lag kinetic friction leaves a body behind an accelerating march, so every
@@ -978,7 +1011,7 @@ static func march_accel_budget(unit: Unit, march_vel: Vector2, body_accel: float
 		delta: float) -> float:
 	if delta <= 0.0:
 		return 0.0
-	if march_vel.length_squared() < unit._body_march_ff_prev.length_squared():
+	if march_vel.length_squared() < unit._body_march_ff_prev.length_squared() * (1.0 - SAME_SPEED_SLACK):
 		return 0.0
 	return minf((march_vel - unit._body_march_ff_prev).length() / delta,
 			body_accel * maxf(unit.march_share_max_accel_mult, 0.0))
@@ -989,6 +1022,7 @@ static func march_accel_budget(unit: Unit, march_vel: Vector2, body_accel: float
 ## straight ramp between. A man on or near his slot already keeps pace with it, so he moves
 ## exactly as he did before the share existed and a block marching in good order is
 ## untouched; only a man well off his slot, walking back to it, gets the extra.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func march_share_frac(dist: float, pitch: float, from_pitches: float,
 		full_pitches: float) -> float:
 	var lo: float = pitch * from_pitches
@@ -1001,8 +1035,8 @@ static func march_share_frac(dist: float, pitch: float, from_pitches: float,
 
 
 ## One tick of a rallied unit's men pulling up from their flight (Unit._sim_pulling_up), each on
-## his own: a man whose own speed is no more than a jog stops pulling up and walks to his place
-## on the slotted step; any other slows along his own run at `rate` (world units/s^2, his braking
+## his own: a man at no more than a jog who can stop at his place by the slotted step's own braking
+## (stops_short) stops pulling up and walks there on that step; any other slows along his own run at `rate` (world units/s^2, his braking
 ## rate), faces it, and runs on at what he kept, and the same body contact as a pursuing rider's
 ## (standoff_free) keeps two men who meet from running through each other. A rider riding a runner
 ## down (SoldierPursuitStep.chasing) is passed over: the chase steps him, and once its ride holds
@@ -1012,13 +1046,15 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 	if unit._sim_pulling_up.size() != n:
 		unit._sim_pulling_up.resize(n)   # a man added since the rally walks to his place
 	var jog_sq: float = unit.jog_speed * unit.jog_speed
+	var last_step: float = rate * delta
 	var cap: float = unit.move_speed * unit.superphysical_speed_frac
 	var contact := PackedVector2Array()
 	var left: int = 0
 	for i in range(n):
 		if unit._sim_pulling_up[i] == 0:
 			continue
-		if unit._sim_body_vel[i].length_squared() <= jog_sq:
+		var speed_sq: float = unit._sim_body_vel[i].length_squared()
+		if speed_sq <= jog_sq and (speed_sq <= last_step * last_step or stops_short(unit, i)):
 			unit._sim_pulling_up[i] = 0
 			continue
 		left += 1
@@ -1035,6 +1071,19 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 	if left == 0:
 		unit._sim_pulling_up = PackedByteArray()
 	unit._render_dirty = true
+
+
+## Whether man `i` of a rallied unit, slowing at the slotted step's braking rate, comes to rest no
+## farther along his run than his place (Unit._sim_to_place, as his last step left it). That step
+## halts a man on his place at whatever speed he still has, so one who comes on too fast for it
+## brakes from his run first, past his place if need be, and walks back. A marching block's
+## place moves on ahead of him, and before his first step he has none: either counts as room.
+static func stops_short(unit: Unit, i: int) -> bool:
+	if i >= unit._sim_to_place.size() or unit._approach_velocity != Vector2.ZERO:
+		return true
+	var v: Vector2 = unit._sim_body_vel[i]
+	var room: float = maxf(0.0, unit._sim_to_place[i].dot(v.normalized()))
+	return v.length_squared() <= 2.0 * body_brake_accel_for(unit) * room
 
 
 ## The rate this unit's bodies may shed speed at: their ordinary max(unit.accel,
@@ -1071,8 +1120,12 @@ static func _terrain_entry_guard(unit: Unit, n: int) -> Dictionary:
 	var drawn: Array[Rect2] = field.block_rects()
 	var inside := PackedByteArray()
 	inside.resize(n)
-	for i in range(n):
-		inside[i] = 1 if PathField.inside_any_rect(unit._sim_soldier_pos[i], drawn) else 0
+	var native: RefCounted = NativeSim.bodies()
+	if native != null:
+		inside = native.inside(unit._sim_soldier_pos, drawn)
+	else:
+		for i in range(n):
+			inside[i] = 1 if PathField.inside_any_rect(unit._sim_soldier_pos[i], drawn) else 0
 	SimOps.add(SimOps.TERRAIN_PROJECT, n * drawn.size())
 	return {"grown": field.grown_block_rects(unit.soldier_body_radius()), "inside": inside,
 			"bounds": field.field_bounds()}
@@ -1103,11 +1156,14 @@ static func _keep_out_of_terrain(unit: Unit, n: int, guard: Dictionary, delta: f
 	var visible_push: float = REST_SPEED * delta
 	var moved_visibly := false
 	var pushed: int = 0
-	var checked: int = 0
-	for i in range(n):
+	var checked: int = inside.count(0)
+	# A man clear of every rect stays where he is, so where C++ finds the others, only they are read.
+	var native: RefCounted = NativeSim.bodies()
+	var near: Variant = range(n) if native == null \
+			else native.on_or_inside(unit._sim_soldier_pos, grown, inside)
+	for i: int in near:
 		if inside[i] != 0:
 			continue
-		checked += 1
 		var p: Vector2 = unit._sim_soldier_pos[i]
 		var q: Vector2 = PathField.push_out_of_rects(p, grown, 4, bounds)
 		if q == p:
@@ -1253,6 +1309,7 @@ static func _way_round(corner: Vector2, far: Vector2, goal: Vector2, rect: Rect2
 ## body moving diagonally backward-and-sideways never exceeds jog overall (the backward
 ## axis just eats a bigger share of that budget). Pure function of the body's velocity and
 ## facing; no RNG, order-free -- replay-safe.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _cap_body_speed_vec(vel: Vector2, facing: Vector2, jog_speed: float, back_speed_fraction: float) -> Vector2:
 	# facing is always a unit vector -- every assignment site in Unit.gd normalises it
 	# (dir.normalized(), Vector2.from_angle, rotation ops, the axis constants) -- so the
@@ -1288,6 +1345,7 @@ static func _cap_body_speed_vec(vel: Vector2, facing: Vector2, jog_speed: float,
 ## (_any_body_off_slot), when men walking back to their slots can walk through each other --
 ## see the gate right below the deliberate-pass-through check for why a march in good order
 ## never needs the full scan.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2Array, is_engaged: PackedByteArray, delta: float) -> PackedVector2Array:
 	if unit.state == Unit.State.ROUTING or n < 2 or delta <= 0.0:
 		return PackedVector2Array()
@@ -1362,7 +1420,12 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	var arrive_eps_sq: float = ARRIVE_EPS * ARRIVE_EPS
 	var any_unsettled: bool = false
 
-	for i in range(n):
+	var native: RefCounted = NativeSim.bodies()
+	if native != null:
+		is_settled = native.settled(unit._sim_soldier_pos, target_slots, unit._sim_soldier_hp,
+				unit._sim_soldier_broken, is_engaged, n, arrive_eps_sq)
+		any_unsettled = not is_settled.is_empty()
+	for i in range(n if native == null else 0):
 		if i < unit._sim_soldier_hp.size() and unit._sim_soldier_hp[i] <= 0.0:
 			continue
 		if unit._sim_soldier_broken.size() > i and unit._sim_soldier_broken[i] != 0:
@@ -1430,6 +1493,7 @@ static func standoff_free(unit: Unit, n: int, man_cap: float) -> PackedVector2Ar
 ## exceed the cap, his own drive is cut back (scaled toward zero) until it fits, rather than
 ## the sum being shortened, which would also shorten the shove and let a galloping man ride
 ## on into a friend. A shove that alone exceeds the cap is held to it.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func with_contact(vel: Vector2, shove: Vector2, cap: float) -> Vector2:
 	if (vel + shove).length_squared() <= cap * cap:
 		return vel + shove
@@ -1451,11 +1515,18 @@ static func with_contact(vel: Vector2, shove: Vector2, cap: float) -> Vector2:
 ## still closing, at least one of whom is off his place (`off_place`), has its closing stopped
 ## as well, half by each man, each man's stopping bounded at `stop_cap`. The rule is the pair's
 ## own, decided by where the two stand and how they move.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 		is_settled: PackedByteArray, off_place: SoldierOffPlace, min_sep: float,
 		push_speed: float, stop_cap: float) -> PackedVector2Array:
 	var max_sep_speed: float = push_speed
 	var contact_sep: float = min_sep * STANDOFF_CONTACT_SEP_FRAC
+	var native: RefCounted = NativeSim.bodies()
+	if native != null:
+		return native.standoff(unit._sim_soldier_pos, unit._sim_body_vel, unit._sim_soldier_hp,
+				unit._sim_soldier_broken, is_engaged, is_settled, off_place, {
+			"min_sep": min_sep, "push_speed": push_speed, "stop_cap": stop_cap,
+			"contact_sep": contact_sep, "min_dist": MIN_DIST, "directions": STANDOFF_TIE_BREAK_DIRS})
 	var cell_size: float = min_sep
 	var inv_cell_size: float = 1.0 / cell_size
 	var cells: Dictionary[Vector2i, PackedInt32Array] = {}
@@ -1557,9 +1628,14 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 
 ## Whether any living, unbroken, unengaged body of `unit` stands more than `dist` from its
 ## own slot in `target_slots` (_separate_same_unit's gate for a block out of good order).
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _any_body_off_slot(unit: Unit, n: int, target_slots: PackedVector2Array,
 		is_engaged: PackedByteArray, dist: float) -> bool:
 	var dist_sq: float = dist * dist
+	var native: RefCounted = NativeSim.bodies()
+	if native != null:
+		return native.any_off_slot(unit._sim_soldier_pos, target_slots, unit._sim_soldier_hp,
+				unit._sim_soldier_broken, is_engaged, n, dist_sq)
 	for i in range(mini(n, target_slots.size())):
 		if i < unit._sim_soldier_hp.size() and unit._sim_soldier_hp[i] <= 0.0:
 			continue
@@ -1812,14 +1888,14 @@ static func _read_keeper_off_men(unit: Unit, n: int, delta: float) -> void:
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their
-## facings (kept when they cancel out), and _body_follow_vel the centroid's motion this tick.
+## ways they are to face, however far their bodies have come round (kept when they cancel out), and _body_follow_vel the centroid's motion this tick.
 static func _read_router_off_men(unit: Unit, n: int, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	var centre := Vector2.ZERO
 	var heading := Vector2.ZERO
 	for i in range(n):
 		centre += unit._sim_soldier_pos[i]
-		heading += unit.soldier_facing(i)
+		heading += unit._sim_soldier_facing[i] if i < unit._sim_soldier_facing.size() else unit.facing
 	centre /= float(n)
 	unit._body_follow_vel = (centre - unit.position) / delta if delta > 0.0 else Vector2.ZERO
 	unit.position = centre
@@ -2006,6 +2082,7 @@ static func is_marching(unit: Unit) -> bool:
 ## branch. At 0 and 1 the target is exactly the one end; only a block setting off, while its
 ## ramp is under way, pays for both (blend_targets). A block that slows keeps the marching
 ## target, and one that stops switches straight back to the standing one.
+## NativeBodies._add_the_far picks the band as this does: change both together.
 static func arrival_target(unit: Unit, i: int, own_slot: Vector2, n: int, march_frac: float,
 		straight_march: bool) -> Vector2:
 	if march_frac <= 0.0:
@@ -2038,6 +2115,7 @@ static func blend_targets(a: Vector2, b: Vector2, frac: float) -> Vector2:
 ## Computes the immediate arrival target vector for soldier `i` towards `own_slot`, routing
 ## along the formation's perimeter corridors (flank corridor and rear corridor) when crossing
 ## between different files and ranks to avoid cutting directly through standing formation ranks.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _corridor_to_slot(unit: Unit, i: int, own_slot: Vector2, n: int, proximity_mult: float, straight_march: bool) -> Vector2:
 	var pos: Vector2 = unit._sim_soldier_pos[i]
 	var diff: Vector2 = own_slot - pos

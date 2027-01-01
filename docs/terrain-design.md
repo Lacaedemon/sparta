@@ -33,7 +33,7 @@ never from a per-unit-type table or a formation-level modifier.
   with a static-friction threshold scaled by his mass
   ([`combat-model.md`](combat-model.md), "friction-anchored pivot").
 
-- No elevation in the sim yet.
+- Elevation reaches pace and effort only ([Rises](#rises-step-6)).
 
 ## Design rules
 
@@ -101,9 +101,9 @@ layer that changes these same values.
 
 | Option | What the men do | Source |
 | --- | --- | --- |
-| Hold the line | Cross broken ground in battle line, each man dressing on his neighbours | Cynoscephalae and Pydna phalanxes |
-| Company columns | Companies in column with intervals; each captain leads by the best ground | Xenophon against the Colchians ([Anab. 4.8](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.8.8-4.8.14)) |
-| Halt and redress | File leaders stop and files close up before going on | Needs a source before it ships |
+| Hold the line | Cross broken ground in battle line, each man dressing on his neighbours | Cynoscephalae and Pydna phalanxes. Built between units as the march in line: `scripts/MarchInLine.gd` |
+| Company columns | Companies in column with intervals; each captain leads by the best ground | Xenophon against the Colchians ([Anab. 4.8](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.8.8-4.8.14)). Built as a form-up split: `scripts/CompanyColumns.gd` |
+| Halt and redress | Leaders stop and the files close up before going on | Arrian on the slow advance at Issus, with rests ([Anab. 2.10](https://topostext.org/work/205)). Built as part of the march in line: a leader halts for a neighbour who is held back |
 | Oblique ford | Enter a river slanting with the stream's bend to come out on a broad front | Arrian on the Granicus |
 | Column ford | Cross in column and deploy on the far bank | Parmenion's expectation at the Granicus |
 | Decline the slope | Refuse to attack a strong hill position | Agis at Mantinea ([Thuc. 5.65](https://cts.perseids.org/read/greekLit/tlg0003/tlg001/1st1K-eng1/5.65.1-5.65.6)) |
@@ -320,7 +320,112 @@ since men packed in their ranks can go no faster.
 A block so far from any foe that its men are not simulated one by one goes by the water at its middle.
 A rider with an order, or with news for the general, goes over where a horse can, and the water slows him too.
 
-Not modelled yet: the current, cold, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
+**The current.**
+A river may name how fast its water runs (`current_mps`, 0 when left out), and a ford may name its own.
+The current pushes on the same surface as the drag above, and does three things.
+
+- **Pace.**
+  With `s` the current along his way and `c` across it, both as shares of his dry pace, the drag term becomes
+  `drag * r * |(r - s, c)| * (r - s)`.
+  Water across his way or against it slows him, and water behind him helps him up to his dry pace.
+
+- **Footing.**
+  He leans into the stream on the grip his feet have, so only what is left of it holds him against a blow.
+  His feet hold 0.4 of the weight still on them.
+  Flood studies use 0.3 to 0.65; [Arrighi et al. 2017](https://hess.copernicus.org/articles/21/515/2017/) take 0.3.
+
+- **Where he can stand.**
+  Where the stream takes more than his whole grip it carries him off, so that water is closed to him as deep water is.
+  No officer leads men into it, and they go round by a ford they can stand in.
+  It is reckoned for a man of 75 kg without armour, and for a horse with him on it.
+
+| Depth | Fastest water a man on foot stands in | Depth times speed |
+| --- | --- | --- |
+| 0.3 m | 2.4 m/s | 0.73 m²/s |
+| 0.5 m | 1.8 m/s | 0.89 m²/s |
+| 0.8 m | 1.3 m/s | 1.03 m²/s |
+| 1.0 m | 1.0 m/s | 1.01 m²/s |
+| 1.2 m | 0.7 m/s | 0.88 m²/s |
+
+Adults in tanks lost their feet at 0.6 to 2.1 m²/s in three series of tests
+([Australian Rainfall and Runoff](https://arr.ga.gov.au/__data/assets/pdf_file/0006/40488/ARR_People_and_Vehicles_stability.pdf)).
+We read that report and Arrighi's paper in search excerpts, not in full.
+Being toppled is not reckoned apart from sliding, though it decides in deep slow water.
+The table stays inside the tests all the same.
+No test on horses was found: a horse stands in about 2.4 times the current in 1 m of water, from its weight and our estimate of its drag.
+
+At the Segre Caesar set pack-horses in the river above and below the ford;
+a few men were carried off by the stream, the horsemen took them up, and none was lost
+([Civil War 1.64](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Caesar/Civil_Wars/1C*.html)).
+At the Loire his riders were spread out to weaken the stream
+([Gallic War 7.56](https://fgh.perseids.org/read/latinLit/phi0448/phi001/perseus-eng2/7.55-7.58)).
+Both are drills to add, and with them men who are carried off.
+
+**The cold** ([`ColdWater.gd`](../scripts/ColdWater.gd), figures in [`data/cold_water.json`](../data/cold_water.json)).
+A river may name how warm its water is (`water_c`); left out, it chills nobody.
+Each man carries the degrees his own muscles have lost, and two things change that number.
+
+- **He cools** toward the water's temperature by Newton's law, at a rate set by the share of his skin under water where he stands.
+  The legs are 36% of his skin and the trunk as much again ([rule of nines](https://www.ncbi.nlm.nih.gov/books/NBK513287/)).
+  He holds his arms and weapons clear.
+  The time constant, 53 minutes, is fitted to one measurement: ten minutes at 10 &deg;C took 4.5 &deg;C off thigh muscle 2 cm deep
+  ([review of 2021](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8136288/)).
+  It then gives 2.0 &deg;C for four minutes at 8 &deg;C, where
+  [Costello et al. 2012](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3491015/) measured 1.7 &deg;C at 3 cm.
+
+- **He warms** again with a time constant of 40 minutes, by the share of him that is out of the water.
+  That figure is our estimate.
+  A chilled forearm had not recovered its grip after 15 minutes, and had nearly done so within 40
+  ([Coppin et al. 1978](https://pubmed.ncbi.nlm.nih.gov/718577/)).
+
+Each degree costs him 5% of his strength, both to strike and to ward off a blow, as tiredness does.
+[Bergh and Ekblom 1979](https://scilit.com/publications/baf11b09fc551c28d024736089a39fa4) measured 4 to 6% a degree for strength in movement,
+with the muscle between 30 and 39 &deg;C.
+Below 30 &deg;C the game carries the same line on, which nobody measured.
+
+| Time breast-deep (1.22 m) | Lost at 5 &deg;C | Strength left |
+| --- | --- | --- |
+| 1 minute | 0.4 &deg;C | 98% |
+| 5 minutes | 1.7 &deg;C | 91% |
+| 15 minutes | 4.6 &deg;C | 77% |
+| 30 minutes | 8.0 &deg;C | 60% |
+
+So a crossing in the course of a battle costs little, and a long stand or a line of channels before it costs a great deal.
+A scenario can therefore start a unit as its wading left it (`waded`, in [`demos/README.md`](../demos/README.md)).
+That is the Trebia, where Sempronius' men waded a river swollen by the night's rain up to their breasts,
+and came out so stiff that they could hardly hold their weapons
+([Livy 21.54](https://www.thelatinlibrary.com/livy/liv.21.shtml)).
+We read the physiology in abstracts and search excerpts, not in full.
+
+Not reckoned: cold wind and sleet on wet men, fires and oil (Hannibal's men had both), the cold of the horse itself,
+slower legs, and fingers too numb for a bowstring.
+
+Not modelled yet: men carried downstream, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
+
+## Rises (step 6)
+
+A rise is a hill that men can climb, where a `hill` terrain patch is rock that nobody can ([`Rise.gd`](../scripts/Rise.gd)).
+A map lays them by its `rises` key, and a map without that key is level.
+Each is an oval that swells smoothly from the field to a crown, at most 0.45 m in a metre, which is as steep as Minetti measured.
+Where two meet, their heights and slopes add up.
+
+**Pace.**
+Each man reads the slope at his own feet, and pays for it as he does for a river bank ([Wading](#wading-step-5)).
+He spends the same effort a second as on the level, so his pace falls by the cost of the climb:
+to about half at a grade of 10%, and to a third at 19%.
+[Naismith's rule](https://en.wikipedia.org/wiki/Naismith%27s_rule) for hill walkers, 5 km an hour and an hour more for each 600 m climbed,
+gives 55% and 39%.
+The same curve serves for horses, for want of one of their own.
+Downhill he goes as on the level.
+
+**What follows from it.**
+The leader on the slope slows, and those behind him with him.
+As he comes over the top he strides on, and the ranks still climbing fall behind and run up later, at a cost in stamina.
+A line whose one end crosses a slope bends back there, and straightens beyond.
+A charge uphill meets the foe at the pace its horses have left.
+
+**Not built yet:** the weight a man's slope adds to a push, a faster run downhill, missiles from a height,
+sight over a crest, a way round chosen by the climb it saves, and the enemy general's use of high ground.
 
 ## Build order
 
@@ -339,8 +444,8 @@ Not modelled yet: the current, cold, wet missiles, swimming, and an officer who 
 5. [#2133](https://github.com/Lacaedemon/sparta/issues/2133) Water depth, wading
    and fords.
 
-6. [#2134](https://github.com/Lacaedemon/sparta/issues/2134) Elevation effects
-   (blocked by #951).
+6. [#2134](https://github.com/Lacaedemon/sparta/issues/2134) Elevation effects.
+   Pace and effort are in; the 3D picture of a hill waits for #951.
 
 7. [#2135](https://github.com/Lacaedemon/sparta/issues/2135) Named drills and
    leader choices for bad ground.

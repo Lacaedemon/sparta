@@ -387,6 +387,8 @@ func test_alt_n_steps_the_reading_and_orders_nothing() -> void:
 	assert_eq(UnitFormation.frontage(u), start, "Alt+N only chooses; the frontage stays")
 	assert_true(b._pending_orders.is_empty(), "and nothing is enqueued")
 	sm._dispatch_key(_key(KEY_N))
+	assert_eq(hud.flashes.back(), "Duplicatio: two countermarches", "then the third")
+	sm._dispatch_key(_key(KEY_N))
 	assert_eq(sm.duplicatio_march, WALK, "and wraps back to the walk")
 
 

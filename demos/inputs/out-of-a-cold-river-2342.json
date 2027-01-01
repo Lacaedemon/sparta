@@ -1,0 +1,226 @@
+{
+  "_comment": "Cold men fight worse (ColdWater). Two blue blocks of 32 Infantry, 8 files wide, each attack a red block like themselves. The left one is staged as just out of the river behind it (waded: 15 minutes in 1.2 m of water at 5 C), so its men have lost 4.5 degrees of muscle warmth, 23% of their strength, and the fight is too short to win much of it back; the others are warm. The left block breaks, while the right one still holds. Checked on eight seeds: by tick 2400 the left block had broken each time, and the right one had not. Open field, no enemy AI. The left block is selected again at tick 90, so its panel shows how cold it is. World coordinates; physics ticks (60/s).",
+  "seed": "118",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1100,
+      1000
+    ],
+    "terrain": [],
+    "rivers": [
+      {
+        "rect": [
+          0,
+          120,
+          1100,
+          220
+        ],
+        "flow": "x",
+        "depth_m": 1.2,
+        "bank_rise_m": 0.3,
+        "bank_run_m": 1.0,
+        "shelf_m": 4.0,
+        "water_c": 5
+      }
+    ]
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 550,
+      "y": 440,
+      "zoom": 1.15
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 330,
+      "y": 420,
+      "count": 32,
+      "frontage": 8,
+      "facing": [
+        0,
+        1
+      ],
+      "waded": {
+        "water_c": 5,
+        "depth_m": 1.2,
+        "minutes": 15
+      }
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 770,
+      "y": 420,
+      "count": 32,
+      "frontage": 8,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 330,
+      "y": 640,
+      "count": 32,
+      "frontage": 8,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 770,
+      "y": 640,
+      "count": 32,
+      "frontage": 8,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tick": 30,
+      "click": [
+        330,
+        420
+      ]
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        330,
+        640
+      ]
+    },
+    {
+      "tick": 60,
+      "click": [
+        770,
+        420
+      ]
+    },
+    {
+      "tick": 70,
+      "rmb_click": [
+        770,
+        640
+      ]
+    },
+    {
+      "tick": 90,
+      "click": [
+        330,
+        420
+      ]
+    }
+  ],
+  "state": [
+    10,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    720,
+    780,
+    840,
+    900,
+    960,
+    1020,
+    1080,
+    1140,
+    1200,
+    1260,
+    1320,
+    1380,
+    1440,
+    1500,
+    1560,
+    1620,
+    1680,
+    1740,
+    1800,
+    1860,
+    1920,
+    1980,
+    2040,
+    2100,
+    2160,
+    2220,
+    2280,
+    2340,
+    2400,
+    2460,
+    2520
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "cold_mean_c",
+      "value": 4.54,
+      "tol": 0.05
+    },
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        330,
+        420
+      ],
+      "tol": 1
+    },
+    {
+      "tick": 10,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        330,
+        640
+      ],
+      "tol": 1
+    },
+    {
+      "tick": 2400,
+      "uid": 0,
+      "field": "soldiers",
+      "max": 12
+    },
+    {
+      "tick": 2400,
+      "uid": 2,
+      "field": "soldiers",
+      "min": 16
+    },
+    {
+      "tick": 2400,
+      "uid": 0,
+      "field": "morale",
+      "max": 45
+    },
+    {
+      "tick": 2400,
+      "uid": 1,
+      "field": "morale",
+      "min": 25
+    }
+  ]
+}

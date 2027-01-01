@@ -6,16 +6,23 @@ extends RefCounted
 ## dust); the battle has neither.
 
 
-## Settle how `bearer`'s signal gets to `unit`: with the men at once, less the time the sound takes, or
-## not at all, when a rider goes instead. Every man hears or sees it himself, so nobody passes it down.
-static func settle(bearer: Dictionary, unit: Unit, rules: Dictionary, terrain: Array) -> void:
-	var from: Vector2 = bearer["at"]
-	var heard: bool = int(bearer["by"]) == OrderCarriage.Reading.TRUMPET
-	var away: float = from.distance_to(unit.position)
-	if hidden(from, unit.position, heard, terrain) or (heard and away > float(rules["earshot"])):
-		bearer["by"] = OrderCarriage.Reading.RIDER
-	else:
-		bearer["wait"] = away / OrderCarriage.SOUND_SPEED if heard else 0.0
+## Whether an order that goes `by` this reading of OrderCarriage is a signal, with the men at once.
+static func is_signal(by: int) -> bool:
+	return by == OrderCarriage.Reading.TRUMPET or by == OrderCarriage.Reading.FLAG
+
+
+## Whether the signal `by` given at `from` reaches men at `to`.
+static func reaches(by: int, from: Vector2, to: Vector2, rules: Dictionary, terrain: Array) -> bool:
+	var heard: bool = by == OrderCarriage.Reading.TRUMPET
+	return not hidden(from, to, heard, terrain) \
+			and not (heard and from.distance_to(to) > float(rules["earshot"]))
+
+
+## The seconds the signal takes to the men, who each hear or see it, so nobody passes it down: the
+## time the sound takes, or none for a flag.
+static func time_to(by: int, from: Vector2, to: Vector2) -> float:
+	return from.distance_to(to) / OrderCarriage.SOUND_SPEED \
+			if by == OrderCarriage.Reading.TRUMPET else 0.0
 
 
 ## Whether the ground between `from` and `to` stops the signal.

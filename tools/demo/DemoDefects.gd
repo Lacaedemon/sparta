@@ -31,8 +31,8 @@ extends RefCounted
 ## plus per-series checks that need no reference geometry: facing whipsaw (direction
 ## reversals while marching), facing flutter (back-to-back small reversals on dense
 ## samples while marching out of contact), sustained super-physical per-soldier speed vs the
-## unit's own gait caps, and route crossings (men swapping sides, and men of one file walking
-## through each other).
+## unit's own gait caps, men who turn their bodies faster than a man can (DemoTurns), and route
+## crossings (men swapping sides, and men of one file walking through each other).
 ##
 ## Thresholds are expressed as fractions of the unit's OWN dumped constants (body
 ## radius for the physical-contact floors, grid pitch for the grid-deviation ones,
@@ -89,11 +89,16 @@ const WHIPSAW_MIN_SWING_DEG := 10.0
 ## consecutive samples; calibrated on the dense (per-tick) march transcripts the demo
 ## inputs carry. A sub-floor step pauses a run rather than ending it, for as long as the gap
 ## allows: a dump rounds the facing to 0.01 (about 0.57 degrees), so a block on a slow curve
-## shows single steps of that size far apart, now one way and now the other. Sparse transcripts
+## shows single steps of that size far apart, now one way and now the other. A heading that rests
+## on such an edge shows them back to back, so a step no larger than the rounding can make is read
+## off the slot grid's front instead, which the dump writes to 0.0001 (finer_headings). Sparse transcripts
 ## (60-tick samples) never qualify, and a period-2 flip only shows on per-tick samples.
 const FLUTTER_MIN_SWING_DEG := 0.1
 const FLUTTER_MAX_GAP_TICKS := 4
 const FLUTTER_MAX_RUN := 3
+## The largest step (degrees) that rounding alone can put between two facings dumped to 0.01: each is off
+## by up to half of that on both axes.
+const FACING_ROUNDING_DEG := 0.82
 ## A soldier moving faster than this multiple of the unit's own sprint, sustained for
 ## MIN_SUSTAIN consecutive samples, is super-physical (a single-sample spike is a
 ## legitimate knockback/contact impulse and exempt). Read from GaitLimits.gd -- the leaf
@@ -128,7 +133,7 @@ const CONTACT_SETTLE_SAMPLES := 2
 ## so can still read a scramble, which a gate on each man's own error would hide.
 const MISSLOT_MAX_FRAC := 0.25
 const MISSLOT_SETTLED_FRAC := 0.25
-## A drill whose men still following have all stayed so, not one taking his place, over at least
+## A drill whose men still following have all stayed so and have all stood still, over at least
 ## this many seconds at the end of the clip (so across two samples or more) is reported stalled
 ## (drill_stalled_verdict). Shorter, the clip may only have stopped sampling between two men
 ## taking their places. Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every
@@ -139,7 +144,7 @@ const MISSLOT_SETTLED_FRAC := 0.25
 ## on 2026-12-13.
 const DRILL_STALL_SECONDS := 1.0
 ## How far a man may move, as a fraction of the grid pitch, and still count as standing while a
-## drill is judged stalled (DemoDrill.stalled_out_of_place).
+## drill is judged stalled (DemoDrill.stalled_out_of_place, drill_stalled_verdict).
 const DRILL_STILL_FRAC := 0.05
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
 ## the block's own drift (wu/s) is within this fraction of the unit's walk speed. Men walking up
@@ -263,18 +268,39 @@ static func aligned_slots(slots: Array, positions: Array, fit: Dictionary) -> Ar
 
 ## Direction reversals in a facing-angle series: sign flips between consecutive
 ## rotation steps, counting only swings of at least `min_swing` radians on each side
-## of the flip (sub-threshold jitter is not a reversal).
-static func facing_reversals(angles: Array, min_swing: float) -> int:
+## of the flip (sub-threshold jitter is not a reversal). `running` is filled with the count up to
+## each angle.
+static func facing_reversals(angles: Array, min_swing: float, running: Array = []) -> int:
 	var reversals := 0
+	running.resize(angles.size())
+	running.fill(0)
 	var prev_step := 0.0
 	for i in range(1, angles.size()):
+		running[i] = reversals
 		var step: float = angle_difference(float(angles[i - 1]), float(angles[i]))
 		if absf(step) < min_swing:
 			continue
 		if prev_step != 0.0 and signf(step) != signf(prev_step):
 			reversals += 1
+		running[i] = reversals
 		prev_step = step
 	return reversals
+
+
+## The headings `angles` (rad), each step between them no larger than the dump's rounding can make replaced
+## by the step the slot grid's front took (`fronts`, rad, NAN where a dump has none), if that is as small.
+## The grid turns with the heading while a block marches, and its front is written much more finely. A
+## larger step of the front is a new deal of the men's places, not a turn, and a front that has not moved
+## at all is held while the heading turns.
+static func finer_headings(angles: Array, fronts: Array, rounding: float = deg_to_rad(FACING_ROUNDING_DEG)) -> Array:
+	var out: Array = angles.slice(0, 1)
+	for i in range(1, angles.size()):
+		var step: float = angle_difference(float(angles[i - 1]), float(angles[i]))
+		var finer: float = angle_difference(float(fronts[i - 1]), float(fronts[i]))
+		if absf(step) <= rounding and finer != 0.0 and absf(finer) <= rounding:   # false for NAN
+			step = finer
+		out.append(float(out[i - 1]) + step)
+	return out
 
 
 ## Longest run of back-to-back facing reversals (each rotation step at least `min_swing`,
@@ -282,13 +308,17 @@ static func facing_reversals(angles: Array, min_swing: float) -> int:
 ## no more than `max_gap` ticks apart. A gap wider than `max_gap` ends a run, whether between
 ## two samples or between two steps: a sub-floor step is skipped without ending the run, but a
 ## block that holds its facing for longer than that, and then turns the other way, does not flip.
-## `ticks` and `angles` are index-aligned.
-static func longest_flutter_run(ticks: Array, angles: Array, min_swing: float, max_gap: int) -> int:
+## `ticks` and `angles` are index-aligned. `running` is filled with the longest run up to each sample.
+static func longest_flutter_run(ticks: Array, angles: Array, min_swing: float, max_gap: int,
+		running: Array = []) -> int:
 	var best := 0
+	running.resize(angles.size())
+	running.fill(0)
 	var run := 0
 	var prev_step := 0.0
 	var prev_tick := 0
 	for i in range(1, angles.size()):
+		running[i] = best
 		if int(ticks[i]) - int(ticks[i - 1]) > max_gap:
 			run = 0
 			prev_step = 0.0
@@ -300,6 +330,7 @@ static func longest_flutter_run(ticks: Array, angles: Array, min_swing: float, m
 				and int(ticks[i]) - prev_tick <= max_gap:
 			run += 1
 			best = maxi(best, run)
+			running[i] = best
 		else:
 			run = 0
 		prev_step = step
@@ -324,17 +355,20 @@ static func max_soldier_speed(prev: Array, cur: Array, dt_ticks: int, tps: float
 ## Whether a drill under way at the clip's end has stalled, as a reported status, never a failure:
 ## a verdict that passes and carries `warn` true when the men still following (`following_men`)
 ## number the same, more than none, at every sample of a run that ends the clip and spans at least
-## DRILL_STALL_SECONDS at `tps` ticks a second (so two samples or more). Its men are left out of
+## DRILL_STALL_SECONDS at `tps` ticks a second (so two samples or more), and no man of the block stands
+## more than `still` (wu) from where he stands at the end: the last men of a drill under way may walk
+## for longer than that before one of them arrives. Its men are left out of
 ## misslotted, and are judged by drill_out_of_place (DemoDrill), which fails for men out of their
 ## places; a stall with every man on his place is only reported here. A drill
 ## that began at the last sample, a single sample, or final samples closer than DRILL_STALL_SECONDS
 ## say nothing of a stall and are not reported. `worst` is the men still following at the end.
-static func drill_stalled_verdict(uid: int, s: Dictionary, tps: float = 60.0) -> Dictionary:
+static func drill_stalled_verdict(uid: int, s: Dictionary, still: float, tps: float = 60.0) -> Dictionary:
 	var fm: Array = s["following_men"]
 	var ticks: Array = s["ticks"]
 	var last: int = int(fm[-1]) if not fm.is_empty() else 0
 	var first: int = fm.size() - 1
-	while first > 0 and int(fm[first - 1]) == last:
+	while first > 0 and int(fm[first - 1]) == last \
+			and DemoDrill.all_still(s["pos"][first - 1], s["pos"][-1], still):
 		first -= 1
 	var stalled: bool = last > 0 \
 			and float(int(ticks[-1]) - int(ticks[first])) / tps >= DRILL_STALL_SECONDS
@@ -498,7 +532,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"moving": [], "routing": [], "rally_halting": [], "counts": [],
 					"formation": [], "frontage": [],
 					"last_reshape_tick": [], "last_redeal_tick": [], "anchor_held": [],
-					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
+					"nnd_min": [], "nnd_med": [], "facing_angle": [], "front_angle": [], "pos": [],
+					"men_facing": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "drill": [],
 					"front_missing": [], "opened_aside": [], "wading": [],
@@ -540,6 +575,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# The direction the grid's front rank faces, which the relations' frame is read by
 			# (DemoRelational.fronted_turns): absent from dumps before the field, read as none.
 			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
+			s["front_angle"].append(atan2(float(front_pair[1]), float(front_pair[0]))
+					if front_pair != [0.0, 0.0] else NAN)
 			var rd: Dictionary = DemoRelational.read(kept[0], kept[1],
 					spacing_now * MISSLOT_SETTLED_FRAC,
 					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
@@ -549,7 +586,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 			s["front_missing"].append(int(rd["edges"]) > 0 and float(front_pair[0]) == 0.0
 					and float(front_pair[1]) == 0.0)
 			var following_men: int = 0
-			for flag in rel.get("following", []):
+			for flag in kept[1].get("following", []):   # of the men `walking` counts, no others
 				following_men += 1 if int(flag) != 0 else 0
 			s["following_men"].append(following_men)
 			s["drill"].append(rel.get("drill", {}))
@@ -585,6 +622,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var fa: Array = u.get("facing", [0.0, 1.0])
 			s["facing_angle"].append(atan2(float(fa[1]), float(fa[0])))
 			s["pos"].append(u["soldiers_full"]["pos"])
+			s["men_facing"].append(u["soldiers_full"].get("facing", []))
 	var verdicts: Array = []
 	for uid in series:
 		verdicts.append_array(_unit_verdicts(int(uid), series[uid]))
@@ -777,7 +815,8 @@ static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: 
 			else:
 				transit_active = false
 		if mask[i] and s.has("follow_rms") and float(s["follow_rms"][i]) > threshold \
-				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog)):
+				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog) \
+					or stepping_up(s, i, rp, threshold, jog)):
 			mask[i] = false
 
 	return mask
@@ -797,6 +836,29 @@ static func closing_files(s: Dictionary, i: int, slack: float, jog_speed: float)
 				and float(s["follow_far"][i]) <= aside + slack:
 			return true
 	return false
+
+
+## Seconds a man has to see the man before him fall and set off after him (tuned).
+const STEP_UP_NOTICE: float = 1.0
+
+
+## Whether the men at sample `i` may still be stepping up into the places of the fallen: no man is farther
+## from his place than one rank's depth (`rank_pitch`, wu) for each man lost of late, give or take `slack`
+## (wu), and the last loss is no longer ago than the farthest man's walk takes at `jog_speed` (wu/s) and
+## `notice` seconds. Horse stand 6 m deep by rank, so a rider whose front man falls is that far from his new
+## place at once, and rides it in about 2 s. A block astray for longer, or farther, is judged.
+static func stepping_up(s: Dictionary, i: int, rank_pitch: float, slack: float, jog_speed: float,
+		notice: float = STEP_UP_NOTICE) -> bool:
+	if not s.has("counts") or s["counts"].size() <= i or s["follow_far"].size() <= i:
+		return false
+	var far: float = float(s["follow_far"][i])
+	var walk: float = far / maxf(1.0, jog_speed) + notice
+	var lost: int = 0
+	for k in range(i, 0, -1):
+		if float(int(s["ticks"][i]) - int(s["ticks"][k])) / 60.0 > walk:
+			break
+		lost += maxi(0, int(s["counts"][k - 1]) - int(s["counts"][k]))
+	return lost > 0 and far <= rank_pitch * float(lost) + slack
 
 
 ## Whether the men at sample `i` are strung out by a river: some of them are still wading, each at his own
@@ -861,31 +923,43 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 			push_warning("DemoDefects: uid %d has %d sample(s) with relations but no slot_grid front; misslotted cannot read a part of the block turned round in place there" % [
 					uid, int(misslot["front_missing"])])
 		out.append(misslot)
-		out.append(drill_stalled_verdict(uid, s))
+		out.append(drill_stalled_verdict(uid, s, spacing * DRILL_STILL_FRAC))
 		# The men of a stalled drill against what the drill gives them: none may stand anywhere
 		# but his own place. A clip that shows men held short by rock says so in an exemption.
+		var astray_at: Array = []
 		var astray: int = DemoDrill.stalled_out_of_place(s["ticks"], s["pos"], s["drill"],
-				spacing * MISSLOT_SETTLED_FRAC, spacing * DRILL_STILL_FRAC, DRILL_STALL_SECONDS)
-		out.append({"uid": uid, "metric": "drill_out_of_place", "pass": astray == 0,
-				"worst": astray, "threshold": 0})
+				spacing * MISSLOT_SETTLED_FRAC, spacing * DRILL_STILL_FRAC, DRILL_STALL_SECONDS,
+				60.0, astray_at)
+		out.append(DemoWhen.stamp({"uid": uid, "metric": "drill_out_of_place",
+				"pass": astray == 0, "worst": astray, "threshold": 0}, astray_at))
 
 	# Facing whipsaw while marching.
 	var moving_angles: Array = []
+	var moving_ticks: Array = []
 	var flutter_angles: Array = []
+	var flutter_fronts: Array = []
 	var flutter_ticks: Array = []
 	for i in range(n):
 		if s["moving"][i]:
 			moving_angles.append(s["facing_angle"][i])
+			moving_ticks.append(s["ticks"][i])
 			if not (bool(s["engaged"][i]) or bool(s["in_enemy_contact"][i])):
 				flutter_angles.append(s["facing_angle"][i])
+				flutter_fronts.append(s["front_angle"][i])
 				flutter_ticks.append(s["ticks"][i])
-	var reversals: int = facing_reversals(moving_angles, deg_to_rad(WHIPSAW_MIN_SWING_DEG))
-	out.append({"uid": uid, "metric": "facing_whipsaw", "pass": reversals <= WHIPSAW_MAX_REVERSALS,
-			"worst": reversals, "threshold": WHIPSAW_MAX_REVERSALS})
-	var flutter: int = longest_flutter_run(flutter_ticks, flutter_angles,
-			deg_to_rad(FLUTTER_MIN_SWING_DEG), FLUTTER_MAX_GAP_TICKS)
-	out.append({"uid": uid, "metric": "facing_flutter", "pass": flutter <= FLUTTER_MAX_RUN,
-			"worst": flutter, "threshold": FLUTTER_MAX_RUN})
+	var turns_back: Array = []
+	var reversals: int = facing_reversals(moving_angles, deg_to_rad(WHIPSAW_MIN_SWING_DEG), turns_back)
+	out.append(DemoWhen.stamp({"uid": uid, "metric": "facing_whipsaw",
+			"pass": reversals <= WHIPSAW_MAX_REVERSALS, "worst": reversals,
+			"threshold": WHIPSAW_MAX_REVERSALS},
+			DemoWhen.readings(moving_ticks, turns_back, WHIPSAW_MAX_REVERSALS)))
+	var flips: Array = []
+	var flutter: int = longest_flutter_run(flutter_ticks,
+			finer_headings(flutter_angles, flutter_fronts),
+			deg_to_rad(FLUTTER_MIN_SWING_DEG), FLUTTER_MAX_GAP_TICKS, flips)
+	out.append(DemoWhen.stamp({"uid": uid, "metric": "facing_flutter",
+			"pass": flutter <= FLUTTER_MAX_RUN, "worst": flutter, "threshold": FLUTTER_MAX_RUN},
+			DemoWhen.readings(flutter_ticks, flips, FLUTTER_MAX_RUN)))
 
 	# Sustained super-physical soldier speed (index-aligned samples only). A routing
 	# unit's top pace is its flee pace (Unit.flee_speed(): move_speed *
@@ -912,6 +986,7 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 	var run_threshold := 0.0
 	var worst_run_threshold := 0.0
 	var fastest_threshold := cap
+	var speeds: Array = []
 	for i in range(1, n):
 		if s["counts"][i] != s["counts"][i - 1]:
 			over_run = 0   # casualty compaction: indexes no longer align across the gap
@@ -922,6 +997,7 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 				or (halting.size() > i - 1 and bool(halting[i - 1]))
 		var interval_threshold: float = (flee_cap if fleeing else cap) \
 				+ speed_quantization_margin(dt)
+		speeds.append([s["ticks"][i], v, v > interval_threshold])
 		if v > worst_speed:
 			worst_speed = v
 			fastest_threshold = interval_threshold
@@ -933,9 +1009,13 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 		if over_run > worst_run:
 			worst_run = over_run
 			worst_run_threshold = run_threshold
-	out.append({"uid": uid, "metric": "superphysical_speed", "pass": worst_run < MIN_SUSTAIN,
-			"worst": worst_speed,
-			"threshold": worst_run_threshold if worst_run > 0 else fastest_threshold})
+	out.append(DemoWhen.stamp({"uid": uid, "metric": "superphysical_speed",
+			"pass": worst_run < MIN_SUSTAIN, "worst": worst_speed,
+			"threshold": worst_run_threshold if worst_run > 0 else fastest_threshold}, speeds))
+
+	# Men who turn faster than a man can. No sample is let off: a fight, a rout or a drill changes where a man
+	# is to face, never how fast he can turn.
+	out.append(DemoTurns.verdict(uid, s["ticks"], s.get("men_facing", []), FACING_ROUNDING_DEG))
 
 	# Crossing routes: soldiers swapping sides on the way to wherever they are going.
 	# Deliberately NOT routed through _sustained_verdict. That helper forgives a series
@@ -947,28 +1027,40 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 	# floor in (DemoRouteWindows): on closely spaced samples the first reading looks at nobody.
 	# Men on walks of several seconds do not all meet in the same one, so over the windows crossings
 	# a few at a time fail as well, once as many add up as a second bad window would hold.
-	var path := {"worst": 0.0, "run": 0}
-	var file := {"worst": 0.0, "run": 0}
+	var path := {"worst": 0.0, "run": 0, "at": []}
+	var file := {"worst": 0.0, "run": 0, "at": []}
 	for stretch: Array in DemoRouteWindows.stretches(s["counts"], mask):
 		_read_crossings(uid, s, stretch, judged_relations, path, file)
 		var ends: Array = DemoRouteWindows.ends(stretch, s["ticks"])
 		var met: Dictionary = _read_crossings(uid, s, ends, judged_relations, path, file)
 		for reading: Array in [[path, met["path"], {0: s["counts"][stretch[0]]}],
 				[file, met["file"], met["file_sizes"]]]:
-			var spread: float = DemoRouteWindows.spread(reading[1], ends, s["ticks"], reading[2])
+			var added_up: Array = []
+			var spread: float = DemoRouteWindows.spread(reading[1], ends, s["ticks"], reading[2],
+					DemoRouteWindows.SPREAD_SECONDS, 60.0, added_up)
 			if spread > CROSS_MAX_FRAC:
 				reading[0]["run"] = maxi(reading[0]["run"], MIN_SUSTAIN)
 				reading[0]["worst"] = maxf(reading[0]["worst"], spread)
-	out.append({"uid": uid, "metric": "path_crossing", "pass": int(path["run"]) < MIN_SUSTAIN,
-			"worst": path["worst"], "threshold": CROSS_MAX_FRAC})
+				reading[0]["at"].append_array(added_up.map(func(share: Array) -> Array:
+					return [share[0], share[1], float(share[1]) > CROSS_MAX_FRAC]))
+	out.append(_crossing_verdict(uid, "path_crossing", path))
 	if judged_relations:
-		out.append({"uid": uid, "metric": "file_crossing", "pass": int(file["run"]) < MIN_SUSTAIN,
-				"worst": file["worst"], "threshold": CROSS_MAX_FRAC})
+		out.append(_crossing_verdict(uid, "file_crossing", file))
 	return out
 
 
+## The verdict on what _read_crossings raised in `read`. The windows are read after the closer samples of
+## their stretch, so the readings are put in the order of their ticks.
+static func _crossing_verdict(uid: int, metric: String, read: Dictionary) -> Dictionary:
+	var at: Array = read["at"]
+	at.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+	return DemoWhen.stamp({"uid": uid, "metric": metric, "pass": int(read["run"]) < MIN_SUSTAIN,
+			"worst": read["worst"], "threshold": CROSS_MAX_FRAC}, at)
+
+
 ## The men's routes from each of `samples` (indices, one stretch of the same men) to the next: raises
-## `path` and `file` (the worst share crossing, and the longest run of intervals over CROSS_MAX_FRAC)
+## `path` and `file` (the worst share crossing, the longest run of intervals over CROSS_MAX_FRAC, and
+## each interval's share "at" the tick it ends on)
 ## to what is read there, over the whole block and within any one file. Returns the men who crossed
 ## in each interval as man -> 0 (the block) under "path" and man -> his file under "file", and each
 ## file's size under "file_sizes".
@@ -1004,6 +1096,7 @@ static func _read_crossings(uid: int, s: Dictionary, samples: Array, by_file: bo
 			in_block[kept[k]] = 0
 		met["path"].append(in_block)
 		path["worst"] = maxf(path["worst"], frac)
+		path["at"].append([s["ticks"][i], frac, frac > CROSS_MAX_FRAC])
 		path_run = path_run + 1 if frac > CROSS_MAX_FRAC else 0
 		path["run"] = maxi(path["run"], path_run)
 		met["file"].append({})
@@ -1024,6 +1117,7 @@ static func _read_crossings(uid: int, s: Dictionary, samples: Array, by_file: bo
 			met["file"][-1][kept[k]] = files[k]
 			met["file_sizes"][files[k]] = files.count(files[k])
 		file["worst"] = maxf(file["worst"], file_frac)
+		file["at"].append([s["ticks"][i], file_frac, file_frac > CROSS_MAX_FRAC])
 		file_run = file_run + 1 if file_frac > CROSS_MAX_FRAC else 0
 		file["run"] = maxi(file["run"], file_run)
 	return met
@@ -1081,6 +1175,7 @@ static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: Str
 	# The tick of the sample `prev_v` was read at: the last sample read, which a carried sample
 	# (no reading) leaves several samples back, so the improvement is judged over its true span.
 	var prev_tick := 0
+	var read: Array = []
 	for i in range(s["ticks"].size()):
 		if not mask.is_empty() and not bool(mask[i]):
 			run = 0
@@ -1091,6 +1186,7 @@ static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: Str
 		var v: float = float(s[key][i])
 		worst = maxf(worst, v) if above else minf(worst, v)
 		var failing: bool = v > threshold if above else v < threshold
+		read.append([s["ticks"][i], v, failing])
 		if not failing:
 			run = 0
 		else:
@@ -1106,8 +1202,8 @@ static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: Str
 		prev_tick = int(s["ticks"][i])
 	if worst == INF:
 		worst = 0.0
-	return {"uid": uid, "metric": metric, "pass": worst_run < sustain,
-			"worst": worst, "threshold": threshold}
+	return DemoWhen.stamp({"uid": uid, "metric": metric, "pass": worst_run < sustain,
+			"worst": worst, "threshold": threshold}, read, above)
 
 
 ## Every tick an `expect` list needs a snapshot at: scalar ticks verbatim, [lo, hi]
@@ -1147,6 +1243,8 @@ static func expect_entry_error(e) -> String:
 				and (t[0] is float or t[0] is int) and (t[1] is float or t[1] is int))
 	if not tick_ok:
 		return "tick must be a number or a [lo, hi] pair"
+	if e.has("selected"):
+		return DemoSelection.entry_error(e)
 	if not (e.get("uid") is float or e.get("uid") is int):
 		return "missing numeric uid"
 	if e.has("absent"):
@@ -1462,6 +1560,9 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 		if e.has("absent"):
 			out.append(_check_absent(uid, lo, hi, when, snapshots))
 			continue
+		if e.has("selected"):
+			out.append(DemoSelection.verdict(e, lo, hi, when, snapshots))
+			continue
 		var field: String = str(e.get("field", ""))
 		var bounded: bool = e.has("min") or e.has("max")
 		var expected = {"min": e.get("min"), "max": e.get("max")} if bounded else e.get("value")
@@ -1502,6 +1603,7 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 const EXEMPTABLE_METRICS: Array[String] = [
 	"blob", "overlap", "follow_error", "misslotted", "facing_whipsaw", "facing_flutter",
 	"superphysical_speed", "path_crossing", "file_crossing", "drill_out_of_place",
+	"snapped_round",
 ]
 
 
@@ -1556,7 +1658,10 @@ static func exemption_error(metric, entry) -> String:
 ##
 ## A uid named here that has no verdict at all (a typo) simply matches nothing, so the
 ## clip stays red -- the fail-safe direction.
-static func apply_exemptions(verdicts: Array, exemptions: Dictionary) -> Array:
+## With `ignore` the exemptions excuse nothing: a verdict keeps its own pass or fail, and one that an
+## exemption names carries its reason as `exempt_ignored`. That is the reading to take before an
+## exemption is added, dropped, or compared with another branch.
+static func apply_exemptions(verdicts: Array, exemptions: Dictionary, ignore: bool = false) -> Array:
 	var out: Array = []
 	for v in verdicts:
 		var entry = exemptions.get(String(v.get("metric", "")))
@@ -1564,6 +1669,10 @@ static func apply_exemptions(verdicts: Array, exemptions: Dictionary) -> Array:
 			out.append(v)
 			continue
 		var marked: Dictionary = (v as Dictionary).duplicate()
+		if ignore:
+			marked["exempt_ignored"] = String((entry as Dictionary).get("reason", ""))
+			out.append(marked)
+			continue
 		marked["stale_exempt"] = bool(v["pass"])
 		marked["exempt"] = String((entry as Dictionary).get("reason", ""))
 		marked["pass"] = true
@@ -1575,7 +1684,8 @@ static func apply_exemptions(verdicts: Array, exemptions: Dictionary) -> Array:
 ## can be strings for expectation verdicts, so they print as-is. An exemption prints in place of
 ## the verdict, with its reason (STALE marks one the clip has outgrown). A passing verdict that
 ## carries a warning (a drill stalled at the clip's end) prints WARN. misslotted also names the
-## men it left out, walking to their places in a drill.
+## men it left out, walking to their places in a drill. A metric read tick by tick says when it was at
+## its worst and when it first went past its threshold (DemoWhen).
 static func verdict_line(v: Dictionary) -> String:
 	var label: String = "PASS" if v["pass"] else "FAIL"
 	if v["pass"] and bool(v.get("warn", false)):
@@ -1586,9 +1696,17 @@ static func verdict_line(v: Dictionary) -> String:
 	if int(v.get("walking_max", 0)) > 0:
 		walking_note = " walking_max=%d walking_last=%d" % [int(v["walking_max"]),
 				int(v.get("walking_last", 0))]
-	return "%s uid%d %-20s worst=%s threshold=%s%s%s" % [
-			label, v["uid"], v["metric"], str(v["worst"]), str(v["threshold"]), walking_note,
-			("  <- " + str(v["exempt"])) if v.has("exempt") else ""]
+	return "%s uid%d %-20s worst=%s threshold=%s%s%s%s" % [
+			label, v["uid"], v["metric"], str(v["worst"]), str(v["threshold"]),
+			DemoWhen.note(v), walking_note,
+			("  <- " + str(v["exempt"])) if v.has("exempt") else
+			("  <- exemption not applied: " + str(v["exempt_ignored"])) if v.has("exempt_ignored") else ""]
+
+
+## How many of `verdicts` pass only because an exemption excuses the fault.
+static func excused(verdicts: Array) -> int:
+	return verdicts.filter(func(v: Dictionary) -> bool:
+			return v.has("exempt") and not bool(v.get("stale_exempt", false))).size()
 
 
 ## Does this exemption entry name `uid` among the units it covers?

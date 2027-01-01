@@ -164,7 +164,8 @@ const HISTORICAL_FORMATIONS := {
 
 ## Per-faction historical names for the drag-line form-up distributions, keyed by
 ## Settings.FORM_UP_DIST_CHECKERBOARD/ECHELON_RIGHT/ECHELON_LEFT (4-6). Same sourcing rule as
-## HISTORICAL_FORMATIONS above, and the same three keys for every faction.
+## HISTORICAL_FORMATIONS above, and the same three keys for every faction. Company columns (7)
+## keep their plain name: the Greek one, orthioi lochoi, is Xenophon's word for his own army's.
 ##
 ## No ancient language has a single word for an echeloned form-up, so each faction's two
 ## echelon entries carry the LEADING SIDE, in whichever of two shapes suits its own idiom:

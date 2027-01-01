@@ -2,6 +2,7 @@ class_name PushBackGoRound
 extends RefCounted
 ## Which way a man under SoldierPushBack's rule of the road goes round a comrade in his way
 ## (PushBackGiveWay).
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")

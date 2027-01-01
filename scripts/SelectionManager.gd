@@ -10,6 +10,7 @@ class_name SelectionManager
 ##   [ / ]             — narrow / widen the selected units by one file
 
 const UnitRef = preload("res://scripts/Unit.gd")  # avoid global-class-cache dependency
+const CompanyColumnsRef = preload("res://scripts/CompanyColumns.gd")
 const BattleRef = preload("res://scripts/Battle.gd")  # for the waypoint-append sentinel
 
 const CLICK_THRESHOLD: float = 6.0
@@ -78,11 +79,14 @@ const UNBOUNDED_FILES: int = 1000000
 # (withheld) trailing flank, depending which end of the same diagonal you read it from. See
 # _echelon_slices for the geometry.
 #
+# COMPANY_COLUMNS draws every unit up deep and narrow with open ground between them, spread
+# over the whole drag (Xenophon against the Colchians). See CompanyColumns.
+#
 # Tray-grid deploy (Settings.tray_row_order_placement plus a 2D tray layout) is a
 # separate path entirely -- it does not add a FormUpDist value. Empty tray cells are
 # the gaps, not CHECKERBOARD's alternating-index split. See _tray_grid_slices.
 enum FormUpDist { EQUAL_DEPTH, EQUAL_WIDTH, EQUAL_DEPTH_SPACE, EQUAL_WIDTH_COUNT, CHECKERBOARD,
-		ECHELON_RIGHT, ECHELON_LEFT }
+		ECHELON_RIGHT, ECHELON_LEFT, COMPANY_COLUMNS }
 const FORM_UP_DIST_NAMES := {
 	FormUpDist.EQUAL_DEPTH: "Equal depth (count)",
 	FormUpDist.EQUAL_WIDTH: "Equal width (space)",
@@ -91,19 +95,20 @@ const FORM_UP_DIST_NAMES := {
 	FormUpDist.CHECKERBOARD: "Checkerboard (quincunx)",
 	FormUpDist.ECHELON_RIGHT: "Echelon (right leads)",
 	FormUpDist.ECHELON_LEFT: "Echelon (left leads)",
+	FormUpDist.COMPANY_COLUMNS: "Company columns",
 }
 # Canonical mode list — every mode that EXISTS, in preferred order (the default first). This
 # is the full reference set: the fallback when Settings.form_up_dist_cycle is empty (all
 # modes disabled), the enabled-subset filter's iteration order (_cycle_from_settings), and
 # what the "keep the default reachable" self-correction (HUD._sync_setting_toggles) draws
 # from -- so every mode a player can ever select as the default MUST appear here, or that
-# self-correction can never re-add it to Settings.form_up_dist_cycle. CHECKERBOARD and the two
-# ECHELON modes are included here (they're real, selectable modes) but left OUT of
+# self-correction can never re-add it to Settings.form_up_dist_cycle. CHECKERBOARD, the two
+# ECHELON modes and COMPANY_COLUMNS are included here (they're real, selectable modes) but left OUT of
 # Settings.form_up_dist_cycle's own persisted DEFAULT VALUE below -- the two lists serve
 # different purposes: this one is "what's possible", that one is "what's enabled out of the box".
 const FORM_UP_DIST_CYCLE := [FormUpDist.EQUAL_DEPTH_SPACE, FormUpDist.EQUAL_DEPTH,
 		FormUpDist.EQUAL_WIDTH, FormUpDist.EQUAL_WIDTH_COUNT, FormUpDist.CHECKERBOARD,
-		FormUpDist.ECHELON_RIGHT, FormUpDist.ECHELON_LEFT]
+		FormUpDist.ECHELON_RIGHT, FormUpDist.ECHELON_LEFT, FormUpDist.COMPANY_COLUMNS]
 const FORM_UP_DIST_CYCLE_KEY := KEY_Y   # cycles the live distribution mode
 # Checkerboard geometry (docs/acies-triplex-design.md): the front row's inter-unit gap is
 # scaled UP from the normal MULTI_FORM_UP_GAP to roughly that unit's own frontage width (the
@@ -249,6 +254,10 @@ var _armed_knockback_indefinite: bool = false
 ## outside the selection orders the selection to file into it along this Battle.ReinforceAxis.
 ## NONE when idle; clears on issue and on Esc, like the stance arms.
 var _armed_reinforce: int = BattleRef.ReinforceAxis.NONE
+# The next march, attack or dragged line waits for the signal (SignalOrders); a further leg leaves it armed.
+var _armed_on_signal: bool = false
+# Units ordered to march together keep level with each other (MarchInLine), until the player takes it back.
+var _in_line: bool = false
 
 # Deterministic cursor injection. Normally null (the cursor follows the live OS mouse). A
 # demo-recording tool or a test sets a world position here so the selection/order logic and
@@ -435,6 +444,15 @@ func _dispatch_fixed_chord(event: InputEventKey) -> bool:
 func _dispatch_key(event: InputEventKey) -> bool:
 	if _dispatch_explicatio_choice(event):
 		return true
+	if event.alt_pressed and _is_key(event, KEY_G):
+		if event.shift_pressed:
+			_give_signal()
+		else:
+			_arm_on_signal()
+		return true
+	if event.alt_pressed and _is_key(event, KEY_L):
+		_toggle_in_line()
+		return true
 	if event.alt_pressed and event.shift_pressed and _is_key(event, KEY_N):
 		_step_close_order()
 		return true
@@ -463,13 +481,13 @@ func _dispatch_key(event: InputEventKey) -> bool:
 		_toggle_rank_relief()   # I: toggle the intra-unit rank-relief (discipline) mode
 		return true
 	elif _is_key(event, KEY_V):
-		_issue_conversio()   # conversio: every soldier reverses 180 deg in place
+		_issue_turn_in_place(BattleRef.TurnInPlace.ABOUT)   # conversio: every soldier reverses 180 deg in place
 		return true
 	elif _is_key(event, KEY_Q):
-		_issue_quarter_turn(-1)   # quarter-turn left: every soldier pivots 90 deg CCW
+		_issue_turn_in_place(BattleRef.TurnInPlace.LEFT)   # quarter-turn left: every soldier pivots 90 deg CCW
 		return true
 	elif _is_key(event, KEY_E):
-		_issue_quarter_turn(1)    # quarter-turn right: every soldier pivots 90 deg CW
+		_issue_turn_in_place(BattleRef.TurnInPlace.RIGHT)   # quarter-turn right: every soldier pivots 90 deg CW
 		return true
 	elif _is_key(event, KEY_Z):
 		_issue_wheel(-1)   # wheel left: swing 90 deg about the left flank file
@@ -585,7 +603,7 @@ func toggle_explicatio_drill() -> void:
 
 
 ## Alt+N steps how the men an explicatio sent up the intervals march back when N undoes it
-## (DuplicatioMarch.READINGS): the walk, or facing about. It orders nothing; the toast and the
+## (DuplicatioMarch.READINGS): the walk, facing about, or two countermarches. It orders nothing; the toast and the
 ## control bar's duplicatio button name the choice.
 func _step_duplicatio_march() -> void:
 	duplicatio_march = ExplicatioChoice.next(DuplicatioMarch.READINGS, duplicatio_march)
@@ -764,6 +782,12 @@ func _issue_order(world_pos: Vector2, append: bool = false, gait: int = -1) -> v
 			uids.append(unit.uid)
 	if uids.is_empty():
 		return
+	var on_signal: bool = _armed_on_signal and target_uid != BattleRef.ORDER_APPEND_WAYPOINT
+	var bar: String = SignalOrders.refusal(relief_click or reinforce != BattleRef.ReinforceAxis.NONE)
+	if on_signal and bar != "":
+		if _hud != null:
+			_hud.flash_message(bar)
+		return
 	# Apply group-attack distribution for multi-unit attacks on enemy units, and for
 	# multi-unit line-relief orders on an engaged friendly line -- the same toggle
 	# spreads a passage-of-lines relief across distinct tired units instead of every
@@ -773,8 +797,44 @@ func _issue_order(world_pos: Vector2, append: bool = false, gait: int = -1) -> v
 	if uids.size() > 1 and (enemy != null or relief_click):
 		group_attack = _group_attack_mode
 	_battle.enqueue_order(uids, world_pos, target_uid, _armed_mode, group_attack, gait,
-			_armed_knockback_indefinite, reinforce)
+			_armed_knockback_indefinite, reinforce, on_signal, _line_of(uids) if target_uid < 0 else [])
+	if on_signal:
+		_armed_on_signal = false
 	Sfx.play(&"order")
+
+
+## Whether units ordered off together from now on march in line, or each at its own pace.
+func _toggle_in_line() -> void:
+	_in_line = not _in_line
+	if _hud != null:
+		_hud.flash_message("Units sent off together march in line, each waiting for its neighbours" if _in_line
+				else "Units sent off together march each at its own pace")
+
+
+## Those of `uids` who are to keep level with each other on the march they are given: all, or none.
+func _line_of(uids: Array) -> Array:
+	return uids.duplicate() if _in_line and uids.size() > 1 else []
+
+
+## The next order waits until the general gives the signal. The same key again takes that back.
+func _arm_on_signal() -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK or not has_selection():
+		return
+	_armed_on_signal = not _armed_on_signal
+	if _hud != null:
+		_hud.flash_message("The next order waits for the signal (Alt+Shift+G gives it)" if _armed_on_signal
+				else "The next order goes at once")
+
+
+## Give the signal to the selected units that wait for one, or to every one that does when none is selected.
+func _give_signal() -> void:
+	var units: Array = _live_selected_units()
+	if units.is_empty():
+		units = get_tree().get_nodes_in_group("units").filter(_battle.is_player_commanded)
+	if _battle.enqueue_signal(units.map(func(u: Unit) -> int: return u.uid)):
+		Sfx.play(&"order")
+	elif _hud != null:
+		_hud.flash_message("No unit here waits for a signal")
 
 
 ## Arm a one-shot reinforcement insertion along `axis` (FILES or RANKS) for the next right-click
@@ -889,10 +949,12 @@ func _issue_form_up(a: Vector2, b: Vector2, by_selection_order: bool = false) ->
 	if slices.size() > 1:
 		group_id = _next_form_up_group_id
 		_next_form_up_group_id += 1
+	var line: Array = _line_of(slices.map(func(s: Dictionary) -> int: return s["unit"].uid))
 	for slice in slices:
 		_battle.enqueue_form_up([slice["unit"].uid], slice["center"], face, slice["files"],
 				_armed_mode, _armed_knockback_indefinite, group_id,
-				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)))
+				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)), _armed_on_signal, line)
+	_armed_on_signal = false
 	Sfx.play(&"order")
 
 
@@ -1019,6 +1081,9 @@ func _form_up_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 		return _checkerboard_slices(units, a, b)
 	if mode == FormUpDist.ECHELON_RIGHT or mode == FormUpDist.ECHELON_LEFT:
 		return _echelon_slices(units, a, b, mode)
+	# A lone unit has no neighbours to leave ground to: it fills the line, as in every mode.
+	if mode == FormUpDist.COMPANY_COLUMNS and units.size() > 1:
+		return CompanyColumnsRef.slices(units, a, b, MULTI_FORM_UP_GAP)
 	return _line_slices(units, a, b, mode)
 
 
@@ -1441,46 +1506,25 @@ func _form_up_facing(a: Vector2, b: Vector2) -> float:
 	return (b - a).angle() - PI * 0.5
 
 
-## Conversio (about-face): each soldier on every selected friendly unit reverses 180°
-## in place. Blocked during replay playback; Unit.conversio() also no-ops unless the
-## unit stands idle (not fighting, marching, or mid-maneuver), so the drill can't clobber
-## a live order. Does not enter the replay stream — conversio affects visual/drill state
-## only (the per-soldier facing layer has no effect on combat, movement, or morale
-## outcomes), so battles reproduce correctly without recording it. The drill rides the
-## orders queue as an unrecorded ABOUT_FACE entry; the queue is not serialized, so that
-## changes nothing about what a replay reproduces.
-func _issue_conversio() -> void:
+## Every man of each selected friendly unit turns where he stands, `way` (Battle.TurnInPlace): about
+## (the conversio), or a quarter-turn left or right, which swaps the unit's frontage and depth. Goes
+## through the recorded order path (Battle.enqueue_turn_in_place). A unit that is not standing idle
+## goes on with what it was doing (Unit._can_drill). Blocked during replay playback.
+func _issue_turn_in_place(way: int) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
-	var issued: bool = false
+	var uids: Array = []
 	for unit in _selected:
 		if is_instance_valid(unit) and _is_own_team(unit.team):
-			unit.conversio()
-			issued = true
-	if issued:
-		Sfx.play(&"order")
-
-
-## Quarter-turn: each soldier on every selected friendly unit pivots 90° in place (`dir`
-## = -1 left / +1 right); the unit's frontage and depth swap. Same drill-state-only path as
-## the conversio -- blocked during playback, idle-gated in Unit.quarter_turn(), and not
-## recorded in the replay stream (an unrecorded QUARTER_TURN queue entry).
-func _issue_quarter_turn(dir: int) -> void:
-	if Replay.mode == Replay.Mode.PLAYBACK:
+			uids.append(unit.uid)
+	if uids.is_empty():
 		return
-	var issued: bool = false
-	for unit in _selected:
-		if is_instance_valid(unit) and _is_own_team(unit.team):
-			unit.quarter_turn(dir)
-			issued = true
-	if issued:
-		Sfx.play(&"order")
+	_battle.enqueue_turn_in_place(uids, way)
+	Sfx.play(&"order")
 
 
 ## Wheel (circumductio): each selected friendly unit swings 90° about a fixed flank file (`dir`
-## = -1 left / +1 right). UNLIKE the conversio and quarter-turn — which touch only per-soldier
-## facing and stay out of the replay stream — a wheel moves the regiment (position + facing),
-## which the sim reads, so it goes through the recorded order path (Battle.enqueue_wheel).
+## = -1 left / +1 right). Goes through the recorded order path (Battle.enqueue_wheel).
 ## Blocked during replay playback; combat-engaged units ignore it in Unit.wheel().
 func _issue_wheel(dir: int) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
@@ -1496,11 +1540,9 @@ func _issue_wheel(dir: int) -> void:
 
 
 ## Countermarch (exelismos): each selected friendly unit reverses which end of its block
-## faces the enemy by marching files through each other (`variant` = Unit.CountermarchVariant).
-## UNLIKE the conversio/quarter-turn drills -- which touch only per-soldier facing and stay out
-## of the replay stream -- a Macedonian/Laconian countermarch moves the regiment (position and
-## facing), which the sim reads, so it goes through the recorded order path
-## (Battle.enqueue_countermarch), the same as a wheel. Blocked during replay playback;
+## faces the enemy, each file going round on itself (`variant` = Unit.CountermarchVariant).
+## Goes through the recorded order path (Battle.enqueue_countermarch), the same as a wheel.
+## Blocked during replay playback;
 ## combat-engaged or already-maneuvering units ignore it in Unit.countermarch() (_can_drill()).
 func _issue_countermarch(variant: int) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
@@ -1517,10 +1559,8 @@ func _issue_countermarch(variant: int) -> void:
 
 ## Quarter-turn -> explicatio combo (Shift+Q / Shift+E): each selected friendly unit
 ## quarter-turns in place to `dir`'s side (-1 left / +1 right, as the plain Q/E drill) and,
-## the moment the turn completes, doubles the frontage it now presents. UNLIKE the plain
-## quarter-turn -- visual-only, never recorded -- the explicatio reshapes the block, which
-## the sim reads, so the combo goes through the recorded order path
-## (Battle.enqueue_turn_explicatio), the same as a file-double or a countermarch. Blocked
+## the moment the turn completes, doubles the frontage it now presents. Goes through the recorded
+## order path (Battle.enqueue_turn_explicatio), the same as a file-double or a countermarch. Blocked
 ## during replay playback; combat-engaged or already-maneuvering units ignore it in
 ## Unit.quarter_turn_explicatio() (_can_drill()).
 func _issue_turn_explicatio(dir: int) -> void:
@@ -2507,6 +2547,7 @@ func _order_mode_for_keycode(physical_keycode: Key) -> int:
 func _set_armed_mode(mode: int) -> void:
 	if mode == BattleRef.OrderMode.NORMAL:
 		_armed_reinforce = BattleRef.ReinforceAxis.NONE   # Esc clears the insertion arm too
+		_armed_on_signal = false
 	if mode == _armed_mode:
 		return
 	_armed_mode = mode

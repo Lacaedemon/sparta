@@ -11,6 +11,8 @@ var _newest: Dictionary = {}   # "uid matter" -> the latest order to settle that
 
 ## The matter `cmd` is about, or "" for one no later order can overtake (a cancellation names its own).
 static func matter(cmd: Dictionary) -> String:
+	if cmd.get("on_signal", false):
+		return "on signal"
 	match int(cmd["target"]):
 		BattleRef.ORDER_FORMATION_ONLY:
 			return "formation"
@@ -22,18 +24,20 @@ static func matter(cmd: Dictionary) -> String:
 			return "weapon"
 		BattleRef.ORDER_CANCEL_ONLY:
 			return ""
+		BattleRef.ORDER_ON_SIGNAL:
+			return "signal"
 	return "march"
 
 
-## Every matter `cmd` settles: a march or an attack sets the stance too, and a form-up the width. A
-## further leg added to a march settles nothing.
+## Every matter `cmd` settles: a march or an attack sets the stance too, and what was to be done at the
+## signal, and a form-up the width. A further leg added to a march settles nothing.
 static func settles(cmd: Dictionary) -> Array:
 	var about: String = matter(cmd)
 	if about == "" or int(cmd["target"]) == BattleRef.ORDER_APPEND_WAYPOINT:
 		return []
 	var out: Array = [about]
-	if int(cmd["target"]) >= -1:
-		out.append("stance")
+	if int(cmd["target"]) >= -1 and about != "on signal":
+		out.append_array(["stance", "on signal"])
 		if cmd.has("face") and cmd.has("frontage"):
 			out.append("frontage")
 	return out
@@ -51,16 +55,22 @@ func holds(order: Dictionary, by_uid: Callable) -> bool:
 			func(uid: int) -> bool: return _alive(by_uid.call(int(uid))))
 	if cmd.has("directive"):
 		return not cmd["units"].is_empty()
+	# The signal was given before the order that waits for it came: the men go at once.
+	if cmd.get("on_signal", false) and not cmd["units"].is_empty() and _overtaken(cmd["units"][0], "signal", seq):
+		cmd.erase("on_signal")
 	var about: String = matter(cmd)
 	if friend >= 0 and _overtaken(friend, about, seq):
 		return false
 	var guards: bool = about == "march" and int(cmd.get("mode", 0)) == BattleRef.OrderMode.SUPPORT
 	cmd["units"] = (cmd["units"] as Array).filter(func(uid: int) -> bool:
-		return not (_overtaken(uid, about, seq) or (guards and _overtaken(uid, "stance", seq))))
+		return not (_overtaken(uid, about, seq) or (guards and _overtaken(uid, "stance", seq))
+				or (about == "signal" and _overtaken(uid, "on signal", seq))))
 	if cmd["units"].is_empty() or cmd["units"] == [friend]:
 		return false
 	order["keep_stance"] = (cmd["units"] as Array).filter(
 			func(uid: int) -> bool: return about == "march" and _overtaken(int(uid), "stance", seq))
+	cmd["keep_held"] = (cmd["units"] as Array).filter(
+			func(uid: int) -> bool: return _overtaken(int(uid), "on signal", seq))
 	if cmd.has("face") and _overtaken(int(cmd["units"][0]), "frontage", seq):
 		cmd.erase("frontage")   # a form-up goes to one unit
 	for uid in cmd["units"] + ([friend] if friend >= 0 else []):

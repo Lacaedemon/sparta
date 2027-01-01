@@ -175,6 +175,11 @@ tactically wrong in practice (e.g. a flank the player is about to redirect
 toward should promote before contact), revisit then -- don't build the more
 complex trigger speculatively.
 
+One thing besides the gap calls the men out: a drill.
+A formation told to turn, wheel or countermarch has its men back in their places first,
+keeps them till the drill is done, and is then judged by the gap again (`MenForADrill`).
+The drill is an order that a replay carries, so the determinism below holds.
+
 `PROMOTE_RANGE` / `DEMOTE_RANGE` are not guessed; they're tuned against the
 benchmark (phase 4, below) once the close-tier soldier-count ceiling is
 measured, so the values reflect an actual "how big a close-tier bubble can the

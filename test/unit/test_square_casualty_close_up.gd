@@ -210,14 +210,18 @@ func test_an_absorb_gives_the_newcomers_the_tail_cells() -> void:
 	assert_eq(u.soldiers, n + 4, "precondition: the newcomers joined")
 	assert_eq(u.formation_files(u.soldiers), u.formation_files(n),
 		"precondition: the file count is unchanged")
-	for _k in range(3):
-		SoldierBodies.step(u, 1.0 / 60.0)
-	assert_eq(u._sim_soldier_pos.size(), u.soldiers, "precondition: the body layer holds them")
+	u.formation_slots(u.soldiers)   # as the next step asks, before anybody changes places on his way in
 	var now: PackedInt32Array = u._sim_soldier_square_slot
 	assert_eq(now.size(), u.soldiers, "the pairing covers the whole block")
 	assert_eq(now.slice(0, n), held, "every man already held keeps his cell")
 	for k in range(4):
 		assert_eq(now[n + k], n + k, "newcomer %d takes tail cell %d" % [k, n + k])
+	for _k in range(3):
+		SoldierBodies.step(u, 1.0 / 60.0)
+	assert_eq(u._sim_soldier_pos.size(), u.soldiers, "the body layer holds them")
+	var cells: Array = Array(u._sim_soldier_square_slot)
+	cells.sort()
+	assert_eq(cells, range(u.soldiers), "and no two of them share a cell")
 
 
 ## A loss that shrinks the file count (50 men on 8 files to 49 on 7) has no close-up: the grid

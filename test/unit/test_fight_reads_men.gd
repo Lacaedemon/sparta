@@ -423,19 +423,25 @@ func test_a_pull_back_among_two_foes_men_turns_clear_of_both_and_settles() -> vo
 		assert_almost_eq(ours._cycle_back.y, settled.y, 0.001, "and holds as the foes flip (y)")
 
 
+## The way nearest `way` clear of the bearings `to_b` and `to_a`, ZERO for none.
+func _clear(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2:
+	var toward: Array[Vector2] = [to_b, to_a]
+	return WayOffFoes.clear_of(way, toward.filter(func(v: Vector2) -> bool: return v != Vector2.ZERO))
+
+
 func _assert_way(got: Vector2, want: Vector2, what: String) -> void:
 	assert_almost_eq(got.x, want.x, 0.001, what + " (x)")
 	assert_almost_eq(got.y, want.y, 0.001, what + " (y)")
 
 
-func test_clear_of_both_with_no_last_foe_turns_square_to_the_new_one() -> void:
+func test_a_way_clear_of_both_with_no_last_foe_turns_square_to_the_new_one() -> void:
 	var to_b := Vector2(60, -100).normalized()
 	var want: Vector2 = (Vector2.UP - to_b * Vector2.UP.dot(to_b)).normalized()
-	_assert_way(Unit.clear_of_both(Vector2.UP, to_b, Vector2.ZERO), want,
+	_assert_way(_clear(Vector2.UP, to_b, Vector2.ZERO), want,
 			"the part toward the new foe is taken out, the rest kept")
 
 
-func test_clear_of_both_where_the_wedge_is_nearer_square_to_the_last_foe() -> void:
+func test_a_way_clear_of_both_where_the_wedge_is_nearer_square_to_the_last_foe() -> void:
 	# The two men more than a right angle apart, and the way nearer the side square to the last foe:
 	# square to the new foe would lead toward the last, so the result is square to the last foe's
 	# man and away from the new foe's (off_a).
@@ -443,49 +449,49 @@ func test_clear_of_both_where_the_wedge_is_nearer_square_to_the_last_foe() -> vo
 	var to_b := Vector2(-0.8, -0.6)
 	var way: Vector2 = (Vector2(-0.6, 0.8) * 0.9 + to_b * 0.3).normalized()
 	assert_gt(way.dot(to_b), 0.0, "precondition: the way leads toward the new foe's man")
-	var got: Vector2 = Unit.clear_of_both(way, to_b, to_a)
+	var got: Vector2 = _clear(way, to_b, to_a)
 	_assert_way(got, Vector2.RIGHT, "square to the last foe's man, away from the new foe's")
 
 
-func test_clear_of_both_where_the_wedge_is_nearer_square_to_the_new_foe() -> void:
+func test_a_way_clear_of_both_where_the_wedge_is_nearer_square_to_the_new_foe() -> void:
 	var to_a := Vector2.DOWN
 	var to_b := Vector2(-0.6, -0.8)
-	var got: Vector2 = Unit.clear_of_both(Vector2(-1, -1).normalized(), to_b, to_a)
+	var got: Vector2 = _clear(Vector2(-1, -1).normalized(), to_b, to_a)
 	_assert_way(got, Vector2(0.8, -0.6), "square to the new foe's man, away from the last foe's")
 
 
-func test_clear_of_both_with_opposite_bearings_turns_square_to_both() -> void:
-	var got: Vector2 = Unit.clear_of_both(Vector2(0.2, -1).normalized(), Vector2.UP, Vector2.DOWN)
+func test_a_way_clear_of_both_with_opposite_bearings_turns_square_to_both() -> void:
+	var got: Vector2 = _clear(Vector2(0.2, -1).normalized(), Vector2.UP, Vector2.DOWN)
 	_assert_way(got, Vector2.RIGHT, "square to both, on the side the way leaned to")
 
 
-func test_clear_of_both_with_a_way_straight_at_the_new_foe() -> void:
-	_assert_way(Unit.clear_of_both(Vector2.UP, Vector2.UP, Vector2.ZERO), Vector2.UP.orthogonal(),
+func test_a_way_clear_of_both_with_a_way_straight_at_the_new_foe() -> void:
+	_assert_way(_clear(Vector2.UP, Vector2.UP, Vector2.ZERO), Vector2.UP.orthogonal(),
 			"with no last foe, to the new foe's left")
-	_assert_way(Unit.clear_of_both(Vector2.UP, Vector2.UP, Vector2.LEFT), Vector2.RIGHT,
+	_assert_way(_clear(Vector2.UP, Vector2.UP, Vector2.LEFT), Vector2.RIGHT,
 			"with a last foe to that side, to the other side")
 
 
-func test_clear_of_both_with_both_men_on_one_ray_turns_to_the_side_the_way_leans() -> void:
+func test_a_way_clear_of_both_with_both_men_on_one_ray_turns_to_the_side_the_way_leans() -> void:
 	# The two men stand on the same bearing (the same vector), so each side's lead on the other
 	# computes to exactly 0 and neither separates the sides: the way turns square to it on the side
 	# it leans to (45 degrees), not 135.
 	var to_b: Vector2 = Vector2(1, 3).normalized()
 	var way: Vector2 = (to_b * 0.7 - to_b.orthogonal() * 0.7).normalized()
-	var got: Vector2 = Unit.clear_of_both(way, to_b, to_b)
+	var got: Vector2 = _clear(way, to_b, to_b)
 	_assert_way(got, -to_b.orthogonal(), "square to the one bearing, on the way's side")
 	assert_gt(got.dot(way), 0.7, "a 45-degree turn, not 135")
 
 
-func test_clear_of_both_with_no_new_foe_reads_the_last_one_alone() -> void:
-	var got: Vector2 = Unit.clear_of_both(Vector2.RIGHT, Vector2.ZERO, Vector2.RIGHT)
+func test_a_way_clear_of_both_with_no_new_foe_reads_the_last_one_alone() -> void:
+	var got: Vector2 = _clear(Vector2.RIGHT, Vector2.ZERO, Vector2.RIGHT)
 	assert_almost_eq(got.length(), 1.0, 0.001, "a way, never none")
 	assert_almost_eq(got.dot(Vector2.RIGHT), 0.0, 0.001, "square to the last foe's man it led at")
-	_assert_way(Unit.clear_of_both(Vector2.LEFT, Vector2.ZERO, Vector2.RIGHT), Vector2.LEFT,
+	_assert_way(_clear(Vector2.LEFT, Vector2.ZERO, Vector2.RIGHT), Vector2.LEFT,
 			"a way leading away from the last foe's man is kept")
-	_assert_way(Unit.clear_of_both(Vector2(3, 4), Vector2.ZERO, Vector2.ZERO), Vector2(0.6, 0.8),
+	_assert_way(_clear(Vector2(3, 4), Vector2.ZERO, Vector2.ZERO), Vector2(0.6, 0.8),
 			"with no bearing at all, the way is kept, normalized")
-	assert_eq(Unit.clear_of_both(Vector2.ZERO, Vector2.ZERO, Vector2.RIGHT), Vector2.ZERO,
+	assert_eq(_clear(Vector2.ZERO, Vector2.ZERO, Vector2.RIGHT), Vector2.ZERO,
 			"no way and no new foe's man: still no way")
 
 
@@ -660,10 +666,43 @@ func test_a_type_with_no_canter_pulls_back_at_its_trot() -> void:
 	assert_almost_eq(_pull_back_pace(0.0), trot, 0.5)
 
 
-func test_cancelling_the_order_forgets_the_cycle_charge_pull_back() -> void:
+func _assert_draws_off_still(ours: Unit, how: String) -> void:
+	assert_eq(ours.order_mode, Unit.ORDER_CYCLE_CHARGE, "precondition: the stance stands after " + how)
+	assert_true(ours._cycle_recharging, "%s with nothing to follow leaves the riders drawing off" % how)
+	assert_eq(ours._cycle_back, Vector2.UP, "the way they came")
+
+
+func test_a_cancelled_order_with_nothing_behind_it_leaves_the_riders_drawing_off() -> void:
 	var ours := _pulling_back()
 	ours.cancel_order_at(0)
 	assert_null(ours.current_order, "precondition: no queued leg is promoted")
+	_assert_draws_off_still(ours, "a cancel")
+
+
+func test_riders_whose_attack_was_cancelled_draw_off_past_where_they_would_pick_the_foe_again() -> void:
+	var ours := _pulling_back()
+	var foe: Unit = ours.target_enemy
+	ours._cycle_foe_uid = foe.uid
+	ours.detection_range = 100.0
+	ours.cycle_charge_runway = 600.0
+	ours.cancel_order_at(0)
+	ManContact.mark([ours, foe])
+	assert_null(UnitTargeting.current_target(ours), "precondition: he is too far off to be picked")
+	var from: float = ours.position.y
+	for _i in range(3):
+		ours._think(1.0 / 60.0)
+	assert_true(ours._cycle_recharging, "they still draw off")
+	assert_lt(ours.position.y, from, "back the way they came")
+	ours.cycle_charge_runway = 0.0
+	ours._think(1.0 / 60.0)
+	assert_false(ours._cycle_recharging, "and stop once they have their run")
+
+
+func test_a_cancelled_order_with_a_leg_behind_it_forgets_the_pull_back() -> void:
+	var ours := _pulling_back()
+	ours.append_order(Order.new_move(AT + Vector2(0, -50), Unit.ORDER_CYCLE_CHARGE))
+	ours.cancel_order_at(0)
+	assert_not_null(ours.current_order, "precondition: the queued leg is promoted")
 	_assert_forgotten(ours, "a cancel")
 
 
@@ -740,17 +779,58 @@ func test_an_idle_units_weapon_switch_leaves_its_pull_back_under_way() -> void:
 	assert_eq(ours._cycle_back, Vector2.UP, "along its way back")
 
 
-func test_a_guard_retiring_the_order_forgets_the_cycle_charge_pull_back() -> void:
+## A cycle-charger drawing off, under an attack that its guard ends on its first tick.
+func _drawing_off_as_the_guard_fires() -> Unit:
 	var ours := _pulling_back()
-	var move := Order.new_move(AT + Vector2(0, -50), Unit.ORDER_CYCLE_CHARGE)
-	move.guard = Order.Guard.TICKS_ELAPSED
-	move.guard_param = 1.0
-	ours.set_current_order(move)
-	ours._cycle_recharging = true
-	ours._cycle_back = Vector2.UP
+	ours.current_order.guard = Order.Guard.TICKS_ELAPSED
+	ours.current_order.guard_param = 1.0
+	return ours
+
+
+func test_riders_whose_attack_ends_by_its_guard_draw_off_before_they_charge_again() -> void:
+	var ours := _drawing_off_as_the_guard_fires()
 	ours._update_current_order()
 	assert_null(ours.current_order, "precondition: the guard retired the order")
+	_assert_draws_off_still(ours, "a guard's retire")
+
+
+func test_a_guard_that_brings_the_next_order_up_forgets_the_pull_back() -> void:
+	var ours := _drawing_off_as_the_guard_fires()
+	ours.append_order(Order.new_move(AT + Vector2(0, -50), Unit.ORDER_CYCLE_CHARGE))
+	ours._update_current_order()
+	assert_not_null(ours.current_order, "precondition: the queued leg is promoted")
 	_assert_forgotten(ours, "a guard's retire")
+
+
+## With a man of a third foe in reach, the way back turned for the second does not lead into him.
+func test_a_pull_back_among_three_foes_men_turns_clear_of_all_three() -> void:
+	var units := _two_foes(Vector2(0, -600))
+	var ours: Unit = units[0]
+	var third := _unit(1, AT + Vector2(-600, 0), AT)
+	third.uid = 4
+	units.append(third)
+	var reach: float = ours.soldier_reach() - 1.0
+	# The foe fought last stands below, the new one above and to the left; the third, above, lies
+	# along the nearest way clear of those two, up and to the right.
+	var at: Array[Vector2] = [Vector2(0, 1), Vector2(-0.6, -0.8), Vector2(-0.1, -1).normalized()]
+	for i in range(3):
+		units[i + 1]._sim_soldier_pos[0] = AT + at[i] * reach
+	ours._cycle_back = Vector2(-1, -0.3).normalized()
+	ours._cycle_recharging = true
+	ours._cycle_foe_uid = units[1].uid
+	ManContact.mark(units)
+	assert_gt(_clear(ours._cycle_back, at[1], at[0]).dot(at[2]), 0.0,
+			"precondition: a way clear of the first two leads toward the third")
+	ours.target_enemy = units[2]
+	ours._cycle_charge_tick(units[2], false, 0.1)
+	for toward in at:
+		assert_lte(ours._cycle_back.dot(toward), 0.000001, "its way back leads toward no foe's man")
+
+
+func test_riders_with_men_all_round_go_out_by_the_widest_gap() -> void:
+	var round_them: Array[Vector2] = [Vector2.RIGHT, Vector2.UP, Vector2.LEFT, Vector2(0.1, 1).normalized()]
+	var out: Vector2 = WayOffFoes.clear_of(Vector2(1, -1), round_them)
+	_assert_way(out, (Vector2.LEFT + round_them[3]).normalized(), "between the left man and the one below")
 
 
 func test_a_pull_back_ridden_tick_after_tick_is_kept() -> void:
@@ -981,7 +1061,7 @@ func test_a_leg_promoted_as_the_foe_dies_marches_without_the_pull_backs_trot() -
 	# cycle-charge gate finds no foe and forgets the loop before the march, so the march takes its
 	# own pace, not the pull-back's trot.
 	var ours := _pulling_back()
-	ours.append_order(Order.new_move(AT + Vector2(0, -400), Unit.ORDER_CYCLE_CHARGE))
+	ours.append_order(Order.new_move(AT + Vector2(0, 400), Unit.ORDER_CYCLE_CHARGE))
 	var foe: Unit = ours.target_enemy
 	assert_true(ours._cycle_recharging, "precondition: the pull-back is under way")
 	foe.free()   # as the death's queue_free lands between ticks
@@ -992,6 +1072,16 @@ func test_a_leg_promoted_as_the_foe_dies_marches_without_the_pull_backs_trot() -
 	assert_true(ours.has_move_target, "precondition: which marches this tick")
 	assert_lt(ours._current_speed, ours.jog_speed, "the march does not hold the pull-back's trot")
 	_assert_forgotten(ours, "a tick the loop did not run")
+
+
+func test_a_leg_to_the_rear_promoted_as_the_foe_dies_forgets_the_pull_back() -> void:
+	# The same, with the queued leg behind them: they turn about for it, and the turn ends the loop.
+	var ours := _pulling_back()
+	ours.append_order(Order.new_move(AT + Vector2(0, -400), Unit.ORDER_CYCLE_CHARGE))
+	ours.target_enemy.free()
+	ours._physics_process(1.0 / 60.0)
+	assert_true(ours.is_order_turning(), "precondition: the riders turn about for the leg")
+	_assert_forgotten(ours, "a turn about for the next leg")
 
 
 func test_a_relieved_cycle_charger_leaves_its_pull_back_behind() -> void:

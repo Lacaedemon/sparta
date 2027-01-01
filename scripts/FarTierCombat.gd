@@ -52,7 +52,8 @@ static func can_be_struck(target: Unit) -> bool:
 ## touching) -- but a RANGED/standoff exchange re-checks perception every tick regardless of
 ## whether target_enemy was already committed, because the near-tier ranged-fire branch does
 ## too (its own `_enemy_is_perceived(enemy)` check carries no "already committed" carve-out;
-## only the melee/chase branch's `target_enemy != null` half is the disclosed exception).
+## only the melee/chase branch's `target_enemy != null` half has none, since SoughtFoe.tend sends the
+## unit to where a foe out of sight was last seen before that branch is reached).
 ## UnitTargeting.current_target also falls through to a bare, unfogged nearest_enemy() scan
 ## when u.target_enemy has died or gone invalid, and never persists that pick back to
 ## target_enemy -- so a FRESH melee pick is still exempt (mirrors the near-tier melee branch,

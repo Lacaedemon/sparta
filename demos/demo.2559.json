@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/beside-a-hill-2559.json",
+  "caption": "Infantry and archers march off together past a hill. The archers' way round it bends toward the infantry, and the two hold back for each other. The infantry, the larger, stands until the archers have gone by ahead of it. Then it marches on, and both come to their places. Before, both stood there for good.",
+  "fixed_fps": 30,
+  "max_frames": 1230,
+  "fps": 15,
+  "width": 720
+}

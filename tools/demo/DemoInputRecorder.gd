@@ -10,6 +10,7 @@ extends Node
 ## This is tooling: nothing in the live game references it, and it changes no simulation
 ## code. It is the counterpart to DemoRunner.gd, which only plays back a saved replay.
 
+const CustomMatchup = preload("res://scripts/CustomMatchup.gd")
 const BATTLE_SCENE := "res://scenes/Battle.tscn"
 # Ticks a press->release drag is spread over, so the live form-up / box-select preview
 # visibly animates rather than snapping in a single frame.
@@ -57,6 +58,9 @@ var _map: Dictionary = {}
 # script's "deployment_gap_m" field, handed to Battle.deployment_gap_m. <= 0 == "don't
 # override": the battle keeps the map's own lines.
 var _deployment_gap_m: float = -1.0
+# Optional country and the seed of the place ("country", "country_seed"), handed to Battle's own.
+var _country: String = ""
+var _country_seed: int = 0
 # Live SelectionManager override for the multi-unit form-up distribution mode (a
 # SelectionManager.FormUpDist value), from the input script's optional "form_up_dist"
 # field. -1 (default) means "don't override" -- SelectionManager keeps reading
@@ -68,6 +72,9 @@ var _form_up_dist: int = -1
 # (DemoExplicatio.parse); empty leaves SelectionManager's defaults. Set on the live
 # SelectionManager in _start_battle, like _form_up_dist.
 var _explicatio: Dictionary = {}
+# The two armies of a custom battle, by roster name, from the script's optional "rosters" field
+# (parse_rosters). Empty leaves the scenario or the default line to stand.
+var _rosters: Array = []
 # Optional tray-grid seed from the input script's "tray_grid" field (rows of unit uids
 # or nulls) plus the session-only tray_row_order_placement / show_unit_card_tray
 # toggles. Applied after Battle._ready so HUD's tray exists; empty = leave the tray
@@ -94,6 +101,8 @@ var _hash_last_tick: int = -1          # last tick hashed, so a frozen tick writ
 var _bit_ticks: Array = []             # ticks to dump raw bits at (SPARTA_DEMO_BITDUMP; empty = off)
 var _bit_dump: FileAccess = null       # raw-bit position dump, opened only when armed
 var _bit_dumped: Dictionary = {}       # tick -> true, mirroring _state_dumped for the bit dump
+var _leavers := DemoLeavers.new()      # units that ran off the map, told in every snapshot after
+var _tells_selected: bool = false      # a check of the clip names what is selected: snapshots say it
 # Why the recording stopped, when a malformed script or a stale spawn stamp stopped it: the
 # exit code a standalone tool run quits with (2 or 4) and the error message. 0 and "" while
 # the recording runs normally. A host that instantiates the recorder (a GUT test) reads these
@@ -139,6 +148,30 @@ static func units_on_block_terrain(units: Array, field: PathField) -> Array[Stri
 				names.append(u.unit_name)
 				break
 	return names
+
+
+## An input script's optional "rosters": how many regiments of each unit the two sides field, by
+## roster name, as {"Hastati": 10}. Returns {"rosters": [names, names]}, as the custom battle screen
+## would hand them on, or {"error": String}. Pure, like parse_tier_band.
+static func parse_rosters(raw, scenario: Array) -> Dictionary:
+	if not scenario.is_empty():
+		return {"error": "a script has either a scenario or rosters."}
+	if not raw is Array or raw.size() != 2:
+		return {"error": "rosters must be a list of two armies."}
+	var rosters: Array = []
+	for army in raw:
+		if not army is Dictionary or army.is_empty():
+			return {"error": "each army of rosters must be {<roster name>: <count>}."}
+		var names: Array[String] = []
+		for unit_name in army:
+			if Faction.get_unit_type(unit_name) == "":
+				return {"error": "rosters names a unit that no faction has: %s" % unit_name}
+			if not army[unit_name] is float or army[unit_name] < 1.0 or fmod(army[unit_name], 1.0) != 0.0:
+				return {"error": "rosters needs a whole number of %s, 1 or more." % unit_name}
+			for _i in range(int(army[unit_name])):
+				names.append(unit_name)
+		rosters.append(names)
+	return {"rosters": rosters}
 
 
 ## An input script's optional deployment_gap_m, validated by the same rule a campaign
@@ -209,6 +242,13 @@ func _ready() -> void:
 	_schedule(script.get("steps", []))
 	_drill = bool(script.get("drill", false))
 	_scenario = script.get("scenario", [])
+	# Strict like map: the armies decide WHAT battle the clip shows.
+	if script.has("rosters"):
+		var parsed: Dictionary = parse_rosters(script["rosters"], _scenario)
+		if parsed.has("error"):
+			_fail(2, "[demo-input] %s" % parsed["error"])
+			return
+		_rosters = parsed["rosters"]
 	_doctrine = str(script.get("doctrine", ""))
 	# Strict like scenario: the plan decides how the enemy fights in the clip.
 	if script.has("general_plan"):
@@ -250,6 +290,12 @@ func _ready() -> void:
 			_fail(2, "[demo-input] %s" % gap["error"])
 			return
 		_deployment_gap_m = gap["gap_m"]
+	if script.has("country"):
+		_country = str(script["country"])
+		_country_seed = int(script.get("country_seed", 0))
+		if not Country.has_kind(_country):
+			_fail(2, "[demo-input] country must name a kind in data/countries.json")
+			return
 	_form_up_dist = int(script.get("form_up_dist", -1))
 	# Strict like map: the block decides WHAT drill the clip shows.
 	if script.has("explicatio"):
@@ -294,6 +340,7 @@ func _ready() -> void:
 	# recorder; the analyzer's own --script validation is where authoring errors
 	# get their loud failure.
 	var raw_expect = script.get("expect", [])
+	_tells_selected = DemoSelection.is_named_in(raw_expect)
 	var state_defaults: Array = DemoFrames.script_array(script, "state")
 	for t in DemoDefects.expect_ticks(raw_expect if raw_expect is Array else []):
 		if not state_defaults.has(t):
@@ -321,6 +368,8 @@ func _start_battle() -> void:
 		_battle.terrain = _map["terrain"]
 	if _map.has("rivers"):
 		_battle.rivers = _map["rivers"]
+	if _map.has("rises"):
+		_battle.rises = _map["rises"]
 	if _map.has("wading_limit"):
 		_battle.wading_limit = _map["wading_limit"]
 	if _map.has("spawn_lines"):
@@ -334,6 +383,9 @@ func _start_battle() -> void:
 	if _deployment_gap_m > 0.0:
 		# Likewise before add_child: Battle._ready widens the map from it before spawning.
 		_battle.deployment_gap_m = _deployment_gap_m
+	if _country != "":
+		_battle.country = _country
+		_battle.country_seed = _country_seed
 	_battle.model_general = false
 	_battle.general_plan = _general_plan
 	if _doctrine != "":
@@ -344,7 +396,12 @@ func _start_battle() -> void:
 		# Likewise before add_child: Battle's first tier pass runs on the first tick.
 		_battle.promote_range = _promote_range
 		_battle.demote_range = _demote_range
+	if not _rosters.is_empty():
+		CustomMatchup.pending_team_0 = _rosters[0]
+		CustomMatchup.pending_team_1 = _rosters[1]
 	add_child(_battle)
+	if not _rosters.is_empty():
+		CustomMatchup.clear()   # read in the battle's _ready, and not meant for the next battle
 	# Battle._ready spawns synchronously during add_child, so every unit is on the field now.
 	# Print the layout's fingerprint (so a new script can be stamped by copying it) and, when the
 	# script declared one, fail LOUDLY on a mismatch rather than recording a clip whose scripted
@@ -404,6 +461,8 @@ func _on_physics_frame() -> void:
 			or _battle == null or not is_instance_valid(_battle):
 		return
 	var tick: int = _battle.current_tick()
+	if not _state_ticks.is_empty():
+		_leavers.watch(_battle)
 	_apply_camera(tick)
 	for ev in _by_tick.get(tick, []):
 		_fire(ev)
@@ -701,8 +760,18 @@ func _dump_state(tick: int, battle_over: bool = false) -> void:
 ## battle's own name tables and the recorder's full-arrays flag. Kept as its own method so
 ## it stays directly inspectable from tests, as before the extraction.
 func _build_snapshot(tick: int) -> Dictionary:
-	return DemoState.build_snapshot(get_tree(), tick, _battle.ORDER_MODE_NAMES,
+	var snapshot: Dictionary = DemoState.build_snapshot(get_tree(), tick, _battle.ORDER_MODE_NAMES,
 			_battle.SPEED_SCALE, _state_full)
+	_leavers.add_to(snapshot)
+	for rec: Dictionary in snapshot["units"]:   # what a unit holds until the general's signal, if anything
+		var waits_to: String = _battle.signal_words(_battle.unit_by_uid(int(rec["uid"])))
+		if waits_to != "":
+			rec["at_signal"] = waits_to
+		if MarchInLine.stands(_battle.unit_by_uid(int(rec["uid"]))):
+			rec["halted_in_line"] = true
+	if _tells_selected:
+		snapshot["selected"] = DemoSelection.uids(_sel._selected)
+	return snapshot
 
 
 ## One unit's readable record: the shared DemoState.unit_record, fed this battle's own
@@ -751,6 +820,9 @@ func _fire(ev: Dictionary) -> void:
 				_toggle_fog_session()
 			elif _hud != null and is_instance_valid(_hud):
 				_hud._unhandled_input(k)
+		"cancel_order":
+			# What the cross beside an order in the unit panel does (HUD), which no world click reaches.
+			_sel.cancel_selected_order_at(int(ev["index"]))
 		"hold_space":
 			# Update hardware key state so Input.is_key_pressed(KEY_SPACE) returns true
 			# for the rest of the recording — enabling the orders overlay draw path.
@@ -817,6 +889,8 @@ func _schedule(steps: Array) -> void:
 			_at(tick, {"kind": "key", "keycode": OS.find_keycode_from_string(str(step["key"])),
 					"ctrl": bool(step.get("ctrl", false)), "shift": bool(step.get("shift", false)),
 					"alt": bool(step.get("alt", false))})
+		elif step.has("cancel_order"):
+			_at(tick, {"kind": "cancel_order", "index": int(step["cancel_order"])})
 		elif step.has("hold_space"):
 			# Hold Space for the rest of the recording so the orders overlay is visible.
 			# Uses Input.parse_input_event (not _unhandled_input) so Input.is_key_pressed()

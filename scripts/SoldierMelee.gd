@@ -303,9 +303,9 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	var stam_d: float = defender._sim_soldier_stamina[target] \
 			if target < defender._sim_soldier_stamina.size() else en_maxstam
 	var cond_a: float = SoldierCombat.condition(attacker._sim_soldier_hp[ai], my_maxhp) \
-			* SoldierCombat.stamina_factor(stam_a, my_maxstam)
+			* SoldierCombat.stamina_factor(stam_a, my_maxstam) * ColdWater.strength_of(attacker, ai)
 	var cond_d: float = SoldierCombat.condition(defender._sim_soldier_hp[target], en_maxhp) \
-			* SoldierCombat.stamina_factor(stam_d, en_maxstam)
+			* SoldierCombat.stamina_factor(stam_d, en_maxstam) * ColdWater.strength_of(defender, target)
 	# Strike-time loadout reads, through the per-soldier id arrays: the
 	# attacker's weapon sets the blow's lethality and piercing nature, the struck
 	# soldier's shield adds its block value to the defender's stance residual.
@@ -477,8 +477,15 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var count_before: int = unit._sim_soldier_pos.size()
 	# Where each man's place lay, for a block at grips that has lost a man (SteppingUp).
 	var places := PackedVector2Array()
-	if unit.stands_on_its_men_at_grips() and SteppingUp.has_fallen(unit):
-		places = SteppingUp.places(unit, count_before)
+	# And the middle of the front rank of a block shot at from out of reach: the men behind step up to
+	# it, and with a rank fewer the block's own middle lies nearer the front.
+	var front := Vector2.INF
+	if SteppingUp.has_fallen(unit):
+		if unit.stands_on_its_men_at_grips():
+			places = SteppingUp.places(unit, count_before)
+		elif SteppingUp.goes_by_its_block(unit):
+			places = SteppingUp.places(unit, count_before)
+			front = SteppingUp.front_line(unit, count_before)
 	# An array shorter than the men holds nothing yet for those a reinforcement has just added at the
 	# end, so each is closed up over a dead man wherever it does hold something for him.
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
@@ -509,12 +516,14 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_rounds.remove_at(i)   # and the corner he goes round on his way
 			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
-			# This tick's push-back and step wrote the next three, which the next tick's men read
+			# This tick's push-back and step wrote the next four, which the next tick's men read
 			# (NeighboursTrade whom each felt). MarchHeld reads them too, but only once where each
 			# man stood when he stepped (Unit._pos_at_step), which the reap leaves as it was, is
 			# one to a man again: not before the men step again.
 			if i < unit._sim_compression.size():
 				unit._sim_compression.remove_at(i)   # and the force on him this tick
+			if i < unit._sim_held_fast.size():
+				unit._sim_held_fast.remove_at(i)   # and whether he was held fast
 			if i < unit._sim_felt.size():
 				PushBackFelt.forget(unit, i)   # and who he felt, his comrades renumbered
 			if i < unit._sim_to_place.size():
@@ -531,6 +540,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_shut_out.remove_at(i)   # and how long he has found his place taken
 			if i < unit._sim_soldier_stamina.size():
 				unit._sim_soldier_stamina.remove_at(i)   # and the stamina pool
+			if i < unit._sim_soldier_cold.size():
+				unit._sim_soldier_cold.remove_at(i)   # and how cold he is
 			if i < unit._sim_soldier_weapon_id.size():
 				unit._sim_soldier_weapon_id.remove_at(i)   # and the loadout type ids
 			if i < unit._sim_soldier_shield_id.size():
@@ -561,8 +572,12 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
 			if i < unit._duplicatio_returning.size():
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
+			if unit._exelismos.has("at") and i < unit._exelismos["at"].size():
+				unit._exelismos["at"].remove_at(i)   # and what he was at in a countermarch
 			if i < unit._sim_soldier_facing.size():
 				unit._sim_soldier_facing.remove_at(i)   # and the way he faces
+			if i < unit._sim_body_facing.size():
+				unit._sim_body_facing.remove_at(i)   # and how far his body has come round to it
 			if i < unit._sim_pressed.size():
 				unit._sim_pressed.remove_at(i)   # and the press he felt from the man he dresses on
 			if i < unit._sim_soldier_file.size():
@@ -612,7 +627,9 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	unit.close_up_row_slots(dead_indices, count_before)
 	unit.close_up_square_slots(dead_indices, count_before)
 	unit.soldiers = maxi(0, unit.soldiers - dead)
-	if not places.is_empty():
+	if not places.is_empty() and unit.soldiers > 0:
+		if front != Vector2.INF:
+			unit.position += front - SteppingUp.front_line(unit, unit.soldiers)
 		SteppingUp.note(unit, places, dead_indices, unit._reform_timeout())
 	UnitCombat.register_casualties(unit, dead, killer, morale_flank, dead_positions)
 

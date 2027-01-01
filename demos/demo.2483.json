@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/forty-a-side-2483.json",
+  "caption": "Forty regiments a side on the field at once: 4,640 Romans (blue) against 4,540 Macedonians (red). Each army is too large for one line, so the game draws it up in three lines of foot, with the archers shared among them and the horse on both wings. The enemy general then sends his front line forward, and the lines behind it follow at the distance they began with. The horse on the wings meet first.",
+  "fixed_fps": 30,
+  "max_frames": 270,
+  "fps": 15,
+  "width": 960
+}

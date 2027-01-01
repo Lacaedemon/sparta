@@ -11,7 +11,7 @@ class_name MeleeOutcomes
 ##   - a number: the event happened, at that tick (or with that value);
 ##   - NEVER ("never"): the run was observed to its end and the event did not happen;
 ##   - null: not observed. The stream was cut off before the event could be ruled out (a
-##     timeout, or a replay clip whose sink has no battle_over marker), or the question
+##     timeout), or the question
 ##     does not apply (the unit left play first). The comparison drops nulls.
 ## A run with no end tick given is taken as complete.
 ##
@@ -20,10 +20,13 @@ class_name MeleeOutcomes
 ##   team_<t>_men           team t's men on the field at the end of the run (a unit removed
 ##                          from play, cut down or escaped off the map, counts zero);
 ##                          null for an incomplete run
+##   team_<t>_escaped_men   team t's men who got away off the map; null for an incomplete run
 ##   uid<u>_first_contact   first tick unit u is in enemy contact
 ##   uid<u>_removed         first tick unit u is absent or has no men left, after being
 ##                          seen, whether it escaped or died
 ##   uid<u>_break           first tick unit u is ROUTING; null when it left play unbroken
+##   uid<u>_escaped         (only when u broke) the tick it was gone off the map; NEVER when it
+##                          was cut down, rallied or still running at the end
 ##   uid<u>_contact_break   (only when u broke) ticks from the break to the first tick it is
 ##                          out of contact; null when it left play while still in contact
 ##   uid<u>_travel_<n>      (only when u broke) metres its men's centroid moved from the
@@ -31,8 +34,6 @@ class_name MeleeOutcomes
 ##                          when it left play before then (censored, see removed_by_<n>)
 ##   uid<u>_removed_by_<n>  (only when u broke) 1 when it left play within n ticks of its
 ##                          break, 0 when it was still on the field at break + n
-##
-## TODO(#1832): tell a unit that escaped off the map from one cut down.
 
 ## How many ticks after a break each travel metric is read at, by default.
 const DEFAULT_TRAVEL_OFFSETS := [60, 150, 300]
@@ -62,20 +63,28 @@ static func extract(snapshots: Array, travel_offsets: Array = DEFAULT_TRAVEL_OFF
 			if typeof(out["first_contact"]) != TYPE_INT and bool(rec.get("in_enemy_contact", false)):
 				out["first_contact"] = int(snap["tick"])
 	var last_units: Dictionary = _by_uid(snaps[-1])
+	var escaped: Dictionary = _by_uid(snaps[-1], "escaped")
 	for team in teams:
 		var men: int = 0
 		for uid in last_units:
 			if int(last_units[uid]["team"]) == team:
 				men += int(last_units[uid]["soldiers"])
 		out["team_%d_men" % team] = men if complete else null
+		var away: int = 0
+		for uid in escaped:
+			if int(escaped[uid]["team"]) == team:
+				away += int(escaped[uid]["men"])
+		out["team_%d_escaped_men" % team] = away if complete else null
 	for uid in uids:
 		_unit_metrics(snaps, uid, unseen, decided, travel_offsets, out)
+		if typeof(out["uid%d_break" % uid]) == TYPE_INT:
+			out["uid%d_escaped" % uid] = int(escaped[uid]["tick"]) if escaped.has(uid) else unseen
 	return out
 
 
-static func _by_uid(snap: Dictionary) -> Dictionary:
+static func _by_uid(snap: Dictionary, list: String = "units") -> Dictionary:
 	var out: Dictionary = {}
-	for rec in snap["units"]:
+	for rec in snap.get(list, []):
 		out[int(rec["uid"])] = rec
 	return out
 

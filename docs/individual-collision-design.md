@@ -215,6 +215,7 @@ verified before the next phase builds on it.
      so the first to look does not end its march for the rest.
      Of blocks that hold back for each other (`KeepBehind`), one goes first (`GivesWay`):
      the one before it halts, stands as ground to go round, and marches on once the other has gone by.
+     It has gone by once the one who stands lies neither between it and its mark nor across the leg it is walking.
      The one with the fewest men goes first, and of equals the one drawn up first, by the sim's own reading.
      At a ford `FordTurn` settles who waits, and `GivesWay` keeps out of it.
      Were both to stand, each would find a way round the other, set off, and find it on the march again.
@@ -648,12 +649,10 @@ so a frontal enemy held at its front rank, past either radius, still counts as c
 `SoldierMelee`'s knockback "clear the line" distance keeps the capped `_front_depth()` sum:
 it is how far a struck man travels, not a distance between centres.
 
-The sprint window (`Unit.SPRINT_START_DISTANCE`) stays measured centre to centre,
-so a charge into a deep block meets its front ranks with that much less of the sprint behind it,
-and the charge bonus is lower for it.
-Opening the window past the contact extension moved first contact up to 165 ticks earlier than main in `cycle_charge`
-and added defect candidates in `charge` and `knockback_focus`,
-so it is left for a follow-up.
+A charge is judged off the men as well (`ChargeGround`).
+They run in once the nearest of them stands within `Unit.charge_distance` (200 wu) of the nearest foe man and their files are in order,
+wherever the two centres stand.
+Judged centre to centre, a deep block walked all the way in, since its centre is still far from its foe's when the front ranks meet.
 
 Holding the blocks at their front ranks lowers frontal lethality,
 since only the front ranks reach each other.
@@ -768,7 +767,7 @@ when the pursuer meets the rallied block's rear.
 ### An enemy inside a block is struck by the men around him
 
 Only a block's near-front ranks strike (`Unit.engaged_soldier_indices`),
-and the front follows the slot grid,
+and the front is the side of the slot grid the men face,
 so an enemy that has got in behind those ranks would never be struck.
 `SoldierInteriorStrike` finds such enemies, and `SoldierMelee`'s interior pass,
 after the striking ranks have struck, has every other man of the block strike the nearest one within his reach.
@@ -777,6 +776,7 @@ It draws nothing when nobody is inside, so a fight without one is bit-identical 
 A point is inside a block when it lies behind the rearmost man of the striking set along `Unit.near_front_forward`
 and within the block's footprint:
 the grid's own rectangle (`MeleeFrontGeometry.grid_front`, `MeleeFrontProfile`) about the live men's mean,
+read from the side the men face (`MenAhead`),
 padded on the flanks and rear by `Unit.interior_strike_margin` (0 by default).
 An enemy soldier counts when both he and his unit's centre are inside,
 the unit's centre being its live men's mean, taken as the block's own footprint centre is

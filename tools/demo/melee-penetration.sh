@@ -38,6 +38,8 @@ GODOT_BIN="${GODOT_BIN:-godot}"
 TIMEOUT="${MELEE_PEN_TIMEOUT:-300}"
 # shellcheck source=../lib/run-bounded.sh
 . "$TOOL_ROOT/tools/lib/run-bounded.sh"
+# shellcheck source=../lib/godot-import-lock.sh
+. "$TOOL_ROOT/tools/lib/godot-import-lock.sh"
 # Every clip run, in the pool too (it re-invokes this script), gets an empty user folder.
 # shellcheck source=../lib/isolated-user-dir.sh
 . "$TOOL_ROOT/tools/lib/isolated-user-dir.sh"
@@ -78,9 +80,8 @@ if [ "${1:-}" = "--run-one" ]; then
     exit 2
   fi
   # A run that stopped short of its last requested tick without a battle_over snapshot was
-  # cut off. A replay clip's stream carries no battle_over marker, so a replay whose battle
-  # ends early lands here too: say so, and list it in truncated.txt beside the report,
-  # rather than measuring a partial run silently.
+  # cut off: say so, and list it in truncated.txt beside the report, rather than measuring a
+  # partial run silently.
   last="${ticks##*,}"
   if [ ! -f "$dir/$(printf 'state_%05d.json' "$last")" ] \
       && ! grep -q '"battle_over"' "$(ls "$dir"/state_*.json | tail -n 1)"; then
@@ -127,10 +128,8 @@ done
 [ "${#RUNS[@]}" -gt 0 ] || { echo "error: no selected clip exists in $TREE" >&2; exit 2; }
 
 if [ -s "$JOB_LIST" ]; then
-  rc=0
-  run_bounded "$TIMEOUT" "$GODOT_BIN" --headless --import --path "$TREE" > "$OUT_DIR/import.log" 2>&1 \
-      || rc=$?
-  [ "$rc" -eq 0 ] || { echo "error: importing $TREE failed (rc $rc); log $OUT_DIR/import.log" >&2; exit 2; }
+  GODOT_IMPORT_LOG="$OUT_DIR/import.log" godot_import_project "$TIMEOUT" "$GODOT_BIN" "$TREE" &&
+    godot_import_stamped "$TREE" || { echo "error: importing $TREE failed; log $OUT_DIR/import.log" >&2; exit 2; }
   rm -f "$OUT_DIR/truncated.txt"
   xargs -0 -n 5 -P "${MELEE_PEN_JOBS:-4}" bash "$SCRIPT_DIR/melee-penetration.sh" --run-one \
       < "$JOB_LIST" || { echo "error: at least one clip run failed" >&2; exit 2; }

@@ -33,6 +33,8 @@ extends RefCounted
 # corridor topology around walls/terrain, not unit-vs-unit spacing (that stays
 # in _separate()).
 const CELL := 64.0
+# How many reckonings of the ways past several rocks are kept.
+const WAYS_KEPT := 64
 # How far to each side of a point on_a_seam looks for rock, and the four ways it looks.
 const SEAM_REACH := 0.01   # tuned in wu, solver epsilon
 const SEAM_WAYS: Array[Vector2] = [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]
@@ -53,6 +55,7 @@ var _block_rects: Array[Rect2] = []      # exact terrain rects; all sightline te
 var solid_rects: Array[Rect2] = []
 var closed_water: Array[Rect2] = []
 var crossings: Array[Dictionary] = []   # the ways over that water (River.crossings)
+var _ways: Dictionary = {}               # [goal, wide, least room] -> WayPastRocks
 var _speed_rects: Array[Rect2] = []      # exact speed-zone rects, registration order
 var _speed_scales: PackedFloat32Array = PackedFloat32Array()
 
@@ -75,6 +78,7 @@ static func for_unit(unit: Unit) -> PathField:
 ## for water too deep to wade, which stops a man but neither his sight nor a blow.
 func block_rect(rect: Rect2, solid: bool = true) -> void:
 	_block_rects.append(rect)
+	_ways.clear()
 	(solid_rects if solid else closed_water).append(rect)
 	var lo := _cell_coord(rect.position)
 	# rect.end is exclusive: nudge inward so a cell-aligned edge maps to the last
@@ -179,11 +183,13 @@ static func push_out_of_rects(point: Vector2, grown: Array[Rect2], max_passes: i
 
 
 ## Whether `p` lies inside `r` or on its edge (Rect2.has_point leaves out the far edges).
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _on_or_inside(p: Vector2, r: Rect2) -> bool:
 	return p.x >= r.position.x and p.x <= r.end.x and p.y >= r.position.y and p.y <= r.end.y
 
 
 ## Whether `p` lies strictly inside any of `rects` (on an edge counts as outside).
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func inside_any_rect(p: Vector2, rects: Array[Rect2]) -> bool:
 	for r in rects:
 		if p.x > r.position.x and p.x < r.end.x and p.y > r.position.y and p.y < r.end.y:
@@ -390,9 +396,17 @@ func speeds_at(points: PackedVector2Array, n: int) -> PackedFloat32Array:
 ## distinct from Unit.terrain_clearance()'s direction-aware straight-leg margin --
 ## see terrain_clearance()'s own doc comment).
 func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: float = 0.0,
-		corner_clearance: float = -1.0) -> Vector2:
+		corner_clearance: float = -1.0, least_room: float = -1.0) -> Vector2:
 	if not _segment_blocked(from, to, clearance):
 		return to
+	var detour_margin: float = corner_clearance if corner_clearance >= 0.0 else clearance
+	# Past several rocks the whole way is weighed (WayPastRocks). Water across it has its own crossings.
+	if _block_rects.size() > 1 and not closed_water.any(func(deep: Rect2) -> bool:
+			return segment_intersects_rect(from, to, deep.grow(clearance))):
+		var mark: Vector2 = _ways_to(to, detour_margin, least_room if least_room >= 0.0 else clearance) \
+				.next_mark(from, lane_offset)
+		if mark.is_finite():
+			return mark
 	var path := find_path(from, to)
 	if path.size() < 2:
 		return to
@@ -405,7 +419,6 @@ func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: 
 	# rounding this field's obstacles) — fall back to the farthest candidate
 	# at the room actually available, which degrades the margin smoothly
 	# rather than collapsing steering to the adjacent cell's coarse bearing.
-	var detour_margin: float = corner_clearance if corner_clearance >= 0.0 else clearance
 	var corridor: Vector2 = path[1]
 	var full_margin_candidate: bool = false
 	for i in range(path.size() - 1, 1, -1):
@@ -434,6 +447,17 @@ func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: 
 	if corner.is_finite():
 		return corner
 	return corridor
+
+
+## The ways to `to` for a block that needs `wide` room, or `least` for its front alone, kept while
+## blocks march there: they hang on the rocks alone.
+func _ways_to(to: Vector2, wide: float, least: float) -> WayPastRocks:
+	var key: Array = [to, wide, least]
+	if not _ways.has(key):
+		if _ways.size() >= WAYS_KEPT:
+			_ways.clear()
+		_ways[key] = WayPastRocks.new(to, _block_rects, _bounds, wide, least, CORNER_STANDOFF)
+	return _ways[key]
 
 
 ## Whether a from..to leg actually needs a detour -- i.e. the straight line
@@ -628,10 +652,10 @@ enum Leg { ORDER, CORRIDOR_CELL, CANDIDATE }
 ## - The start. The start's room has three roles, and only the first wants the
 ##   per-axis metric:
 ##   1. Freeing a walker inside its own margin. An ORDER leg that LEAVES a corner
-##      (_leg_leaves_corner: it never comes closer to the rect on either axis) takes
-##      the start's per-axis room. From a start diagonal off a corner the
-##      straight-line room grows the square corner over the start itself, so a leg
-##      heading straight away read as blocked while the reverse leg was clear.
+##      (_leg_leaves_corner: it never comes closer to the rect) takes the least
+##      per-axis room along it (_room_leaving_corner). From a start diagonal off a
+##      corner the straight-line room grows the square corner over the start itself,
+##      so a leg heading away read as blocked while the reverse leg was clear.
 ##   2. Rejecting candidate corners seen from deep inside the margin. CANDIDATE and
 ##      CORRIDOR_CELL sightlines keep the straight-line start room: measured per
 ##      axis, a wide line deep inside its corner margin accepted the hill's far grown
@@ -668,8 +692,8 @@ func _segment_blocked(from: Vector2, to: Vector2, clearance: float = 0.0,
 static func _leg_room(from: Vector2, to: Vector2, r: Rect2, kind: Leg) -> float:
 	match kind:
 		Leg.ORDER:
-			var start_room: float = _grow_room(from, r) if _leg_leaves_corner(from, to, r) \
-					else _distance_to_rect(from, r)
+			var start_room: float = _room_leaving_corner(from, to, r) \
+					if _leg_leaves_corner(from, to, r) else _distance_to_rect(from, r)
 			return minf(start_room, _grow_room(to, r))
 		Leg.CORRIDOR_CELL:
 			return minf(_distance_to_rect(from, r), _distance_to_rect(to, r))
@@ -678,30 +702,34 @@ static func _leg_room(from: Vector2, to: Vector2, r: Rect2, kind: Leg) -> float:
 
 
 ## Whether `from` stands diagonally off one of `r`'s corners (outside the rect's span
-## on both axes) and the from..to leg moves outward, or not at all, on each of those
-## axes. Such a leg never comes closer to the rect on either axis, so no point of it
-## is nearer the rect than its start. Only there does the straight-line room exceed
-## the per-axis room; beside an edge the two agree.
-## A leg that tilts back toward the rect on one axis while moving away faster on the
-## other also never comes nearer the rect in a straight line, but is not freed here:
-## widening the rule to every such leg moved routing in a catalog clip (a fight beside
-## the hill drifted toward it, and its router rallied instead of fleeing south).
-## TODO(#1754): free those legs too, under a rule that leaves that case alone.
+## on both axes) and the from..to leg does not turn back toward that corner. The
+## distance to a rect only grows along a line once it has begun to grow, so no point
+## of such a leg is nearer the rect in a straight line than its start, though it may
+## come back a little toward it on one axis while it leaves faster on the other.
+## Only there does the straight-line room exceed the per-axis room; beside an edge
+## the two agree.
 static func _leg_leaves_corner(from: Vector2, to: Vector2, r: Rect2) -> bool:
-	var out_x: float = 0.0
-	if from.x < r.position.x:
-		out_x = -1.0
-	elif from.x > r.end.x:
-		out_x = 1.0
-	var out_y: float = 0.0
-	if from.y < r.position.y:
-		out_y = -1.0
-	elif from.y > r.end.y:
-		out_y = 1.0
-	if out_x == 0.0 or out_y == 0.0:
-		return false
-	var d: Vector2 = to - from
-	return d.x * out_x >= 0.0 and d.y * out_y >= 0.0
+	var corner := Vector2(clampf(from.x, r.position.x, r.end.x), clampf(from.y, r.position.y, r.end.y))
+	var off: Vector2 = from - corner
+	return off.x != 0.0 and off.y != 0.0 and (to - from).dot(off) >= 0.0
+
+
+## The least per-axis room (_grow_room) `r` leaves anywhere on the from..to leg, which
+## leaves one of its corners (_leg_leaves_corner). Each axis's gap grows or shrinks
+## evenly along the leg, and the room is the larger of the two, so it is least at one
+## of the leg's ends or where the two gaps are equal.
+static func _room_leaving_corner(from: Vector2, to: Vector2, r: Rect2) -> float:
+	var out := Vector2(-1.0 if from.x < r.position.x else 1.0, -1.0 if from.y < r.position.y else 1.0)
+	var corner := Vector2(r.position.x if out.x < 0.0 else r.end.x, r.position.y if out.y < 0.0 else r.end.y)
+	var gap: Vector2 = (from - corner) * out
+	var gain: Vector2 = (to - from) * out
+	var room: float = maxf(gap.x, gap.y)
+	room = minf(room, maxf(gap.x + gain.x, gap.y + gain.y))
+	if gain.x != gain.y:
+		var level: float = (gap.y - gap.x) / (gain.x - gain.y)
+		if level > 0.0 and level < 1.0:
+			room = minf(room, gap.x + level * gain.x)
+	return room
 
 
 ## next_step's corridor fallback sightline: capped at the room the candidate CELL

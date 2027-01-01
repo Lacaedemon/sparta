@@ -8,8 +8,9 @@ extends GutTest
 ## in test_melee_reface_inside_block.gd.
 
 const DT := 1.0 / 60.0
-# Inside a 60-man block's footprint: 39.8 degrees off the block's DOWN heading.
-const INSIDE_OFFSET := Vector2(-20.0, 24.0)
+# Inside a 60-man block's footprint but well off its middle, where the block turns to nobody:
+# 39.8 degrees off the block's DOWN heading.
+const INSIDE_OFFSET := Vector2(-40.0, 48.0)
 const SLOT_KEEP_TOL := 0.01
 const ANGLE_TOL := 1e-5
 # An engage fold just past a quarter-turn, as sweep_routers uid 4 carries one.

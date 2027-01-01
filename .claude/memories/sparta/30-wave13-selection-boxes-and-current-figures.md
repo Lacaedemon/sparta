@@ -5,9 +5,9 @@ The standard is drawn above the block, over the ground of a unit standing behind
 In #1840 (PR #1874) the `line_relief` box caught the tired unit's standard and the `passage_of_lines` box caught all three tired units' standards.
 The right-click on a tired unit then became an order for every selected unit (a ground move, or on two seeds of `passage_of_lines` an attack), and RELIEF never formed.
 `passage_of_lines` still passed its 74 verdicts on the PR's baseline main 1559c543, because it had no order expects.
-Tracked in #1875, which also asks for a selection field in the state dump.
+Since #1875 an `expect` entry can name what is selected: `{"tick": N, "selected": [uids]}`.
 
-- **Do:** check a new or moved selection box against every unit's men, regiment point, centre and standard, and pin the order it should produce with an expect.
+- **Do:** check a new or moved selection box against every unit's men, regiment point, centre and standard, and pin what it selects and the order it should produce with expects.
 
 - **Don't:** take a demo's passing verdicts as evidence its input does what its comment says, when no expect pins the order.
 

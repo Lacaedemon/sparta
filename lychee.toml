@@ -77,6 +77,9 @@ exclude = [
   # the runner's requests with HTTP 403 (2026-12-30, in two runs). Only these two pages are skipped.
   "^https://research\\.bond\\.edu\\.au/en/publications/resisting-arrest-analysis-of-different-prone-body-positions-on-ti-3/$",
   "^https://scholars\\.uky\\.edu/en/publications/the-effects-of-military-body-armour-on-the-lower-back-and-knee-me/$",
+  # Bergh and Ekblom 1979, the record of the study linked from docs/terrain-design.md: scilit.com refuses
+  # the runner's request with HTTP 403. Only this page is skipped.
+  "^https://scilit\\.com/publications/baf11b09fc551c28d024736089a39fa4$",
   # spotterup.com rejects lychee's automated request with HTTP 415
   # (Unsupported Media Type) even though the page loads fine in a browser —
   # the same false-positive pattern as pixabay/opengameart above. Linked as a
@@ -132,6 +135,9 @@ exclude = [
   # cehhorsereport.vetmed.ucdavis.edu (horses standing in water, cited in
   # docs/terrain-design.md) refuses lychee with HTTP 403 (PR #2292).
   '^https://cehhorsereport[.]vetmed[.]ucdavis[.]edu',
+  # arr.ga.gov.au (Australian Rainfall and Runoff, how fast water carries a man off, cited in
+  # docs/terrain-design.md) refuses lychee with HTTP 403.
+  '^https://arr[.]ga[.]gov[.]au',
   # discovery.ucl.ac.uk (a paper cited in docs/related-games.md) answers
   # lychee with Cloudflare HTTP 520.
   "^https://discovery\\.ucl\\.ac\\.uk",

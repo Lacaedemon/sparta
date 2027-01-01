@@ -1,6 +1,7 @@
 class_name PushBackTouch
 extends RefCounted
 ## SoldierPushBack's touching distances, and how far a step takes a man too near.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
@@ -22,6 +23,16 @@ static func touch(c: Crowd, i: int, j: int) -> float:
 	if c.group[i] == c.group[j]:
 		return c.group_touch[c.group[i]]
 	return c.radius[i] + c.radius[j]
+
+
+## Whether men `i` and `j` of `c` touch, apart: within the touching distance, give or take the
+## roundoff in where each of the two stands (_roundoff). Two men no farther apart than that roundoff
+## stand on one point, with no line between them here. PushBackFelt._touching reads the same
+## distance but also counts two men standing on one point.
+static func touching(c: Crowd, i: int, j: int) -> bool:
+	var d: float = c.pos[i].distance_to(c.pos[j])
+	var roundoff: float = _roundoff(c, i) + _roundoff(c, j)
+	return d > roundoff and d <= touch(c, i, j) + roundoff
 
 
 ## The widest distance at which man `i` of `c` touches any other: no less than touch(c, i, j) for

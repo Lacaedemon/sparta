@@ -1,14 +1,14 @@
 extends GutTest
-## Unit.explicatio_drill_fields picks the fields a demo dump puts back by name prefix. This holds
-## it to what a read of the plan really writes: every script variable of the unit that a read
-## changes must be one it lists, whatever the variable is called, so a cache named some other
-## way fails here rather than leaving a dump with a drill moved on.
+## A demo dump takes a unit's variables before it reads and puts them back after (DemoPutBack).
+## This holds it to what a read of a drill's plan really writes: after the read and the put-back,
+## every script variable of the unit, deep-copied, is as it was, so a read that writes into an array
+## in place, or into one the dump does not take, fails here rather than leaving a dump with a drill
+## moved on. test_demo_put_back.gd holds it to the same for the men's places in the block.
 ##
 ## The read is made on a new unit restored from the drilling unit's snapshot, as a replay
 ## restores one, so every variable the snapshot does not carry starts where a new unit's _ready
 ## leaves it and a cache the live ticks had already settled shows as a change. What stays unseen:
-## a variable the read leaves where _ready left it, one the read writes with the value it already
-## held, an object held in a
+## an object held in a
 ## variable and changed in place (objects are compared by reference), and any state that is not
 ## a script variable of the unit itself (a static, another object's field).
 ## The read paths staged: the explicatio with its files first and men waiting, its guide taken up
@@ -139,20 +139,20 @@ func _changed(before: Dictionary, after: Dictionary) -> Array:
 	return out
 
 
-## Read the plan of `u`, and assert it built one for every man and that each script variable the
-## read changed is one the dump puts back. Returns the names of the variables it changed.
+## Read the plan of `u`, and assert it built one for every man and that the put-back leaves every
+## script variable as it was. Returns the names of the variables the read changed, and leaves the plan
+## read.
 func _read_and_check(u: Unit, when: String) -> Array:
-	var listed: Dictionary = u.explicatio_drill_fields()
 	var before: Dictionary = _script_vars(u)
+	var kept: Dictionary = DemoPutBack.take(u)
 	assert_true(u._refresh_explicatio_follow(u.soldiers), "%s: precondition: a plan" % when)
 	assert_eq(u._explicatio_places.size(), u.soldiers,
 			"%s: precondition: a place for each man" % when)
 	var changed: Array = _changed(before, _script_vars(u))
 	assert_true(changed.has("_explicatio_places"), "%s: precondition: the read made a plan" % when)
-	for field in changed:
-		assert_true(listed.has(field),
-				"%s: a read of the plan wrote %s, which explicatio_drill_fields does not list"
-				% [when, field])
+	DemoPutBack.put_back(u, kept)
+	assert_eq(_changed(before, _script_vars(u)), [], "%s: put back as it was" % when)
+	u._refresh_explicatio_follow(u.soldiers)
 	return changed
 
 
@@ -170,7 +170,7 @@ func _fell_the_guides_file(u: Unit) -> int:
 
 
 ## The explicatio with its files first: men waiting in their files, then the guide's file fallen.
-func test_every_variable_a_forward_plan_read_writes_is_a_drill_field() -> void:
+func test_every_variable_a_forward_plan_read_writes_is_put_back() -> void:
 	var u: Unit = await _stage_forward()
 	var v: Unit = _restored(u)
 	_read_and_check(v, "forward")
@@ -183,7 +183,7 @@ func test_every_variable_a_forward_plan_read_writes_is_a_drill_field() -> void:
 
 
 ## The duplicatio walking back: its plan, with no fronts of its own.
-func test_every_variable_a_walking_duplicatio_read_writes_is_a_drill_field() -> void:
+func test_every_variable_a_walking_duplicatio_read_writes_is_put_back() -> void:
 	var u: Unit = await _stage_reverse(DuplicatioMarch.Reading.WALK)
 	var v: Unit = _restored(u)
 	var changed: Array = _read_and_check(v, "walking back")
@@ -192,7 +192,7 @@ func test_every_variable_a_walking_duplicatio_read_writes_is_a_drill_field() -> 
 
 
 ## The duplicatio facing about: the one reading that writes the men's fronts.
-func test_every_variable_a_facing_about_duplicatio_read_writes_is_a_drill_field() -> void:
+func test_every_variable_a_facing_about_duplicatio_read_writes_is_put_back() -> void:
 	var u: Unit = await _stage_reverse(DuplicatioMarch.Reading.FACE_ABOUT)
 	assert_eq(u._duplicatio_march, DuplicatioMarch.Reading.FACE_ABOUT,
 			"precondition: the men face about")
@@ -203,7 +203,7 @@ func test_every_variable_a_facing_about_duplicatio_read_writes_is_a_drill_field(
 
 
 ## The duplicatio with the guide's whole file fallen: the read finds a new guide inline.
-func test_every_variable_a_duplicatio_guide_take_up_writes_is_a_drill_field() -> void:
+func test_every_variable_a_duplicatio_guide_take_up_writes_is_put_back() -> void:
 	var u: Unit = await _stage_reverse(DuplicatioMarch.Reading.WALK)
 	var v: Unit = _restored(u)
 	var dead_file: int = _fell_the_guides_file(v)

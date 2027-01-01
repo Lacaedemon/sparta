@@ -119,10 +119,9 @@ func test_target_that_dies_in_flight_is_skipped() -> void:
 	assert_eq(target.soldiers, 20, "a dead target takes no further casualties")
 
 
-func test_fallback_applies_the_flanked_count_without_re_flanking() -> void:
-	# A target with no soldier layer (e.g. an archer regiment) takes the volley through the
-	# regiment fallback. `casualties` already has the flank baked in, so soldiers must drop by
-	# exactly that count -- not flank x it (the double-flank the review caught).
+func test_where_no_man_stands_the_side_takes_the_place_of_his_shield() -> void:
+	# A target with no soldier layer has no shields to test the arrows against, so the side
+	# they come from scales what they do, once.
 	var shooter := _unit(1, 0, 10, Vector2(0, 0), Vector2.DOWN, true)
 	var target := _unit(2, 1, 20, Vector2(400, 0), Vector2.UP, true)   # ranged -> no soldier layer
 	var fb: Array = _field_and_battle(shooter, target)
@@ -130,7 +129,7 @@ func test_fallback_applies_the_flanked_count_without_re_flanking() -> void:
 	assert_true(target._sim_soldier_hp.is_empty(), "precondition: the target has no soldier layer")
 	field.launch(shooter.position, target.position, shooter.uid, target.uid, 5, 2.0, ProjectilePhysics.ANGLE_ARCED)
 	field.step(10.0, fb[1])
-	assert_eq(target.soldiers, 15, "drops by exactly the pre-flanked count (5), not 5x2")
+	assert_eq(target.soldiers, 10, "five arrows from behind count twice")
 
 
 func test_zero_distance_shot_still_lands() -> void:
@@ -323,7 +322,7 @@ func test_the_arc_reads_each_mans_own_heading_not_his_regiments() -> void:
 	# gate must follow the bodies: a wall is only as covered as the men actually standing in it.
 	var s: Array = _shot_from_the_north(Vector2.UP)
 	var target: Unit = s[3]
-	target._sim_soldier_facing.fill(Vector2.DOWN)
+	target._sim_body_facing.fill(Vector2.DOWN)
 	var field: ProjectileField = s[0]
 	field.shield_block_scale = 10.0
 	field.launch(s[2].position, target.position, s[2].uid, target.uid, 8, 1.0, ProjectilePhysics.ANGLE_ARCED)
