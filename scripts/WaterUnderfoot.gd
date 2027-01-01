@@ -1,14 +1,14 @@
 class_name WaterUnderfoot
 extends RefCounted
-## What the live battle's rivers do to the men in them, each reading the water and the slope
-## at his own feet (GroundField, Wading). Every answer is exactly 1.0 on a map with no river.
+## What the live battle's rivers and rises do to the men on them, each reading the water and the slope
+## at his own feet (GroundField, Wading). Every answer is exactly 1.0 on a map with neither.
 
 
-## `unit`'s men as wading bodies (Wading.body), or {} on a map with no river: the horse, when
+## `unit`'s men as wading bodies (Wading.body), or {} on a map with no river and no rise: the horse, when
 ## there is one, carries the rider and his armour; a man on foot carries his own armour. A
 ## caller with many men to ask for asks once and hands the answer to the lookups below for each.
 static func wader(unit: Unit) -> Dictionary:
-	if GroundField.active == null or GroundField.active.rivers.is_empty():
+	if GroundField.active == null or GroundField.active.is_plain():
 		return {}
 	var man: float = unit.combat_profile()["body_mass_kg"]
 	var armour: Armor = LoadoutRegistry.armor(unit.armor_type_id)
@@ -22,7 +22,7 @@ static func wader(unit: Unit) -> Dictionary:
 ## The body of a man of `man_kg` alone with an order to carry (OrderBearer), a runner `on_foot` or on the horse
 ## `mount`, or {}.
 static func messenger(on_foot: bool, man_kg: float = 75.0, mount: int = LoadoutRegistry.MOUNT_WARHORSE) -> Dictionary:
-	if GroundField.active == null or GroundField.active.rivers.is_empty():
+	if GroundField.active == null or GroundField.active.is_plain():
 		return {}
 	return Wading.body(false, man_kg, 0.0) if on_foot else Wading.body(true, LoadoutRegistry.mount(mount).mass_kg, man_kg)
 
@@ -51,7 +51,7 @@ static func effort_share(who: Dictionary, pos: Vector2, vel: Vector2) -> float:
 			_stream(pos, vel / speed))
 
 
-## The share of `pace` a block on the march makes along `dir`: the water and the bank where the man who leads it
+## The share of `pace` a block on the march makes along `dir`: the water and the slope where the man who leads it
 ## stands, or at the block's middle, slow it (`at`). The others wade each at his own pace behind him (SoldierBodies).
 static func lead_pace(unit: Unit, at: Vector2, dir: Vector2, pace: float) -> float:
 	return pace_at(wader(unit), at, dir, pace) if pace > 0.0 else 1.0
@@ -75,7 +75,8 @@ static func wading(positions: PackedVector2Array) -> int:
 	if field == null or field.rivers.is_empty():
 		return 0
 	return Array(positions).filter(func(p: Vector2) -> bool:
-			return field.river_depth_at(p) > 0.0 or field.slope_at(p) != Vector2.ZERO).size()
+			return field.rivers.any(func(river: River) -> bool:
+					return river.depth_at(p) > 0.0 or river.slope_at(p) != Vector2.ZERO)).size()
 
 
 ## The grip the water leaves the feet of a man at `pos`: the share of his weight still on them, less what it takes
