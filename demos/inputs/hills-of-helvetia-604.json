@@ -1,0 +1,135 @@
+{
+  "_comment": "A battle in Helvetia, whose country is hills: the ground between the lines is dealt from the province's own seed (Country.seed_of(\"Gallic War\", 6)), just as a campaign battle there gets it. Three hills that men can climb lie on it. Two blocks of 54 foot, 9 files each, leave the attacker's line together for the defender's: one over the middle hill, 1.3 m high, and one by the way between it and the next. The checks at the end read who is how far on.",
+  "seed": "6046",
+  "drill": true,
+  "country": "hills",
+  "country_seed": 1241485632,
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 610,
+      "y": 240,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 54,
+      "frontage": 9
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1002,
+      "y": 240,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 54,
+      "frontage": 9
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 800,
+      "y": 490,
+      "zoom": 0.85
+    }
+  ],
+  "steps": [
+    {
+      "tick": 20,
+      "click": [
+        610,
+        240
+      ]
+    },
+    {
+      "tick": 30,
+      "rmb_click": [
+        610,
+        720
+      ]
+    },
+    {
+      "tick": 50,
+      "click": [
+        1002,
+        240
+      ]
+    },
+    {
+      "tick": 60,
+      "rmb_click": [
+        1002,
+        720
+      ]
+    }
+  ],
+  "state": [
+    8,
+    700,
+    1260,
+    1780
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        610,
+        240
+      ]
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        1002,
+        240
+      ]
+    },
+    {
+      "tick": 1260,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        610,
+        720
+      ],
+      "tol": 3
+    },
+    {
+      "tick": 1260,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        1002,
+        508
+      ],
+      "tol": 25
+    },
+    {
+      "tick": 1780,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        1002,
+        720
+      ],
+      "tol": 4
+    }
+  ],
+  "defect_exemptions": {
+    "follow_error": {
+      "uids": [
+        1
+      ],
+      "reason": "The first ranks over the top stride on down the far side while the rest still climb, as men do on a slope. The block is 90 wu deep at the start, 148 at tick 1300 and 95 again at 1700. It reads 18.9 wu on seeds 0 to 4 against 13.5; uid 0, on the level, passes."
+    }
+  }
+}

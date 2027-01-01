@@ -39,6 +39,27 @@ static func seed_of(campaign: String, id: int) -> int:
 ## The terrain patches between two armies drawn up on `spawn_lines`, as Battle.terrain holds them.
 static func lay(kind: String, place_seed: int, field: Rect2, spawn_lines: Array,
 		t: Dictionary = table()) -> Array:
+	var lane: float = WorldScaleRef.m_to_wu(t["countries"][kind]["lane_m"])
+	var out: Array = []
+	for cell in _deal(kind, place_seed, field, spawn_lines, t):
+		if cell["has"].has("kind"):
+			out.append(_patch_in(cell["box"], cell["has"], lane, cell["deal"]))
+	return out
+
+
+## The hills between them that men can climb, as Battle.rises holds them. One may be deeper than the ground between
+## the lines: then a line stands on its foot.
+static func rises(kind: String, place_seed: int, field: Rect2, spawn_lines: Array,
+		t: Dictionary = table()) -> Array[Rise]:
+	var entries: Array = []
+	for cell in _deal(kind, place_seed, field, spawn_lines, t):
+		if cell["has"].has("grade"):
+			entries.append(_rise_in(cell["box"], cell["has"], cell["deal"]))
+	return Rise.parse(entries)["rises"]
+
+
+## The cells of that ground which hold something: the cell's `box`, what it `has`, and the `deal` for the rest.
+static func _deal(kind: String, place_seed: int, field: Rect2, spawn_lines: Array, t: Dictionary) -> Array:
 	var country: Dictionary = t["countries"][kind]
 	var clear: float = WorldScaleRef.m_to_wu(t["clear_of_line_m"])
 	var top: float = float(spawn_lines[0]) + clear
@@ -56,11 +77,11 @@ static func lay(kind: String, place_seed: int, field: Rect2, spawn_lines: Array,
 			deal.seed = place_seed
 			var drawn: float = fposmod(deal.randf() + column * ALONG + row * DEEP, 1.0)
 			deal.seed = hash([place_seed, column, row])
-			for patch in country["patches"]:
-				if drawn < float(patch["share"]):
-					out.append(_patch_in(box, patch, WorldScaleRef.m_to_wu(country["lane_m"]), deal))
+			for thing in country.get("rises", []) + country["patches"]:
+				if drawn < float(thing["share"]):
+					out.append({"box": box, "has": thing, "deal": deal})
 					break
-				drawn -= float(patch["share"])
+				drawn -= float(thing["share"])
 	return out
 
 
@@ -77,3 +98,15 @@ static func _patch_in(box: Rect2, patch: Dictionary, lane: float, deal: RandomNu
 	out.erase("size_m")
 	out["rect"] = Rect2(at.round(), Vector2(wide, deep).floor())
 	return out
+
+
+## The map entry (Rise.parse) for `thing`, a hill as steep at its steepest as the deal says, in the cell `box`.
+static func _rise_in(box: Rect2, thing: Dictionary, deal: RandomNumberGenerator) -> Dictionary:
+	var size_m: float = deal.randf_range(thing["size_m"][0], thing["size_m"][1])
+	var size: float = floorf(WorldScaleRef.m_to_wu(size_m))
+	var grade: float = deal.randf_range(thing["grade"][0], thing["grade"][1])
+	var spare: Vector2 = (box.size - Vector2(size, size)).max(Vector2.ZERO)
+	var at: Vector2 = box.get_center() - Vector2(size, size) * 0.5 \
+			+ spare * Vector2(deal.randf() - 0.5, deal.randf() - 0.5)
+	return {"rect": [roundf(at.x), roundf(at.y), size, size], "crown": thing["crown"],
+			"height_m": snappedf(grade * (1.0 - float(thing["crown"])) * size_m / 3.0, 0.01)}   # Rise.steepest

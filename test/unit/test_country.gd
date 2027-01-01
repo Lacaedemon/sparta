@@ -23,7 +23,8 @@ func test_every_place_has_what_its_country_is_named_for() -> void:
 	for s in range(SEEDS):
 		assert_has(_types(Country.lay("woods", s, BattleScript.FIELD, LINES)), "forest", "woods %d" % s)
 		assert_has(_types(Country.lay("marsh", s, BattleScript.FIELD, LINES)), "marsh", "marsh %d" % s)
-		assert_has(_types(Country.lay("hills", s, BattleScript.FIELD, LINES)), "hill", "hills %d" % s)
+		assert_false(Country.rises("hills", s, BattleScript.FIELD, LINES).is_empty(), "hills %d" % s)
+		assert_true(Country.rises("woods", s, BattleScript.FIELD, LINES).is_empty(), "no hill in the woods %d" % s)
 		var both: Array = _types(Country.lay("woods_and_marsh", s, BattleScript.FIELD, LINES))
 		assert_true("forest" in both and "marsh" in both, "woods and marsh %d" % s)
 	assert_eq(Country.lay("open", 1, BattleScript.FIELD, LINES), [], "open country has nothing in the way")
@@ -56,6 +57,40 @@ func test_a_place_keeps_its_ground_and_a_larger_field_only_shows_more_of_it() ->
 	assert_gt(wider.size(), first.size(), "more woods on a wider field")
 	for p in first:
 		assert_has(wider, p, "and the same ones in the middle")
+
+
+func test_hills_to_climb_are_no_steeper_than_the_table_says_and_clear_of_each_other() -> void:
+	var rocks: int = 0
+	for lines in [LINES, WIDE_LINES]:
+		for s in range(SEEDS):
+			var hills: Array[Rise] = Country.rises("hills", s, BattleScript.FIELD, lines)
+			for a in hills:
+				assert_between(a.steepest(), 0.14, 0.36, "seed %d" % s)
+				for b in hills:
+					assert_true(a == b or not a.rect.intersects(b.rect), "two apart, seed %d" % s)
+			var patches: Array = Country.lay("hills", s, BattleScript.FIELD, lines)
+			rocks += patches.size()
+			for p in patches:
+				for a in hills:
+					var mid: Vector2 = p["rect"].get_center()
+					assert_lt(a.height_at(mid), 1.0, "rock and hill have each their own cell, seed %d" % s)
+	assert_gt(rocks, 0, "and rock that nobody can climb beside them")
+
+
+func test_a_battle_in_the_hills_lays_them_and_its_replay_keeps_them() -> void:
+	CampaignBattle.active = true
+	CampaignBattle.pending = {"attacker": CampaignArmyRef.raise(3), "defender": CampaignArmyRef.raise(3),
+			"country": "hills", "country_seed": 5}
+	var battle: Node2D = BattleScene.instantiate()
+	add_child_autofree(battle)
+	var hills: Array[Rise] = Country.rises("hills", 5, battle.field, battle.spawn_line_ys)
+	assert_eq(battle.rises.size(), hills.size())
+	assert_eq(GroundField.active.rises.size(), hills.size(), "under the men's feet")
+	var recorded: Dictionary = BattleMap.parse(Replay.map)
+	assert_eq(recorded["rises"].size(), hills.size(), "the replay keeps them")
+	assert_almost_eq(recorded["rises"][0].height, hills[0].height, 0.01, "as high")
+	Replay.map = {}
+	GroundField.active = null
 
 
 func test_a_clash_over_a_wooded_province_is_fought_in_woods() -> void:

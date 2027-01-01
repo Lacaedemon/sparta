@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/hills-of-helvetia-604.json",
+  "caption": "A campaign battle in Helvetia, whose country is hills. Three hills that men can climb lie between the lines. Two blocks leave the attacker's line together: the one that takes the way between two hills has reached the defender's line when the other, which went over the top, is hardly past the crown.",
+  "fixed_fps": 30,
+  "max_frames": 890,
+  "fps": 15,
+  "width": 720
+}

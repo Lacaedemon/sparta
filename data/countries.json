@@ -1,5 +1,5 @@
 {
-  "_comment": "Kinds of country a campaign province may declare (its `country`), and what lies between the two armies' lines when a battle is fought there (scripts/Country.gd). The ground between the lines is dealt in cells of cell_m, clear_of_line_m short of each line. Each cell holds at most one patch: `share` is the share of the cells that a patch takes, `size_m` how long and how deep it is, and lane_m the way left open between two patches side by side. All of these are the sim's own choices, not measurements; what a patch does to men comes from its ground (data/ground_types.json).",
+  "_comment": "Kinds of country a campaign province may declare (its `country`), and what lies between the two armies' lines when a battle is fought there (scripts/Country.gd). The ground between the lines is dealt in cells of cell_m, clear_of_line_m short of each line. Each cell holds at most one patch or one of the `rises`, hills that men can climb: `share` is the share of the cells that a thing takes, `size_m` how long and how deep it is, `grade` how steep a rise is at its steepest (metres up for each metre on), `crown` the share of the way out that is level on top, and lane_m the way left open between two patches side by side. All of these are the sim's own choices, not measurements; what a patch does to men comes from its ground (data/ground_types.json).",
   "cell_m": 20.0,
   "clear_of_line_m": 4.0,
   "countries": {
@@ -14,8 +14,10 @@
       {"share": 0.4, "size_m": [10.0, 18.0], "type": "forest", "kind": "slow", "speed": 0.6, "ground": "woods"},
       {"share": 0.4, "size_m": [10.0, 18.0], "type": "marsh", "kind": "slow", "speed": 1.0, "ground": "swampy_bog"}
     ]},
-    "hills": {"name": "Hills", "lane_m": 10.0, "patches": [
-      {"share": 0.5, "size_m": [7.0, 10.0], "type": "hill", "kind": "block"}
+    "hills": {"name": "Hills", "lane_m": 10.0, "rises": [
+      {"share": 0.5, "size_m": [14.0, 19.0], "grade": [0.15, 0.35], "crown": 0.15}
+    ], "patches": [
+      {"share": 0.25, "size_m": [7.0, 10.0], "type": "hill", "kind": "block"}
     ]}
   }
 }
