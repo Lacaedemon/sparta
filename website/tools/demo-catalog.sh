@@ -225,6 +225,7 @@ DEMOS=(
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
   "turn_about_by_rider|demos/inputs/turn-about-by-rider-2533.json|30|220|720|input"
   "whichever_suits|demos/inputs/whichever-suits-2261.json|30|360|720|input"
+  "on_the_signal|demos/inputs/on-the-signal-2265.json|30|1000|900|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
   "units_answer_together|demos/inputs/units-answer-together-1732.json|30|450|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"

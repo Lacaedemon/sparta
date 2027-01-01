@@ -749,6 +749,10 @@ func _build_snapshot(tick: int) -> Dictionary:
 	var snapshot: Dictionary = DemoState.build_snapshot(get_tree(), tick, _battle.ORDER_MODE_NAMES,
 			_battle.SPEED_SCALE, _state_full)
 	_leavers.add_to(snapshot)
+	for rec: Dictionary in snapshot["units"]:   # what a unit holds until the general's signal, if anything
+		var waits_to: String = _battle.signal_words(_battle.unit_by_uid(int(rec["uid"])))
+		if waits_to != "":
+			rec["at_signal"] = waits_to
 	if _tells_selected:
 		snapshot["selected"] = DemoSelection.uids(_sel._selected)
 	return snapshot

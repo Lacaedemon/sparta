@@ -223,6 +223,9 @@ const ORDER_TURN_EXPLICATIO := -15
 # struck, so the turn is recorded like any other order, and goes to the unit as any other does.
 const ORDER_TURN_IN_PLACE := -16
 enum TurnInPlace { LEFT = -1, RIGHT = 1, ABOUT = 2 }
+# Sentinel for the general's signal: each unit that holds an order told beforehand (a command with
+# "on_signal" set, see SignalOrders) now carries it out. Recorded like any other order.
+const ORDER_ON_SIGNAL := -17
 
 ## Order modes: the "stance" an order applies to its units. NORMAL is the
 ## standard move/attack behaviour. Stances are chosen by the player's armed
@@ -477,6 +480,7 @@ var _word := WordToGeneral.new()
 var _standing_instructions := StandingInstructions.new()
 const SIGNAL_TO_GO := {"type": StandingInstructions.DIRECTIVE_GO}
 var _messengers: Node2D = null
+var _signal_orders := SignalOrders.new()
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
 # The fog team's last-known table (Perception.record_contacts's shape, keyed by enemy
@@ -918,6 +922,13 @@ func _ready() -> void:
 		# from the first tick (see FIELD).
 		if not drill_mode:
 			_spawn_line(1, Vector2.UP, float(spawn_line_ys[1]), _default_loadout())
+
+	var pennants := preload("res://scripts/SignalLayer.gd").new()
+	pennants.name = "Pennants"
+	pennants.orders = _signal_orders
+	pennants.by_uid = _unit_by_uid
+	pennants.shows = is_player_commanded
+	add_child(pennants)
 
 	if not order_carriage.is_empty() and order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE:
 		_dispatch = OrderDispatch.new(order_carriage, terrain)
@@ -1964,6 +1975,7 @@ func capture_snapshot() -> Dictionary:
 		"standing_instructions": _standing_instructions.to_snapshot_dict(),
 		"wings_sent": _wings_sent.wings.duplicate(true),
 		"in_reserve": _in_reserve.told.duplicate(true),
+		"signal_orders": _signal_orders.held.duplicate(true),
 		"calls_for_help": _calls.map(func(c: CallsForHelp) -> Dictionary: return c.to_snapshot_dict()),
 	}
 	if ProjectileField.active != null:
@@ -2076,6 +2088,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
 	_wings_sent.wings = snap.get("wings_sent", []).duplicate(true)
 	_in_reserve.told = snap.get("in_reserve", {}).duplicate(true)
+	_signal_orders.held = snap.get("signal_orders", {}).duplicate(true)
 	for team in snap.get("calls_for_help", []).size():
 		_calls[team].apply_snapshot_dict(snap["calls_for_help"][team])
 	if _dispatch != null and snap.has("orders_on_the_way"):
@@ -2375,7 +2388,7 @@ func _physics_process(delta: float) -> void:
 					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)),
 					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)),
 					int(o.get("gait", -1)), bool(o.get("knockback_indefinite", false)),
-					bool(o.get("between_steps", false)))
+					bool(o.get("between_steps", false)), bool(o.get("on_signal", false)))
 			# Apply each order EXACTLY ONCE. Live input is applied the instant it's
 			# enqueued (zero-latency feedback / paused preview) and tagged; the drain
 			# only records it here, it must not apply it a second time. A second apply
@@ -2400,6 +2413,8 @@ func _physics_process(delta: float) -> void:
 			Replay.record_keys(_tick, _selection.take_keys_this_tick())
 
 	_carry_orders(delta)
+	for u: Unit in _signal_orders.lapse(_unit_by_uid):
+		_on_drill_refused("Whom we were to go for has gone: we no longer wait for the signal", u)
 
 	# Simulation-tier transitions are part of the deterministic sim too: evaluate the
 	# distance triggers and promote/demote BEFORE the units act this tick, so both runs
@@ -2984,6 +2999,11 @@ func _give_order(cmd: Dictionary) -> void:
 	# on its way when he delegates the unit does not take it back again.
 	if not cmd.get("taken_back", false):
 		_revoke_delegation(cmd["units"])
+	if cmd.get("on_signal", false):
+		for told: Dictionary in _told_one_by_one(cmd):
+			var of: int = _unit_by_uid(int(told["units"][0])).team
+			_dispatch.send({"cmd": told, "to": told["units"]}, of, [], _team_units(of))
+		return
 	cmd = cmd.duplicate()   # what the general adds to it goes out with the word, and into no record of the order
 	var marks: Dictionary = _marks_as_given(cmd) if int(cmd["target"]) == -1 else {}
 	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
@@ -2993,9 +3013,40 @@ func _give_order(cmd: Dictionary) -> void:
 		if OrderParcel.can_signal(cmd, target, team):
 			signals = [OrderCarriage.Reading.FLAG]
 			# A call speaks to the whole army: it cannot single a unit out.
-			if _team_units(team).all(func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid)):
+			# At the signal, only those who wait for one have anything to do.
+			var spoken_to: Array = _team_units(team) if int(cmd["target"]) != ORDER_ON_SIGNAL \
+					else _team_units(team).filter(waits_for_signal)
+			if spoken_to.all(func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid)):
 				signals.push_front(OrderCarriage.Reading.TRUMPET)
 		_dispatch.send(parcel, team, signals, _team_units(team))
+
+
+## `cmd`, which waits for the signal, as each of its units is told it beforehand: where to stand, or whom
+## to go for, settled for them all as the general gives it, since each goes when the signal reaches it.
+func _told_one_by_one(cmd: Dictionary) -> Array:
+	cmd = cmd.duplicate(true)
+	var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
+	var marks: Dictionary = _marks_as_given(cmd) if target == null else {}
+	var foes: Array = _foes_to_share(cmd, target)
+	cmd["group_attack"] = GroupAttackMode.FOCUSED
+	cmd["settled"] = true
+	var out: Array = []
+	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
+		var told: Dictionary = parcel["cmd"]
+		if not foes.is_empty():
+			told["target"] = foes[cmd["units"].find(told["units"][0]) % foes.size()].uid
+		out.append(told)
+	return out
+
+
+## Whether `u` holds an order until the signal, or was last sent one.
+func waits_for_signal(u: Unit) -> bool:
+	return _signal_orders.waits(u.uid) or bool(_last_sent(u, "on signal").get("on_signal", false))
+
+
+## What `u` is to do at the signal, in words, or "".
+func signal_words(u: Unit) -> String:
+	return _signal_orders.words(u.uid, _unit_by_uid)
 
 
 ## Whether the line `marching` is to keep its front to `dest` (LineFront). Its marks are then read off it.
@@ -3179,7 +3230,7 @@ func enqueue_order(uids: Array, world_pos: Vector2, target_uid: int,
 		group_attack: int = GroupAttackMode.FOCUSED,
 		gait: int = -1,
 		knockback_indefinite: bool = false,
-		reinforce: int = ReinforceAxis.NONE) -> void:
+		reinforce: int = ReinforceAxis.NONE, on_signal: bool = false) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	var cmd := {
@@ -3192,6 +3243,7 @@ func enqueue_order(uids: Array, world_pos: Vector2, target_uid: int,
 		"gait": gait,
 		"knockback_indefinite": knockback_indefinite,
 		"reinforce": reinforce,
+		"on_signal": on_signal,
 	}
 	_pending_orders.append(cmd)
 	# A waypoint append is tick-authoritative (its point is derived from positions at
@@ -3200,6 +3252,21 @@ func enqueue_order(uids: Array, world_pos: Vector2, target_uid: int,
 	# takes the order, a waypoint is only sent for (_apply_order_live), like any other.
 	if target_uid != ORDER_APPEND_WAYPOINT or _dispatch != null:
 		_apply_order_live(cmd)
+
+
+## Give the signal to those of `uids` that wait for one. Returns whether any did.
+func enqueue_signal(uids: Array) -> bool:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return false
+	var waiting: Array = uids.filter(func(uid: int) -> bool:
+		var u: Unit = _unit_by_uid(uid)
+		return u != null and waits_for_signal(u))
+	if waiting.is_empty():
+		return false
+	var cmd := {"units": waiting, "x": 0.0, "y": 0.0, "target": ORDER_ON_SIGNAL, "mode": OrderMode.NORMAL}
+	_pending_orders.append(cmd)
+	_apply_order_live(cmd)
+	return true
 
 
 ## Change the formation mode for a set of units. Recorded so replays stay exact.
@@ -3606,7 +3673,7 @@ static func nudge_offset(facing: Vector2, dir: int) -> Vector2:
 ## the checkerboard/tray-grid deploy slices.
 func enqueue_form_up(uids: Array, center: Vector2, face: float, frontage: int,
 		order_mode: int = OrderMode.NORMAL, knockback_indefinite: bool = false,
-		form_up_group: int = -1, line_index: int = LINE_INDEX_UNCHANGED) -> void:
+		form_up_group: int = -1, line_index: int = LINE_INDEX_UNCHANGED, on_signal: bool = false) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	var cmd := {
@@ -3619,6 +3686,7 @@ func enqueue_form_up(uids: Array, center: Vector2, face: float, frontage: int,
 		"face": face,
 		"knockback_indefinite": knockback_indefinite,
 		"line": line_index,
+		"on_signal": on_signal,
 	}
 	if form_up_group >= 0:
 		cmd["form_up_group"] = form_up_group
@@ -3743,6 +3811,48 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	ManContact.applying_order = was_applying
 
 
+## In distributed attack mode, pre-sort all live enemies by proximity to the clicked
+## target so each ordered unit gets its own assignment. Ties broken by uid for replay
+## determinism. Falls back to focused (all share target_unit) when the list is empty.
+func _foes_to_share(cmd: Dictionary, target_unit: Unit) -> Array:
+	var attack_targets: Array = []
+	if cmd.get("group_attack", GroupAttackMode.FOCUSED) != GroupAttackMode.DISTRIBUTED \
+			or target_unit == null:
+		return attack_targets
+	# The ordering team's own perception gates every candidate here EXCEPT target_unit
+	# itself, which is exempt: it was explicitly selected (a player click SelectionManager
+	# already filtered to a visible enemy, or an AI decision that resolved its own target
+	# through ai_team_perceives), so it is visible by construction. Without this filter, a
+	# hidden enemy nearer to the click than target_unit would still take an earlier slot in
+	# the proximity sort below and be handed to one of the other ordered units as a fresh,
+	# committed ATTACK target -- exactly the fresh-pick-must-be-perceived rule
+	# Unit._enemy_is_perceived's own doc comment lists for every other per-unit acquisition
+	# site, reached here through the group command layer instead.
+	var ordering_team: int = -1
+	if not cmd["units"].is_empty():
+		var first_ordered: Unit = _unit_by_uid(int(cmd["units"][0]))
+		if first_ordered != null:
+			ordering_team = first_ordered.team
+	# Scan both "units" and "routers" --- a routing (broken or shattered) enemy is
+	# still a live, fightable candidate (see UnitTargeting.nearest_enemy's
+	# include_routing); it just lives in the other group while fleeing.
+	for group in ["units", "routers"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var candidate: Unit = node as Unit
+			if candidate == null or candidate.team != target_unit.team \
+					or candidate.state == Unit.State.DEAD:
+				continue
+			if candidate != target_unit and not ai_team_perceives(ordering_team, candidate):
+				continue
+			attack_targets.append(candidate)
+	var ref_pos: Vector2 = target_unit.position
+	attack_targets.sort_custom(func(a: Unit, b: Unit) -> bool:
+		var da: float = a.position.distance_squared_to(ref_pos)
+		var db: float = b.position.distance_squared_to(ref_pos)
+		return da < db if da != db else a.uid < b.uid)
+	return attack_targets
+
+
 ## The units whose men sat out the battle's first body step (_on_soldier_tick), bound for the far tier
 ## unless an order of that tick keeps them close.
 var _sat_out: Array = []
@@ -3768,6 +3878,17 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	var target_uid: int = int(cmd["target"])
 	if from_player and target_uid != ORDER_DELEGATION_ONLY:
 		_revoke_delegation(cmd["units"])
+	if cmd.get("on_signal", false):
+		for told in ([cmd] if cmd.has("settled") else _told_one_by_one(cmd)):
+			_signal_orders.hold(told)
+		return
+	if target_uid == ORDER_ON_SIGNAL:
+		for told in _signal_orders.take(cmd["units"]):
+			_apply_order_cmd_unmarked(told, false)
+		return
+	if target_uid >= -1:   # a fresh march or attack takes the place of what the unit was to do at the signal
+		_signal_orders.forget(cmd["units"].filter(
+				func(uid) -> bool: return not cmd.get("keep_held", []).has(uid)))
 	if target_uid == ORDER_CANCEL_ONLY:
 		var idx: int = int(cmd.get("frontage", 0))
 		for uid in cmd["units"]:
@@ -3789,6 +3910,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			if u == null or u.state == UnitRef.State.DEAD:
 				continue
 			u.player_group_id = group_id
+			if group_id != Unit.UNDELEGATED:
+				_signal_orders.forget([u.uid])   # the subcommander gives it its orders now
 			u.subcommander_rank_title = rank_title if group_id != Unit.UNDELEGATED else ""
 		return
 	# Formation-change-only: update each unit's formation and separation footprint,
@@ -4067,43 +4190,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		dest = GroupMark.given(marching, centroid, dest, _on_unit_order_outcome)
 		keeps_front = keeps_front or _word_on_front(marching, centroid, dest)
 		marks = GroupMarksApart.marks(marching, centroid, dest)
-	# In distributed attack mode, pre-sort all live enemies by proximity to the clicked
-	# target so each ordered unit gets its own assignment. Ties broken by uid for replay
-	# determinism. Falls back to focused (all share target_unit) when the list is empty.
-	var attack_targets: Array = []
-	if cmd.get("group_attack", GroupAttackMode.FOCUSED) == GroupAttackMode.DISTRIBUTED \
-			and target_unit != null and not is_move:
-		# The ordering team's own perception gates every candidate here EXCEPT target_unit
-		# itself, which is exempt: it was explicitly selected (a player click SelectionManager
-		# already filtered to a visible enemy, or an AI decision that resolved its own target
-		# through ai_team_perceives), so it is visible by construction. Without this filter, a
-		# hidden enemy nearer to the click than target_unit would still take an earlier slot in
-		# the proximity sort below and be handed to one of the other ordered units as a fresh,
-		# committed ATTACK target -- exactly the fresh-pick-must-be-perceived rule
-		# Unit._enemy_is_perceived's own doc comment lists for every other per-unit acquisition
-		# site, reached here through the group command layer instead.
-		var ordering_team: int = -1
-		if not cmd["units"].is_empty():
-			var first_ordered: Unit = _unit_by_uid(int(cmd["units"][0]))
-			if first_ordered != null:
-				ordering_team = first_ordered.team
-		# Scan both "units" and "routers" --- a routing (broken or shattered) enemy is
-		# still a live, fightable candidate (see UnitTargeting.nearest_enemy's
-		# include_routing); it just lives in the other group while fleeing.
-		for group in ["units", "routers"]:
-			for node in get_tree().get_nodes_in_group(group):
-				var candidate: Unit = node as Unit
-				if candidate == null or candidate.team != target_unit.team \
-						or candidate.state == Unit.State.DEAD:
-					continue
-				if candidate != target_unit and not ai_team_perceives(ordering_team, candidate):
-					continue
-				attack_targets.append(candidate)
-		var ref_pos: Vector2 = target_unit.position
-		attack_targets.sort_custom(func(a: Unit, b: Unit) -> bool:
-			var da: float = a.position.distance_squared_to(ref_pos)
-			var db: float = b.position.distance_squared_to(ref_pos)
-			return da < db if da != db else a.uid < b.uid)
+	var attack_targets: Array = _foes_to_share(cmd, target_unit)
 	# Distributed relief mirrors distributed attack: pre-sort every engaged friendly
 	# near the clicked target so each fresh unit can take over a DIFFERENT tired
 	# unit's fight -- a whole line passing through gaps in the line behind it

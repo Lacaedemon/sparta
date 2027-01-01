@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/on-the-signal-2265.json",
+  "caption": "Three blocks of spearmen are told to march, and to wait for the signal (Alt+G, then a right-click). Riders take the order out, so each has it at a different time: a scarlet pennant goes up over it, and it stands. Then the general has the call sounded (Alt+Shift+G), and all three step off together.",
+  "fixed_fps": 30,
+  "max_frames": 1000,
+  "fps": 15,
+  "width": 900
+}

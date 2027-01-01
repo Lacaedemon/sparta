@@ -395,6 +395,10 @@ since there is no order yet to turn and stand facing a foe.
 `second_line.json` and `fourth_line.json` are the shipped examples.
 Like every profile but `aggressive`, nothing in the game selects them yet.
 
+The player tells his own units beforehand in another way: an order given to them waits for his signal
+(`scripts/SignalOrders.gd`), as the Illyrians' did at Sellasia (Plutarch, *Philopoemen* 6).
+The event there is his own judgement, and not one that the officer watches for.
+
 ### A plan made before the battle
 
 The enemy's general can fight by a plan made for him before the first tick (`Battle.general_plan`)

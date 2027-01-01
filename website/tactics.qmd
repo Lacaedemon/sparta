@@ -4595,6 +4595,57 @@ Archers ordered onto a hill they cannot stand on. A rider takes the order out, a
 brings word back that they will halt short.
 :::
 
+### Telling them beforehand, and giving the signal {#on-the-signal}
+
+At Sellasia in 222 BC the Illyrians in Antigonus's army
+["had been ordered to lie quietly in reserve until, from the other wing, a signal should be made by the king with a scarlet coat stretched upon a spear"](https://cts.perseids.org/read/greekLit/tlg0007/tlg027/perseus-eng2/6.1-6.7)
+(Plutarch, *Philopoemen* 6).
+You can tell your own units beforehand in the same way.
+
+1. Select the units, press <kbd>Alt+G</kbd>, and give the order: a march, an attack, a guard order or a dragged line.
+   That one order waits.
+   <kbd>Alt+G</kbd> again, or <kbd>Esc</kbd>, takes the choice back before you give it.
+1. Each unit that has its order shows a **scarlet pennant**, with a faint line to where it will go or whom it will attack.
+   The unit panel says the same in words.
+   It goes on with what it was doing: a unit on the march finishes its march.
+1. Press <kbd>Alt+Shift+G</kbd> to give the signal to the units you have selected.
+   With none selected, every unit that waits has it.
+
+::: {#fig-on-the-signal .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/on_the_signal.jpg">
+  <source src="media/on_the_signal.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Riders tell three blocks to march, and to wait for the signal.
+Each has its order at a different time, and stands.
+Then a trumpet gives the signal, and all three step off together.
+:::
+
+This matters most where orders travel.
+A flag or a trumpet cannot say where to go, but it can say "do as you were told".
+So the riders go out while there is time, and the signal is with every unit at once.
+The trumpet gives it when every unit that waits is to go, and the flag when only some are.
+Where you chose riders, or word along the line, the signal goes that way too.
+
+- **A later order takes its place.**
+  A fresh march or attack makes the unit forget what it was to do at the signal.
+  Closing up, or a change of width, does not.
+
+- **Men who break forget it.**
+  So does a unit you hand to a subcommander.
+
+- **If its mark is gone, it waits no more.**
+  Its officer tells you so.
+
+- **A relief or a reinforcement goes at once.**
+  It cannot wait for a signal.
+
 ## Disengaging --- a risky lever
 
 Right-click the ground (a **move** order) to pull a unit *out* of melee. It's how
