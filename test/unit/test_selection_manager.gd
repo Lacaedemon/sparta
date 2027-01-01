@@ -1986,6 +1986,7 @@ const EQUAL_WIDTH_COUNT := SelectionManagerScript.FormUpDist.EQUAL_WIDTH_COUNT
 const CHECKERBOARD := SelectionManagerScript.FormUpDist.CHECKERBOARD
 const ECHELON_RIGHT := SelectionManagerScript.FormUpDist.ECHELON_RIGHT
 const ECHELON_LEFT := SelectionManagerScript.FormUpDist.ECHELON_LEFT
+const COMPANY_COLUMNS := SelectionManagerScript.FormUpDist.COMPANY_COLUMNS
 
 
 func test_form_up_equal_depth_gives_units_the_same_rank_depth() -> void:
@@ -2228,7 +2229,7 @@ func test_form_up_single_unit_slice_fills_the_whole_line() -> void:
 	# is 2x the Tight floor, so the same half-width holds fewer files).
 	var want_files: int = UnitFormation.files_for_halfwidth(70.0, 120, u.file_pitch_wu())
 	for mode in [EQUAL_DEPTH, EQUAL_WIDTH, EQUAL_DEPTH_SPACE, EQUAL_WIDTH_COUNT, CHECKERBOARD,
-			ECHELON_RIGHT, ECHELON_LEFT]:
+			ECHELON_RIGHT, ECHELON_LEFT, COMPANY_COLUMNS]:
 		var slices: Array = sm._form_up_slices([u], Vector2(400, 500), Vector2(540, 500), mode)
 		assert_eq(slices.size(), 1, "a lone unit is one slice")
 		assert_almost_eq(slices[0]["center"].x, 470.0, 0.001, "centred on the line midpoint")
