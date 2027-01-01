@@ -3671,6 +3671,39 @@ marched at the enemy while the enemy advances to meet it, and both promote
 back to individual soldiers as the gap closes.
 :::
 
+## The ground of a province
+
+Look at what country a province is before you attack it.
+The campaign map writes it under the province's name, and a battle there is fought on that ground:
+
+- **Woods** have trunks that each man walks round by himself, so a block in them is slow and its ranks are uneven.
+- **Marsh** slows every man for as long as he is in it.
+- **Hills** cannot be climbed yet, so blocks go round them or wait their turn in the way between.
+- **Open country** has nothing in the way.
+
+The Gallic War follows Caesar.
+His Belgica has the long stretch of marsh and wood that protected the Menapii (*Gallic War* 6.5),
+his Helvetia lies shut in by the Jura (1.2),
+and his Germania has the Hercynian forest, nine days' journey across (6.25).
+The ground lies between the two lines, and every battle over a province finds it in the same places.
+So a way through that served once will serve again.
+
+::: {#fig-ground-of-a-province .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/ground_of_a_province.jpg">
+  <source src="media/ground_of_a_province.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Belgica: three blocks leave the attacker's line together.
+The one on the open way is across first.
+The wood holds up the one on the left, and the marsh the one on the right.
+:::
+
 ## Fog of war
 
 Battles open with complete visibility across the entire map by default.

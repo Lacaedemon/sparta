@@ -120,6 +120,8 @@ func _init(map: Dictionary, rng_seed: int = -1) -> void:
 		# state), so it rides along for the clash capture and needs no snapshot/restore.
 		if p.has("deployment_gap_m"):
 			provinces[id]["deployment_gap_m"] = float(p["deployment_gap_m"])
+		if p.has("country"):
+			provinces[id]["country"] = str(p["country"])
 		var adj: Array[int] = []
 		for n in p.get("adj", []):
 			adj.append(int(n))

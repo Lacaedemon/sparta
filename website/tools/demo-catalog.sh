@@ -161,6 +161,7 @@ DEMOS=(
   "archers_stand_off|demos/inputs/archers-stand-off-2242.json|30|360|720|input"
   "bowmen_turn_in_place|demos/inputs/bowmen-turn-in-place-1881.json|30|450|720|input"
   "skirmisher_screen|demos/inputs/skirmisher-screen.json|30|850|720|input"
+  "ground_of_a_province|demos/inputs/ground-of-belgica-604.json|30|830|720|input"
   "campaign_deployment_gap|demos/inputs/campaign-deployment-gap.json|30|720|640|input"
   "fog_of_war|demos/inputs/fog-of-war-toggle.json|30|480|640|input"
   "missile_profile_reach|demos/inputs/missile-profile-reach.json|30|240|720|input"

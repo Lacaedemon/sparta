@@ -58,6 +58,9 @@ var _map: Dictionary = {}
 # script's "deployment_gap_m" field, handed to Battle.deployment_gap_m. <= 0 == "don't
 # override": the battle keeps the map's own lines.
 var _deployment_gap_m: float = -1.0
+# Optional country and the seed of the place ("country", "country_seed"), handed to Battle's own.
+var _country: String = ""
+var _country_seed: int = 0
 # Live SelectionManager override for the multi-unit form-up distribution mode (a
 # SelectionManager.FormUpDist value), from the input script's optional "form_up_dist"
 # field. -1 (default) means "don't override" -- SelectionManager keeps reading
@@ -287,6 +290,12 @@ func _ready() -> void:
 			_fail(2, "[demo-input] %s" % gap["error"])
 			return
 		_deployment_gap_m = gap["gap_m"]
+	if script.has("country"):
+		_country = str(script["country"])
+		_country_seed = int(script.get("country_seed", 0))
+		if not Country.has_kind(_country):
+			_fail(2, "[demo-input] country must name a kind in data/countries.json")
+			return
 	_form_up_dist = int(script.get("form_up_dist", -1))
 	# Strict like map: the block decides WHAT drill the clip shows.
 	if script.has("explicatio"):
@@ -372,6 +381,9 @@ func _start_battle() -> void:
 	if _deployment_gap_m > 0.0:
 		# Likewise before add_child: Battle._ready widens the map from it before spawning.
 		_battle.deployment_gap_m = _deployment_gap_m
+	if _country != "":
+		_battle.country = _country
+		_battle.country_seed = _country_seed
 	_battle.model_general = false
 	_battle.general_plan = _general_plan
 	if _doctrine != "":

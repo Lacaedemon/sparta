@@ -184,9 +184,8 @@ from, and beaten defenders fall back to the largest army of their own beside
 the province, or are lost if there is no such province.
 
 **What the loop does *not* pass.**
-Going in: no terrain (the battlefield is
-`Battle.FIELD` with the hardcoded `Battle.TERRAIN` patches regardless of where
-on the map the fight happens), no weather or season, no commander.
+Going in: no weather or season, no commander.
+The ground goes in only as the kind of country the defended province declares (see "Terrain" below).
 Coming out:
 no distinction between troops killed and captured.
 The map says how long the battle took, but the campaign clock is not charged
@@ -472,6 +471,12 @@ versioned.
   terrain patches (today's hardcoded `Battle.TERRAIN` array becomes an
   input), so a fight in forest country is a forest fight. Deterministic
   generation from the campaign seed + the battle-site coordinates.
+  *First slice implemented.*
+  A province may declare its `country`, one of the kinds in `data/countries.json`,
+  and `Country.lay` deals the patches between the lines from the province's own seed.
+  A province that declares none still gets `Battle.TERRAIN`.
+  Left: the geographic layers, rivers, ground behind the lines, and a part for the ground in auto-resolve.
+
 - **Context** -- attacker/defender roles, faction names/colors (already
   passed today), season/weather (phase 3+, once seasons exist), and the
   supply-state morale modifiers already applied on the campaign side.

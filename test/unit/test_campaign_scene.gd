@@ -235,6 +235,16 @@ func test_capture_clash_carries_the_defended_province_deployment_gap() -> void:
 			float(celtica["deployment_gap_m"]), "the declared gap rides along in the clash record")
 
 
+func test_capture_clash_carries_the_country_of_the_defended_province() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	map._capture_clash(0, 6)
+	assert_eq(CampaignBattle.pending["country"], "hills", "Helvetia lies among mountains")
+	assert_eq(CampaignBattle.pending["country_seed"], Country.seed_of("Gallic War", 6))
+	map._capture_clash(0, 1)
+	assert_false(CampaignBattle.pending.has("country"), "Aquitania declares none")
+
+
 func test_resume_applies_won_battle_result() -> void:
 	# Simulate returning from a battle the attacker won and confirm the map applies the
 	# outcome (province captured with the reported survivors) and clears the holder.

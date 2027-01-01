@@ -178,6 +178,13 @@ script under `demos/inputs/`:
   and promote back as they close.
   (`demos/inputs/campaign-deployment-gap.json` is the worked example.)
 
+- `country` and `country_seed` (optional) -- **fight on the ground of a kind of country**:
+  `country` names one of the kinds in `data/countries.json`, and `country_seed` is the place it is dealt from.
+  The patches lie between the two spawn lines and replace the map's own terrain.
+  A campaign battle sets the same two fields of `Battle` from the defended province,
+  with `Country.seed_of(<campaign name>, <province id>)` as the seed.
+  (`demos/inputs/ground-of-belgica-604.json` is the worked example.)
+
 - `drill` (optional bool, **default it to `true` unless the demo needs an enemy**) -- solo/
   no-opponent rehearsal: only the player army (team 0) deploys and the battle never auto-ends
   on "no enemies", so a unit can rehearse a maneuver with no combat. Set `"drill": true` for

@@ -2558,6 +2558,12 @@ so both armies start as far-tier marks and march before they fight.
 A province that declares nothing opens at the standard distance.
 See [Deployment distance](tactics.qmd#deployment-distance) in the tactics guide.
 
+**The ground of a province.**
+Some provinces say under their name what country they are: woods, marsh, hills or open country.
+A battle fought there is fought on such ground, and the same province has the same ground every time.
+A province that says nothing has the standard battlefield.
+See [The ground of a province](tactics.qmd#the-ground-of-a-province) in the tactics guide.
+
 **Diplomacy:** the right-hand panel lists every surviving rival. Click **Declare War** or
 **Sue for Peace** to change your stance. Suing for peace sets a truce that prevents
 re-declaring war for a few turns.
