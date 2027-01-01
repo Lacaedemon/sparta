@@ -292,7 +292,7 @@ static func lead_from(unit: Unit, right: bool) -> void:
 static func take_over(unit: Unit, guide: int, best: int, file: int) -> void:
 	unit.keep_guide_file = file
 	var face: Vector2 = GuideFlank.fronts(unit)[best].normalized()
-	var right: Vector2 = Vector2(-face.y, face.x)
+	var right: Vector2 = SoldierFollow.right_of(face)
 	var shift: Vector2 = right * (unit._sim_soldier_pos[best] - unit._sim_soldier_pos[guide]).dot(right)
 	unit.guide_path = _shifted(unit.guide_path, shift)
 	unit._guide_held_route = _shifted(unit._guide_held_route, shift)
