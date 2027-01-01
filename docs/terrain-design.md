@@ -102,7 +102,7 @@ layer that changes these same values.
 | Option | What the men do | Source |
 | --- | --- | --- |
 | Hold the line | Cross broken ground in battle line, each man dressing on his neighbours | Cynoscephalae and Pydna phalanxes |
-| Company columns | Companies in column with intervals; each captain leads by the best ground | Xenophon against the Colchians ([Anab. 4.8](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.8.8-4.8.14)) |
+| Company columns | Companies in column with intervals; each captain leads by the best ground | Xenophon against the Colchians ([Anab. 4.8](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.8.8-4.8.14)). Built as a form-up split: `scripts/CompanyColumns.gd` |
 | Halt and redress | File leaders stop and files close up before going on | Needs a source before it ships |
 | Oblique ford | Enter a river slanting with the stream's bend to come out on a broad front | Arrian on the Granicus |
 | Column ford | Cross in column and deploy on the far bank | Parmenion's expectation at the Granicus |

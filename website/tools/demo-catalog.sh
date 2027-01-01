@@ -108,6 +108,7 @@ DEMOS=(
   "both_lines_go_in|demos/inputs/both-lines-go-in-2488.json|30|600|720|input"
   "round_the_flank|demos/inputs/round-the-flank-2375.json|60|1440|640|input"
   "echelon_form_up|demos/inputs/echelon-oblique-form-up.json|30|650|720|input"
+  "company_columns|demos/inputs/company-columns-2135.json|30|1250|720|input"
   "tray_formation_deploy|demos/inputs/tray-formation-deploy.json|30|460|720|input"
   "countermarch|demos/inputs/countermarch-exelismos.json|30|560|640|input"
   "wheel_turn|demos/inputs/wheel-turn-oblique-move.json|30|440|720|input"
@@ -186,6 +187,7 @@ DEMOS=(
   # An undrilled block sent at an enemy off its front keeps its ranks as it sets off.
   "undrilled_attack_keeps_ranks|demos/inputs/undrilled-foot-attack-keeps-ranks-1806.json|30|180|720|input"
   "explicatio_half_file|demos/inputs/explicatio-half-file-1929.json|30|600|720|input"
+  "explicatio_marching|demos/inputs/unfold-on-the-march-1967.json|30|1080|720|input"
   "explicatio_inward|demos/inputs/explicatio-inward-1971.json|30|510|720|input"
   "explicatio_same_ground|demos/inputs/explicatio-same-ground-1971.json|30|330|720|input"
   "explicatio_keys|demos/inputs/explicatio-keys-1969.json|30|540|720|input"
@@ -223,6 +225,7 @@ DEMOS=(
   "horse_behind_a_thin_line|demos/inputs/horse-behind-a-thin-line-2140.json|30|360|720|input"
   "riders_round_the_ridge|demos/inputs/riders-round-the-ridge-2074.json|30|800|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
+  "call_to_all|demos/inputs/call-to-all-in-earshot-2262.json|30|420|720|input"
   "turn_about_by_rider|demos/inputs/turn-about-by-rider-2533.json|30|220|720|input"
   "whichever_suits|demos/inputs/whichever-suits-2261.json|30|360|720|input"
   "on_the_signal|demos/inputs/on-the-signal-2265.json|30|1000|900|input"

@@ -580,7 +580,7 @@ func _state(b: Node) -> String:
 
 
 func test_a_battle_whose_orders_travel_replays_tick_for_tick_and_rewinds() -> void:
-	for by in ["rider", "word_along_line", "trumpet", "all_means"]:
+	for by in ["rider", "word_along_line", "trumpet", "trumpet_to_all", "all_means"]:
 		await _replays_and_rewinds(by)
 
 

@@ -3006,11 +3006,17 @@ func _give_order(cmd: Dictionary) -> void:
 		return
 	cmd = cmd.duplicate()   # what the general adds to it goes out with the word, and into no record of the order
 	var marks: Dictionary = _marks_as_given(cmd) if int(cmd["target"]) == -1 else {}
-	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
+	var parcels: Array = OrderParcel.split(cmd, _unit_by_uid, marks)
+	var heard: Dictionary = {}
+	_dispatch.quiet = not get_tree().get_nodes_in_group("units").any(
+			func(u: Unit) -> bool: return u.state == UnitRef.State.FIGHTING)
+	if not parcels.is_empty() and _dispatch.reading() == OrderCarriage.Reading.TRUMPET_TO_ALL:
+		heard = _call_to_all(cmd, _unit_by_uid(int(parcels[0]["to"][0])).team, parcels)
+	for parcel in parcels:
 		var team: int = _unit_by_uid(int(parcel["to"][0])).team
 		var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
 		var signals: Array = []
-		if OrderParcel.can_signal(cmd, target, team):
+		if heard.is_empty() and OrderParcel.can_signal(cmd, target, team, _unit_by_uid):
 			signals = [OrderCarriage.Reading.FLAG]
 			# A call speaks to the whole army: it cannot single a unit out.
 			# At the signal, only those who wait for one have anything to do.
@@ -3018,7 +3024,26 @@ func _give_order(cmd: Dictionary) -> void:
 					else _team_units(team).filter(waits_for_signal)
 			if spoken_to.all(func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid)):
 				signals.push_front(OrderCarriage.Reading.TRUMPET)
-		_dispatch.send(parcel, team, signals, _team_units(team))
+		_dispatch.send(parcel, team, signals, _team_units(team), heard)
+
+
+## Where a call can say `cmd`, sound it for `team`: who hears it, by uid, and after how long. What it says
+## to those who were not picked out is added to `parcels`, and they are taken back from any subcommander.
+func _call_to_all(cmd: Dictionary, team: int, parcels: Array) -> Dictionary:
+	var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
+	if not OrderParcel.can_signal(cmd, target, team, _unit_by_uid):
+		return {}
+	var own: Array = _team_units(team)
+	var heard: Dictionary = _dispatch.hearers(team, own)
+	# At the signal, only those who wait for one have anything to do.
+	var spoken_to: Array = own if int(cmd["target"]) != ORDER_ON_SIGNAL else own.filter(waits_for_signal)
+	var others: Array = CallToAll.parcels(cmd, heard, spoken_to, func(u: Unit) -> Unit:
+		return CallToAll.nearest(u, _team_units(1 - team).filter(func(foe: Unit) -> bool:
+			return not is_fog_active() or _in_own_sight(u, foe))))
+	for parcel in others:
+		_revoke_delegation(parcel["to"])
+	parcels.append_array(others)
+	return heard
 
 
 ## `cmd`, which waits for the signal, as each of its units is told it beforehand: where to stand, or whom

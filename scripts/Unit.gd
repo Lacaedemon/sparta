@@ -7251,6 +7251,19 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 	var old_files: int = UnitFormation.frontage(self)
 	FilesFallBack.forget(self)   # the front the order gives is the block's now
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
+	var marching: bool = explicatio_drill != UnitFormation.ExplicatioDrill.NONE \
+			and MarchingExplicatio.can(self, old_files, target_files, explicatio_ground)
+	if marching and not MarchingExplicatio.is_ready(self):
+		if close_order == CloseOrderDrill.Reading.REFUSE and in_close_order(formation_mode):
+			drill_refused.emit(CloseOrderDrill.refusal("explicatio"))
+		else:
+			MarchingExplicatio.form_first(self, {"kind": "frontage", "from": old_files,
+					"files": files, "anchor_offset": anchor_offset, "pitch": file_pitch_wu(),
+					"drill": explicatio_drill, "held": held_flank, "side": explicatio_side,
+					"ground": explicatio_ground, "march": duplicatio_march,
+					"opening": explicatio_opening, "close_order": close_order})
+		return
+	IntervalsOpen.all_step_in(self)
 	_widens_when_square = {}
 	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and target_files > old_files \
 			and _stands_to_deal_explicatio(old_files, target_files):
@@ -7352,7 +7365,12 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		_explicatio_held = held_flank
 	if not back.is_empty():
 		_begin_duplicatio(back, target_files, _explicatio_held, duplicatio_march)
-	if frontage_override != old_files and dealt.is_empty() and back.is_empty():
+	if marching:
+		MarchingExplicatio.begin(self, old_files, split, explicatio_drill, inward,
+				explicatio_opening)
+		_explicatio_ground = explicatio_ground
+		_explicatio_held = held_flank
+	elif frontage_override != old_files and dealt.is_empty() and back.is_empty():
 		send_to_new_places(_reshape_timeout(old_files))
 	note_front_depth()   # a narrower frontage deepens the block
 
@@ -9140,7 +9158,9 @@ var _explicatio_reverse: bool = false
 var _drill_opening: bool = false
 var _opening_then: Dictionary = {}
 # The drilled widen that waits for the block's ranks to come square (SquaresFirst), as _opening_then
-# holds one, with the files the block stood on when it was given ("from"); {} when none waits.
+# holds one, with the files the block stood on when it was given ("from"); {} when none waits. On the
+# march ("marching", MarchingExplicatio) it waits for the block to form in open order, or holds the files
+# whose men wait for their intervals ("shut") with the drill, the opening and the widen after it ("next").
 var _widens_when_square: Dictionary = {}
 var _duplicatio_returning: PackedByteArray = PackedByteArray()
 var _duplicatio_steer: PackedVector2Array = PackedVector2Array()
@@ -12867,6 +12887,8 @@ func order_summary() -> String:
 		# names the drill it opens for rather than "Holding position".
 		if _drill_opening:
 			return "Opening order (%s)" % opening_for()
+		if _widens_when_square.has("marching"):
+			return "Opening out (explicatio)"
 		if not _widens_when_square.is_empty():
 			return "Dressing ranks (explicatio)"
 		# A maneuver in flight reads straight off the queue (phase 2): the drills and the
@@ -14809,7 +14831,7 @@ func to_snapshot_dict() -> Dictionary:
 		"explicatio_reverse": _explicatio_reverse,
 		"drill_opening": _drill_opening,
 		"opening_then": _opening_then.duplicate(),
-		"widens_when_square": _widens_when_square.duplicate(),
+		"widens_when_square": _widens_when_square.duplicate(true),
 		"duplicatio_returning": _duplicatio_returning.duplicate(),
 		"duplicatio_march": _duplicatio_march,
 		"duplicatio_facing_owned": _duplicatio_facing_owned,
@@ -15369,7 +15391,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_explicatio_reverse = bool(d.get("explicatio_reverse", false))
 	_drill_opening = bool(d.get("drill_opening", false))
 	_opening_then = (d.get("opening_then", {}) as Dictionary).duplicate()
-	_widens_when_square = (d.get("widens_when_square", {}) as Dictionary).duplicate()
+	_widens_when_square = (d.get("widens_when_square", {}) as Dictionary).duplicate(true)
 	_duplicatio_returning = (d.get("duplicatio_returning", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_duplicatio_march = int(d.get("duplicatio_march", DuplicatioMarch.Reading.WALK))

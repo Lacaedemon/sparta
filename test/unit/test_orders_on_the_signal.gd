@@ -156,6 +156,20 @@ func test_men_who_see_the_signal_before_the_rider_comes_go_as_he_arrives() -> vo
 	assert_gt(told, 60)
 
 
+func test_a_call_to_all_in_earshot_is_the_signal_for_every_unit_that_waits() -> void:
+	var b: Node = _battle([_spec(0, 600, 700), _spec(0, 800, 700), _spec(0, 1000, 700), _spec(1, 800, 2000)],
+			"trumpet_to_all")
+	await _ticks(2)
+	b._dispatch.posts[0] = Vector2(800, 600)
+	for uid in 2:
+		b._signal_orders.hold({"units": [uid], "x": 600.0 + 200.0 * uid, "y": 1000.0, "target": -1, "mode": 0})
+	assert_true(b.enqueue_signal([0]), "only the first is picked out")
+	await _ticks(120)
+	for uid in 2:
+		assert_almost_eq(b.unit_by_uid(uid).current_order.target_pos.y, 1000.0, 1.0, "he waited, and heard it")
+	assert_null(b.unit_by_uid(2).current_order, "told nothing beforehand, he does not go in at the foe")
+
+
 func test_an_earlier_march_that_comes_late_leaves_the_held_order_alone() -> void:
 	var standing := OrderStanding.new()
 	var b: Node = _battle([_spec(0, 800, 400)])

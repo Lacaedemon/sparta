@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/call-to-all-in-earshot-2262.json",
+  "caption": "A trumpet call that every unit in earshot obeys. Only the second of the four blocks is picked out and sent at the foe before it. All four go in, each at the foe nearest it. The fourth stands behind a hill from the general: it hears the call two seconds later, from the trumpeter of the block beside it, and the ring round it marks the call on its way.",
+  "fixed_fps": 30,
+  "max_frames": 420,
+  "fps": 30,
+  "width": 720
+}
