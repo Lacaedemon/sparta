@@ -848,11 +848,14 @@ A drill stalled at the clip's end is also reported by its own verdict, `drill_st
 which never fails the clip but carries a warning (`WARN` in the analyzer's output,
 `drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
 whose worst is the number of men still following.
-It warns when men still follow, not one of them taking his place,
+It warns when men still follow, not one of them taking his place
+and no man of the block moving more than a twentieth of the grid pitch,
 over a run of samples that ends the clip and spans at least `DRILL_STALL_SECONDS` (one second).
 Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every clip where men still walk in a drill
 and every clip whose `misslotted` reading changed, only `explicatio-held-against-rock-1967`
 (men the rock holds short) was reported, on every seed run.
+On 2026-12-31, with the men required to stand still, seed run 0 over 19 clips of files doubled
+reported the two clips that stage men held by rock, that one and `explicatio-files-first-rock-2011`, and no other.
 A drill still under way, a drill begun at the last sample, a single sample,
 and final samples closer than that say nothing of a stall and are not reported.
 Whether a stall is meant (men held short against terrain) or a fault is the reader's to judge.
