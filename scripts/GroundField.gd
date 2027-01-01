@@ -62,6 +62,16 @@ func river_depth_at(pos: Vector2) -> float:
 	return depth
 
 
+## Which way the river water at `pos` runs, and how fast: the fastest where rivers meet, zero on dry ground.
+func river_current_at(pos: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	for river in rivers:
+		var here: Vector2 = river.current_at(pos)
+		if here.length_squared() > out.length_squared():
+			out = here
+	return out
+
+
 ## Which way the ground at `pos` climbs, as rise over run: the first river holding `pos` says.
 ## Zero everywhere else, the field being flat.
 func slope_at(pos: Vector2) -> Vector2:

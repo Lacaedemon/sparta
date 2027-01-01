@@ -4050,6 +4050,11 @@ A custom map can run a river across the field, dark where it is deep and pale at
 - **Men in the water stand badly** --- the water takes weight off their feet,
   so a blow knocks them back or down more easily than the men on the bank.
   Hold the far bank and let the enemy come to you through the ford.
+- **A river may run fast** --- the whiter its ripples, the faster the water.
+  It slows men who wade across it, and leaves them less grip to stand a blow with.
+  In 1 m of water a stream of about 1 m/s, a slow walk, carries a man on foot off his feet.
+  A horse stands in more than twice that.
+  So a ford that is shallow enough can still be closed to your infantry and open to your cavalry (@fig-swift-ford).
 - **Units find the ford** --- order a unit over and it goes the shortest way with a ford in it.
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
   go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
@@ -4129,6 +4134,22 @@ The one from below stands while the other goes round it, and then both go on to 
 
 Two blocks of 28 infantry set off side by side.
 The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over first.
+:::
+
+::: {#fig-swift-ford .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/swift_ford.jpg">
+  <source src="media/swift_ford.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+24 spearmen and 9 horsemen are ordered straight over a river that runs at 1.3 m/s, to the right.
+The near ford is 1 m deep, and the horse take it.
+The stream there would carry a man on foot off his feet, so the spearmen go round by the far ford, half a metre deep.
 :::
 
 ::: {#fig-strung-out .demo}
