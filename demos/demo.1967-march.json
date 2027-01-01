@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/unfold-on-the-march-1967.json",
+  "caption": "A column of 36 spearmen, 3 files of 12, marches up the field. B is pressed twice, and it unfolds to 6 files and then to 12 without a halt. The files open out from the guide on the right, and the rear half of each file walks up the interval beside it once that is open. Until now a block on the march changed its width by sending each man sideways to a new place, and men brushed past each other.",
+  "fixed_fps": 30,
+  "max_frames": 1080,
+  "fps": 15,
+  "width": 720
+}

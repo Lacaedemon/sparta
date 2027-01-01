@@ -186,6 +186,7 @@ DEMOS=(
   # An undrilled block sent at an enemy off its front keeps its ranks as it sets off.
   "undrilled_attack_keeps_ranks|demos/inputs/undrilled-foot-attack-keeps-ranks-1806.json|30|180|720|input"
   "explicatio_half_file|demos/inputs/explicatio-half-file-1929.json|30|600|720|input"
+  "explicatio_marching|demos/inputs/unfold-on-the-march-1967.json|30|1080|720|input"
   "explicatio_inward|demos/inputs/explicatio-inward-1971.json|30|510|720|input"
   "explicatio_same_ground|demos/inputs/explicatio-same-ground-1971.json|30|330|720|input"
   "explicatio_keys|demos/inputs/explicatio-keys-1969.json|30|540|720|input"
