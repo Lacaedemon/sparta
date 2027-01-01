@@ -77,6 +77,9 @@ exclude = [
   # the runner's requests with HTTP 403 (2026-12-30, in two runs). Only these two pages are skipped.
   "^https://research\\.bond\\.edu\\.au/en/publications/resisting-arrest-analysis-of-different-prone-body-positions-on-ti-3/$",
   "^https://scholars\\.uky\\.edu/en/publications/the-effects-of-military-body-armour-on-the-lower-back-and-knee-me/$",
+  # Bergh and Ekblom 1979, the record of the study linked from docs/terrain-design.md: scilit.com refuses
+  # the runner's request with HTTP 403. Only this page is skipped.
+  "^https://scilit\\.com/publications/baf11b09fc551c28d024736089a39fa4$",
   # spotterup.com rejects lychee's automated request with HTTP 415
   # (Unsupported Media Type) even though the page loads fine in a browser —
   # the same false-positive pattern as pixabay/opengameart above. Linked as a

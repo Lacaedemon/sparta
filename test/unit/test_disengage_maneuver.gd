@@ -150,6 +150,7 @@ func test_disengage_uses_a_unique_order_sentinel() -> void:
 		BattleScript.ORDER_FRONTAGE_ONLY, BattleScript.ORDER_WHEEL, BattleScript.ORDER_NUDGE,
 		BattleScript.ORDER_STANCE_ONLY, BattleScript.ORDER_COUNTERMARCH,
 		BattleScript.ORDER_UNIT_SETTINGS_ONLY, BattleScript.ORDER_TURN_IN_PLACE,
+		BattleScript.ORDER_ON_SIGNAL,
 	]
 	assert_false(sentinels.has(BattleScript.ORDER_DISENGAGE),
 		"ORDER_DISENGAGE doesn't collide with any existing order-target sentinel")

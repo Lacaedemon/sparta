@@ -59,6 +59,7 @@ res://test/unit/test_charge_ground.gd	18
 res://test/unit/test_chase_order.gd	0
 res://test/unit/test_close_order_drill.gd	545
 res://test/unit/test_close_tier_rout_speed.gd	112
+res://test/unit/test_cold_water.gd	60
 res://test/unit/test_collision_knockback_battle.gd	308
 res://test/unit/test_combat_reface_wheel.gd	1
 res://test/unit/test_comes_up_beyond_the_ford.gd	200

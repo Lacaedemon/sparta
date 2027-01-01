@@ -754,9 +754,11 @@ func test_a_sample_with_every_man_still_walking_holds_no_reading_and_the_walkers
 
 
 ## The drill_stalled verdict of a unit whose men still following number `following_men` at
-## samples `ticks` (DemoDefects.drill_stalled_verdict reads only those two series).
-func _stall(ticks: Array, following_men: Array) -> Dictionary:
-	return DemoDefects.drill_stalled_verdict(1, {"ticks": ticks, "following_men": following_men})
+## samples `ticks`, one man of the block walking `step` wu between samples.
+func _stall(ticks: Array, following_men: Array, step: float = 0.0, tps: float = 60.0) -> Dictionary:
+	var pos: Array = range(ticks.size()).map(func(k: int) -> Array: return [[0.0, 0.0], [9.0, step * k]])
+	return DemoDefects.drill_stalled_verdict(1, {"ticks": ticks, "following_men": following_men, "pos": pos},
+			SPACING * DemoDefects.DRILL_STILL_FRAC, tps)
 
 
 func test_a_drill_stalled_at_the_clips_end_is_reported_without_failing_it() -> void:
@@ -776,8 +778,31 @@ func test_a_drill_stalled_at_the_clips_end_is_reported_without_failing_it() -> v
 	var span: int = int(DemoDefects.DRILL_STALL_SECONDS * 60.0)
 	assert_true(bool(_stall([0, 30, 30 + span], [30, 24, 24])["warn"]),
 			"the same count across DRILL_STALL_SECONDS is a stall")
-	assert_false(bool(DemoDefects.drill_stalled_verdict(1, {"ticks": [0, 30, 30 + span],
-			"following_men": [30, 24, 24]}, 120.0)["warn"]), "at twice the tick rate the same ticks are half a second")
+	assert_false(bool(_stall([0, 30, 30 + span], [30, 24, 24], 0.0, 120.0)["warn"]),
+			"at twice the tick rate the same ticks are half a second")
+
+
+func test_the_last_man_of_a_drill_still_walking_up_is_no_stall() -> void:
+	assert_false(bool(_stall([0, 30, 60, 90], [1, 1, 1, 1], 15.0)["warn"]),
+			"the count holds only because he has not arrived")
+	assert_true(bool(_stall([0, 30, 60, 90], [1, 1, 1, 1], 0.1)["warn"]), "a man who sways has stopped")
+
+
+func test_a_rider_off_his_place_counts_as_no_man_still_following() -> void:
+	# He rides a runner down while his drill flag still stands: left out of the men walking, and so
+	# of the men a stall counts.
+	var slots: Array = _grid(6, 4, SPACING)
+	var flags: Array = []
+	for i in range(24):
+		flags.append(1 if i == 23 else 0)
+	var snaps: Array = [0, 30, 60, 90].map(
+			func(tick: int) -> Dictionary: return _drill_snap(tick, slots, slots, flags))
+	assert_true(bool(_verdict(DemoDefects.analyze(snaps), "drill_stalled")["warn"]), "precondition: one man still following")
+	for snap in snaps:
+		snap["units"][0]["soldiers_full"]["chasing"] = flags
+	var read: Dictionary = _verdict(DemoDefects.analyze(snaps), "drill_stalled")
+	assert_false(bool(read["warn"]))
+	assert_eq(int(read["worst"]), 0)
 
 
 func test_a_stalled_drill_in_a_transcript_carries_a_drill_stalled_warning() -> void:

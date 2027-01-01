@@ -8,7 +8,8 @@ extends RefCounted
 ## its own trumpeter, beside its herald and its signalman (Asclepiodotus, Tactics 2.9 and 6.3). That he
 ## sounds the general's call again for the next is our inference.
 ##
-## The call names nobody: a unit that was not picked out goes in at the foe nearest it, if it sees one.
+## The call names nobody: a unit that was not picked out goes in at the foe nearest it, if it sees one. Where
+## the call is the signal for what units were told beforehand, all who wait for it do as they were told.
 
 
 ## How long the call sounded at `from` takes to each unit of `own` it reaches, in seconds by uid. A
@@ -38,7 +39,7 @@ static func hearers(from: Vector2, rules: Dictionary, terrain: Array, own: Array
 	return heard
 
 
-## What `cmd` says to the units of `own` that hear it (`heard`, hearers) and were not picked out for it, as
+## What `cmd` says to those of `own` who hear it (`heard`, hearers) and were not picked out for it, as
 ## OrderParcel.split's parcels. `foe_of` gives the foe a unit would go in at, or null.
 static func parcels(cmd: Dictionary, heard: Dictionary, own: Array, foe_of: Callable) -> Array:
 	var out: Array = []
@@ -47,7 +48,7 @@ static func parcels(cmd: Dictionary, heard: Dictionary, own: Array, foe_of: Call
 		if not heard.has(u.uid) or picked.has(u.uid):
 			continue
 		match int(cmd["target"]):
-			OrderParcel.BattleRef.ORDER_DISENGAGE:
+			OrderParcel.BattleRef.ORDER_DISENGAGE, OrderParcel.BattleRef.ORDER_ON_SIGNAL:
 				out.append(_to(u, cmd, {}))
 			OrderParcel.BattleRef.ORDER_CANCEL_ONLY:
 				for i in range(u.orders.size() - 1, -1, -1):   # halt: it drops all it had to do

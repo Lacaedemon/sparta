@@ -28,7 +28,7 @@ static func _decode_order(o: Dictionary) -> Dictionary:
 		entry["group_attack"] = int(o["group_attack"])
 	if o.has("gait"):
 		entry["gait"] = int(o["gait"])
-	for key in ["knockback_indefinite", "between_steps"]:
+	for key in ["knockback_indefinite", "between_steps", "on_signal"]:
 		if o.has(key):
 			entry[key] = bool(o[key])
 	if o.has("form_up_group"):
