@@ -44,6 +44,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Group-order mode | <kbd>X</kbd> cycles focused ↔ distributed (<kbd>Shift</kbd> + <kbd>X</kbd> cycles the other way) · or **control bar** --- spreads a multi-unit attack across nearby enemies, or a multi-unit relief across nearby engaged friendlies ([passage of lines](tactics.qmd#passage-of-lines)) |
 | Relieve a friendly | **Right-click** an engaged friendly outside the selection --- the fresh unit takes over the fight and the tired one falls back. With several fresh units selected and distributed mode on, each pairs with its own nearby engaged friendly instead of piling onto the one clicked |
 | Add waypoint | **Shift + Right-click** (chain several move points). A unit sent back the way it came [turns about first](tactics.qmd#fig-there-and-back) |
+| March in line | <kbd>Alt+L</kbd> makes units you send off together wait for each other, so that they stay level (press again for each at its own pace). See [Tactics](tactics.qmd#march-in-line) |
 | Order that waits for the signal | <kbd>Alt+G</kbd> makes the next order wait (press again, or <kbd>Esc</kbd>, to take that back) · <kbd>Alt+Shift+G</kbd> gives the signal to the selection, or to every unit that waits when none is selected. See [Tactics](tactics.qmd#on-the-signal) |
 | Order stance | <kbd>H</kbd> hold · <kbd>F</kbd> flank · <kbd>R</kbd> rear · <kbd>K</kbd> skirmish · <kbd>G</kbd> support · <kbd>J</kbd> cycle charge · <kbd>Esc</kbd> clear |
 | Set stance in place | <kbd>Ctrl</kbd> + a stance key writes that stance on the selection immediately --- no move/attack order needed |
@@ -54,7 +55,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Schiltron | <kbd>Shift</kbd> + <kbd>O</kbd> jumps straight to Schiltron, the harder-bracing anti-cavalry variant (press again to drop back to Normal) · or click **0.45 m Schiltron** in the control bar |
 | Shielded stances | <kbd>L</kbd> shield wall · <kbd>U</kbd> testudo (each toggles back to Normal) · or click **0.34 m Shield Wall** / **0.27 m Testudo** in the control bar menu |
 | Line width | <kbd>[</kbd> narrower · <kbd>]</kbd> wider, or **drag a flank grip** |
-| File-doubling | <kbd>B</kbd> explicatio (broader + shallower) · <kbd>N</kbd> duplicatio (narrower + deeper) · <kbd>Shift+B</kbd> / <kbd>Ctrl+B</kbd> anchored explicatio (right / left flank held fixed) · <kbd>Alt+B</kbd> / <kbd>Alt+Shift+B</kbd> / <kbd>Alt+Ctrl+B</kbd> / <kbd>Alt+Ctrl+Shift+B</kbd> choose the explicatio's drill / side / ground / opening (each press steps to the next reading; the control bar shows the choice) · <kbd>Alt+N</kbd> choose how <kbd>N</kbd> marches the men back when it undoes an explicatio (walk / face about; the control bar shows it) · <kbd>Alt+Shift+N</kbd> choose what a drill does when ordered to a block in close order (open out first / refuse) |
+| File-doubling | <kbd>B</kbd> explicatio (broader + shallower) · <kbd>N</kbd> duplicatio (narrower + deeper) · <kbd>Shift+B</kbd> / <kbd>Ctrl+B</kbd> anchored explicatio (right / left flank held fixed) · <kbd>Alt+B</kbd> / <kbd>Alt+Shift+B</kbd> / <kbd>Alt+Ctrl+B</kbd> / <kbd>Alt+Ctrl+Shift+B</kbd> choose the explicatio's drill / side / ground / opening (each press steps to the next reading; the control bar shows the choice) · <kbd>Alt+N</kbd> choose how <kbd>N</kbd> marches the men back when it undoes an explicatio (walk / face about / two countermarches; the control bar shows it) · <kbd>Alt+Shift+N</kbd> choose what a drill does when ordered to a block in close order (open out first / refuse) |
 | Drill turn in place | <kbd>V</kbd> about-face (180°) · <kbd>Q</kbd> quarter-turn left · <kbd>E</kbd> quarter-turn right |
 | Turn and unfold (combo) | <kbd>Shift+Q</kbd> quarter-turn left then explicatio · <kbd>Shift+E</kbd> quarter-turn right then explicatio (the frontage doubles across the NEW facing) |
 | Countermarch (exelismos) | <kbd>Shift+V</kbd> Choral/Persian (same ground) · <kbd>Ctrl+V</kbd> Macedonian (withdraw) · <kbd>Ctrl+Shift+V</kbd> Laconian (advance) |
@@ -805,7 +806,7 @@ Horsemen, squares and foot whose men keep no files still countermarch as one bod
 
 All four drills fire from a standstill only: a unit that is marching, fighting, or
 already mid-maneuver carries on, and tells you why it does not drill.
-A unit with no foe within about 30 m does not drill either.
+A unit far from every foe drills just the same.
 While one runs, the info panel reports it
 ("About-facing", "Quarter-turning", "Wheeling", "Countermarching (Macedonian)"), and any
 fresh order cancels the drill where it stands.
@@ -842,6 +843,21 @@ Right, Laconian: the leader goes back past his whole file and the men follow him
 Wheel (circumductio): the line swings 90&deg; about its standing flank file ---
 the near flank holds while the far flank marches a wide arc --- reorienting the
 whole block without breaking its ranks. Wheeled right (C), then back left (Z).
+:::
+
+::: {#fig-drills-far-from-the-foe .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/drills_far_from_the_foe.jpg">
+  <source src="media/drills_far_from_the_foe.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Drills with the only foe more than 60 m away.
+The spears on the left wheel to the right, while the swords on the right face about and then turn to a flank.
 :::
 
 **Zoom in to see the soldiers.** From the usual overview each regiment is a block of
@@ -1488,7 +1504,7 @@ The file beside the rock stands, the rest open out away from it,
 and then the rear men step up between the files.
 :::
 
-A right-drag that gives a block another number of files re-forms it where it stands, in any order, while **Reform before move** is on.
+A right-drag that gives a block another number of files re-forms it where it stands, in any order, while **Reform before move** is on and there is room beside it.
 Each man is given his new place with the order.
 In drilled foot no two men are sent opposite ways past each other, though their ways may still cross at a slant.
 Cavalry and levies are not sorted this way.
@@ -1557,7 +1573,8 @@ The front rank keeps its line throughout.
 **Facing about on the way back.**
 The sources say the men "counter-march" back to their stations (Asclepiodotus 10.20, Aelian 29.3), and a countermarch turns the men about (Asclepiodotus 10.13 to 10.15).
 Neither says which countermarch, so the walk above, facing front, is the game's own reading and stays the default.
-Press <kbd>Alt+N</kbd> before <kbd>N</kbd> to choose the face-about reading instead; each press steps between the two, and a message names the choice.
+Press <kbd>Alt+N</kbd> before <kbd>N</kbd> to choose the face-about reading instead.
+Each press steps to the next of three readings, and a message names the choice.
 The control bar's Duplicatio button, beside the Explicatio button, shows the reading the next <kbd>N</kbd> uses, and pressing it steps the reading too.
 Each man of an interval then faces about where he stands, marches back down the interval with its rear man leading, and faces front again on his station.
 Every man turns through his own facing at the drill's pace rather than in a snap, and the men who stayed in the files do not turn.
@@ -1578,6 +1595,32 @@ That they face front again at their stations, and that the column keeps its orde
 
 The face-about reading: a block of 48 Spearmen in open order unfolds from 6 files to 12 (B); Alt+N chooses the reading, and N folds it back.
 The 24 men of the intervals face about, march back down them, and face front again on their stations.
+:::
+
+**Back by two countermarches.**
+Asclepiodotus describes each countermarch by itself (10.13 to 10.15), and done once it leaves a column facing the rear.
+Two of them bring every man back to his own station, and that is the third reading <kbd>Alt+N</kbd> offers.
+First the man at the head of each column faces about and goes down past all the men behind him, and each of them follows in turn.
+The column then stands behind the men who stayed, facing the rear.
+Then its head and its last man change places, the others going by each other between them, and the column faces front again.
+Last, each man steps across behind his own file, and the files close up.
+No source says that two were done, or which two, so this too is the game's own reading.
+It takes more than twice as long as facing about, so keep it for when no enemy is near.
+Where every second man went up, a man's station lies between two who stayed and no column can end there, so those men face about instead.
+
+::: {#fig-two-countermarches .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/two_countermarches.jpg">
+  <source src="media/two_countermarches.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Four half-files go back from the intervals by two countermarches.
+Each column goes about to the rear, man after man, and then to the front again.
 :::
 
 ::: {#fig-file-doubling .demo}
@@ -1826,6 +1869,25 @@ they already stand**, so each marches to the nearest slice without crossing a ne
 hold **Shift** while you drag to place them in **selection order** instead (the first unit
 you picked takes the left flank). The preview shows every unit's slice, file count, and the
 active split mode before you release.
+
+A unit that is to stand wider than it does now widens where it stands, if the ground beside it is free.
+With rock or a friend on that ground, it marches off on the front it has and widens at its place in the line.
+
+::: {#fig-side-by-side .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/side_by_side.jpg">
+  <source src="media/side_by_side.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks of infantry stand side by side and are dragged into one line of 19 files each.
+The one on the right has free ground beside it and widens where it stands.
+The one on the left then has no room, so it marches off on its 10 files and widens at its place in the line.
+:::
 
 ::: {#fig-form-up-modes .demo}
 
@@ -2429,6 +2491,24 @@ What is left of each regiment after a battle goes back to the campaign:
 - A regiment that comes through a fight has learnt from it, and its training goes up.
 - An army that stays where it is for a turn gets part of its morale back.
 
+**Each side raises its own kinds of regiment**, and in *The Gallic War* they are these:
+
+::: {#tbl-campaign-rosters}
+
+| Side | Its regiments | The source |
+| --- | --- | --- |
+| Rome | Mostly infantry, with some archers and a little cavalry. | Caesar had Numidian and Cretan archers with his legions (*Gallic War* 2.7). |
+| Gallic tribes | Infantry, with about one regiment of horse to two of foot, and some archers. | Gauls fought better on horseback than on foot (Strabo 4.4.2), and had a great many archers (*Gallic War* 7.31). |
+| Germanic tribes | Nearly half cavalry, with spearmen and infantry, and no archers. | They brought 6,000 horsemen against Caesar (*Gallic War* 1.48), and their foot closed up in a phalanx (1.52). |
+
+The regiments of each side in *The Gallic War*.
+Who each side had is from the sources, and how many of each is the game's own choice.
+:::
+
+Spearmen stop cavalry, and only the Germans have them here.
+A province goes on raising the kinds it began with, whoever holds it.
+In *The Four Kingdoms* all sides raise the same.
+
 **Your provinces raise new men.** At the end of your turn each province raises a fifth of the army it began the war with,
 or half of that if you conquered it.
 The line at the bottom of the map tells you how many joined your armies.
@@ -2479,8 +2559,12 @@ The campaign clock's controls. Time pauses on its own when a campaign is won.
 :::
 
 Speed changes how fast the days pass, never what happens in them, so the same moves
-play out identically at 1x and at 8x. Time freezes for the whole world while a
-tactical battle is fought and picks up where it left off when you return.
+play out identically at 1x and at 8x.
+
+**A battle takes time.**
+The whole world waits while you fight one.
+When you return, the clock goes on by as long as the battle lasted: a battle of six minutes costs every realm six minutes, so "Day 1, 00:00" becomes "Day 1, 00:06".
+Battles settled on the map are charged in the same way, your rivals' among them.
 
 Turn order still decides who moves: the clock is the timeline the campaign layer's
 later phases hang march times, supply, and truce expiry on, so for now it counts the
@@ -2497,6 +2581,12 @@ A clash over an open plain can open wider than the standard 18 m between the fro
 so both armies start as far-tier marks and march before they fight.
 A province that declares nothing opens at the standard distance.
 See [Deployment distance](tactics.qmd#deployment-distance) in the tactics guide.
+
+**The ground of a province.**
+Some provinces say under their name what country they are: woods, marsh, hills or open country.
+A battle fought there is fought on such ground, and the same province has the same ground every time.
+A province that says nothing has the standard battlefield.
+See [The ground of a province](tactics.qmd#the-ground-of-a-province) in the tactics guide.
 
 **Diplomacy:** the right-hand panel lists every surviving rival. Click **Declare War** or
 **Sue for Peace** to change your stance. Suing for peace sets a truce that prevents

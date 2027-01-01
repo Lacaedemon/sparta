@@ -333,6 +333,13 @@ var gait: int = -1
 var haste: bool = false
 ## The front the block keeps on this march, as the line it was ordered off with does (LineFront), or ZERO.
 var line_front: Vector2 = Vector2.ZERO
+## The uids of the units sent off together to march in line, its own among them (MarchInLine); empty when
+## each goes by itself.
+var abreast: Array = []
+## How long it has stood on this march for a neighbour in that line, in seconds, since he last came nearer by
+## some way, and how far behind he was then; 0 while it goes on.
+var halted_in_line: float = 0.0
+var line_lag: float = 0.0
 ## STANCE target order_mode (Battle.OrderMode) to write on the unit; -1 = leave unchanged.
 var stance: int = -1
 ## STANCE rank-relief mode toggle (Battle.RankRelief): LEAVE keeps the unit's current
@@ -516,6 +523,9 @@ func to_dict() -> Dictionary:
 		"gait": gait,
 		"haste": haste,
 		"line_front": line_front,
+		"abreast": abreast.duplicate(),
+		"halted_in_line": halted_in_line,
+		"line_lag": line_lag,
 		"stance": stance,
 		"rank_relief": rank_relief,
 		"weapon": weapon,
@@ -577,6 +587,9 @@ static func from_dict(d: Dictionary) -> Order:
 	o.gait = int(d.get("gait", -1))
 	o.haste = bool(d.get("haste", false))
 	o.line_front = d.get("line_front", Vector2.ZERO)
+	o.abreast = d.get("abreast", []).duplicate()
+	o.halted_in_line = float(d.get("halted_in_line", 0.0))
+	o.line_lag = float(d.get("line_lag", 0.0))
 	o.stance = int(d.get("stance", -1))
 	o.rank_relief = int(d.get("rank_relief", 0))
 	o.weapon = int(d.get("weapon", 0))

@@ -138,7 +138,7 @@ res://test/unit/test_gap_off_line.gd	270
 res://test/unit/test_gap_turns.gd	23
 res://test/unit/test_general.gd	0
 res://test/unit/test_give_ground_order.gd	0
-res://test/unit/test_gives_way.gd	773
+res://test/unit/test_gives_way.gd	850
 res://test/unit/test_giving_ground.gd	85
 res://test/unit/test_goes_as_turned.gd	403
 res://test/unit/test_goes_in.gd	147
@@ -193,6 +193,7 @@ res://test/unit/test_man_perception.gd	0
 res://test/unit/test_man_perception_cost.gd	2
 res://test/unit/test_march_gains_speed.gd	1
 res://test/unit/test_march_held.gd	198
+res://test/unit/test_march_in_line.gd	165
 res://test/unit/test_march_keeps_ordered_pace.gd	41
 res://test/unit/test_march_near_mark.gd	148
 res://test/unit/test_march_round_friends.gd	2987
@@ -200,6 +201,7 @@ res://test/unit/test_march_to_contact_battle.gd	1
 res://test/unit/test_march_to_contact_order.gd	1
 res://test/unit/test_marching_explicatio.gd	530
 res://test/unit/test_marching_near_quarter_square.gd	0
+res://test/unit/test_mark_soon_free.gd	110
 res://test/unit/test_melee_front_line.gd	66
 res://test/unit/test_melee_front_line_anchored.gd	0
 res://test/unit/test_melee_front_line_geometry.gd	0
@@ -438,6 +440,7 @@ res://test/unit/test_troops_come_back_from_a_chase.gd	24
 res://test/unit/test_turn_explicatio_battle.gd	22
 res://test/unit/test_turn_explicatio_combo.gd	14
 res://test/unit/test_turn_on_the_run.gd	12
+res://test/unit/test_two_countermarches.gd	35
 res://test/unit/test_uncrossed_deal.gd	37
 res://test/unit/test_unit.gd	3
 res://test/unit/test_unit_brace.gd	0
@@ -461,6 +464,7 @@ res://test/unit/test_wheel.gd	9
 res://test/unit/test_wheel_among_friends.gd	176
 res://test/unit/test_wheel_battle.gd	194
 res://test/unit/test_wheel_turn_maneuver.gd	7
+res://test/unit/test_widens_at_mark.gd	33
 res://test/unit/test_widens_beside_friends.gd	344
 res://test/unit/test_word_to_general.gd	104
 res://test/unit/test_world_scale.gd	6

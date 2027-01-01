@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "A battle's length is charged to the clock of the campaign map, which a recorded battle cannot film. The pull request shows the map's readout after a battle as a picture, and the tests read the clock before and after one."
+}

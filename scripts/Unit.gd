@@ -997,6 +997,10 @@ var _fallback_mirror_x: bool = false
 # drag-to-form-up order so the unit deploys facing the dragged line rather than its
 # march direction. Vector2.ZERO means "keep the march facing" (no deploy turn).
 var deploy_facing: Vector2 = Vector2.ZERO
+## The files it is to form up on at its mark, as `deploy_facing` is the way it is to face there, when it
+## had no room to take that front where it stood (WidensAtMark); 0 when it has the front it was ordered.
+## It stays while its men form on it there (WidensAtMark.forming), until the block is given another front.
+var front_at_mark: int = 0
 # A commanded heading held throughout a move order so the unit translates toward
 # its target WITHOUT turning to face travel -- the side-step maneuver (a small
 # lateral shift shuffles sideways instead of pivoting). The unit also moves at a
@@ -2206,6 +2210,8 @@ var _march_box: Rect2 = Rect2()
 var _held_up_by: int = -1
 # The uid of the friend it stands and lets go by first, where each held the other up (GivesWay), or -1.
 var _gives_way_to: int = -1
+# Whether it stands short of its mark till friends there have gone on (MarkSoonFree).
+var _waits_for_mark: bool = false
 # How near its mark the march has come (INF before its first look, _think), and for how many seconds it
 # has come no nearer (_comes_no_nearer).
 var _march_nearest: float = INF
@@ -4284,6 +4290,7 @@ func _think(delta: float) -> void:
 		# elsewhere in this tick. Intermediate waypoints pop on position alone, so a queued
 		# route rolls through each corner at pace instead of halting leg by leg, unless the
 		# next leg goes back the way it came (NextLeg.goes_back).
+		MarchInLine.step(self, delta)
 		var on_last_leg: bool = not _has_queued_move_leg()
 		# A block keeping on its men marches by its guide (guide_route): the march is done when he
 		# has walked it (SoldierKeepingGuide.arrived), and `position` only reads where the men are.
@@ -4309,7 +4316,17 @@ func _think(delta: float) -> void:
 		# Or the block has come as far as its men can, some held short of their places at the mark
 		# by what stands there (MarchHeld), or to the edge of water it cannot pass: the march is over.
 		var held: bool = not on_guide and MarchHeld.arrived(self, mark) or RiverCrossing.ends_march(self, mark)
-		if on_guide and not arrived and not held:
+		var waited: bool = _waits_for_mark
+		_waits_for_mark = arrived and (on_guide or mark != move_target) and MarkSoonFree.held_by(self) != null
+		if _waits_for_mark:
+			state = State.IDLE   # he stands at ease short of them till they have left his mark
+			_current_speed = 0.0
+			_approach_velocity = Vector2.ZERO
+		elif waited or on_guide and arrived and MarkSoonFree.lies_open(self):
+			guide_way = PackedVector2Array()   # it is free now: he looks for his way there afresh
+			_kept_way = {}
+			state = State.MOVING
+		elif on_guide and not arrived and not held:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
 		elif not on_guide and not held \
@@ -4367,6 +4384,7 @@ func _think(delta: float) -> void:
 			if deploy_facing != Vector2.ZERO:
 				facing = deploy_facing
 				deploy_facing = Vector2.ZERO
+				WidensAtMark.arrived(self)
 				# A block that keeps on its men forms on its new front on the slot grid, and
 				# keeps on its men again once they stand formed (stands_unordered).
 				_forming_on_new_front = can_keep_relationally()
@@ -5231,7 +5249,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	var goes_first: Unit = FordTurn.waits_for(self, point) if orderly else null
 	if goes_first != null:
 		_held_up_by = goes_first.uid
-	if goes_first != null or over_water and not round_by.is_finite() and RiverCrossing.at_the_brink(self, dir):
+	if goes_first != null or orderly and MarchInLine.stands(self) or over_water and not round_by.is_finite() and RiverCrossing.at_the_brink(self, dir):
 		_current_speed = 0.0   # the front men stand; each man sheds his own way at his own rate
 		state = State.MOVING
 		_moved_last_frame = true
@@ -7265,6 +7283,8 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	var old_files: int = UnitFormation.frontage(self)
 	FilesFallBack.forget(self)   # the front the order gives is the block's now
+	if deploy_facing == Vector2.ZERO:
+		front_at_mark = 0   # it has been to its mark: this is another front than the one it took there
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
 	var marching: bool = explicatio_drill != UnitFormation.ExplicatioDrill.NONE \
 			and MarchingExplicatio.can(self, old_files, target_files, explicatio_ground)
@@ -7475,7 +7495,7 @@ func explicatio_undo_drill() -> int:
 ## (UnitFormation.explicatio_stand_old_file), or the nearest file with a leader. Its leader holds
 ## his ground and every other man follows a man he can see (_refresh_duplicatio_follow) until
 ## every man has taken his place, as in the explicatio (_advance_explicatio_drill). When `march`
-## (DuplicatioMarch.Reading) is FACE_ABOUT the men take their own facings, so the men who went up
+## (DuplicatioMarch.Reading) is not the WALK the men take their own facings, so the men who went up
 ## can face about (_turn_men_to_their_fronts).
 func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 		march: int = DuplicatioMarch.Reading.WALK) -> void:
@@ -7503,8 +7523,13 @@ func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 	_explicatio_touched = PackedVector2Array()
 	_explicatio_drill = back["drill"]
 	_explicatio_follow_frame = -1
+	# A man of every second rank goes back between two who stayed, where no column can end: he faces about.
+	if march == DuplicatioMarch.Reading.TWO_COUNTERMARCHES and not TwoCountermarches.fits(back["drill"]):
+		march = DuplicatioMarch.Reading.FACE_ABOUT
 	_duplicatio_march = march
-	if march == DuplicatioMarch.Reading.FACE_ABOUT:
+	if march == DuplicatioMarch.Reading.TWO_COUNTERMARCHES:
+		TwoCountermarches.begin(self)
+	if march != DuplicatioMarch.Reading.WALK:
 		# TODO(#1955): a unit-level hold on the men's facings, after the existing per-soldier
 		# facing ownership; facing that comes from the men retires it.
 		_per_soldier_facing = true
@@ -8032,7 +8057,7 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	# Each man's front for the drill: his own facing, or, for a man who went up an interval and
 	# faces about, his file leader's, since his own is turned about.
 	var fronts: PackedVector2Array = _sim_soldier_facing.slice(0, count)
-	if _duplicatio_march == DuplicatioMarch.Reading.FACE_ABOUT:
+	if _duplicatio_march != DuplicatioMarch.Reading.WALK:
 		var heads := PackedInt32Array()
 		heads.resize(count)
 		for i in range(count):
@@ -8117,6 +8142,7 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 			blocked = true
 		if blocked:
 			_duplicatio_steer[i] = bodies[i] + front * (places[i] - bodies[i]).dot(front)
+	TwoCountermarchesStep.lay(self, count)
 	return true
 
 
@@ -8535,6 +8561,7 @@ func _end_explicatio_drill() -> void:
 	_duplicatio_steer = PackedVector2Array()
 	_duplicatio_fronts = PackedVector2Array()
 	_duplicatio_march = DuplicatioMarch.Reading.WALK   # a man still turned turns on to his front
+	_two_countermarches = {}
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
 	_explicatio_dealt = PackedVector2Array()
@@ -9195,6 +9222,8 @@ var _duplicatio_fronts: PackedVector2Array = PackedVector2Array()
 # the men's facings until every man faces the front again (_turn_men_to_their_fronts).
 var _duplicatio_march: int = DuplicatioMarch.Reading.WALK
 var _duplicatio_facing_owned: bool = false
+# The columns still at their two countermarches (TwoCountermarches), empty when none is.
+var _two_countermarches: Dictionary = {}
 var _explicatio_lane_split: int = 0
 # Whether its wings' intervals open toward the middle (UnitFormation.explicatio_inward).
 var _explicatio_inward: bool = false
@@ -11465,6 +11494,8 @@ func couple_transit_active(count: int) -> bool:
 ## Drop every in-transit flag (see _couple_transit).
 func clear_couple_transit() -> void:
 	_couple_transit = PackedByteArray()
+	if deploy_facing == Vector2.ZERO:
+		front_at_mark = 0   # its men stand on the front it took at its mark
 	_couple_transit_until_tick = -1
 
 
@@ -12005,6 +12036,7 @@ func seed_sim_soldiers() -> void:
 func step_sim_soldiers(delta: float) -> void:
 	SquaresFirst.step(self)
 	if _exelismos.is_empty():
+		TwoCountermarchesStep.step(self, delta)
 		_advance_explicatio_drill()
 	else:
 		ExelismosStep.step(self, delta)
@@ -12025,8 +12057,10 @@ func _turn_men_to_their_fronts(delta: float) -> void:
 		_duplicatio_facing_owned = false   # another hand took the facings back
 		return
 	var n: int = _sim_soldier_facing.size()
-	var all_front: bool = _exelismos.is_empty()   # a countermarch holds them until it ends
-	var turned: PackedByteArray = ExelismosStep.turned(self)
+	# A countermarch, of the block or of its columns, holds them until it ends.
+	var all_front: bool = _exelismos.is_empty() and _two_countermarches.is_empty()
+	var turned: PackedByteArray = TwoCountermarches.turned(self) if _exelismos.is_empty() \
+			else ExelismosStep.turned(self)
 	for i in range(n):
 		var about: bool = turned[i] == 1 if turned.size() == n else i < _duplicatio_returning.size() and i < _explicatio_following.size() \
 				and DuplicatioMarch.faces_about(_duplicatio_march, _duplicatio_returning[i] == 1,
@@ -12957,6 +12991,8 @@ func order_summary() -> String:
 				dest = "At waypoint" if _has_queued_move_leg() else "Arriving"
 			if legs > 0:
 				dest += " (+%d waypoint%s)" % [legs, "" if legs == 1 else "s"]
+			if MarchInLine.stands(self):
+				dest += ", halted for its neighbour"
 			return dest
 		if state == State.FIGHTING:
 			return "Engaged"
@@ -14837,7 +14873,7 @@ func to_snapshot_dict() -> Dictionary:
 		"drill_turn_fold": _drill_turn_fold,
 		"formation_mirror_x": _formation_mirror_x,
 		"fallback_mirror_x": _fallback_mirror_x,
-		"deploy_facing": deploy_facing, "ordered_facing": ordered_facing,
+		"deploy_facing": deploy_facing, "front_at_mark": front_at_mark, "ordered_facing": ordered_facing,
 		"march_front": march_front,
 		"walk_advance": walk_advance, "reform_before_move": reform_before_move,
 		"file_major_reform_mode": file_major_reform_mode,
@@ -14863,6 +14899,7 @@ func to_snapshot_dict() -> Dictionary:
 		"widens_when_square": _widens_when_square.duplicate(true),
 		"duplicatio_returning": _duplicatio_returning.duplicate(),
 		"duplicatio_march": _duplicatio_march,
+		"two_countermarches": _two_countermarches.duplicate(true),
 		"duplicatio_facing_owned": _duplicatio_facing_owned,
 		"explicatio_following": _explicatio_following.duplicate(),
 		"explicatio_start": _explicatio_start.duplicate(),
@@ -14894,6 +14931,7 @@ func to_snapshot_dict() -> Dictionary:
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
+		"waits_for_mark": _waits_for_mark,
 		"gives_way_to": _gives_way_to,
 		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
 		"arrive_wait_s": arrive_wait_s, "wheel_held_lag": wheel_held_lag,
@@ -15233,6 +15271,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_formation_mirror_x = bool(d["formation_mirror_x"])
 	_fallback_mirror_x = bool(d.get("fallback_mirror_x", false))
 	deploy_facing = d["deploy_facing"]
+	front_at_mark = d.get("front_at_mark", 0)
 	ordered_facing = d["ordered_facing"]
 	march_front = d.get("march_front", Vector2.ZERO)
 	walk_advance = bool(d["walk_advance"])
@@ -15272,6 +15311,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())
 	_held_up_by = int(d.get("held_up_by", -1))
+	_waits_for_mark = bool(d.get("waits_for_mark", false))
 	_gives_way_to = int(d.get("gives_way_to", -1))
 	_march_nearest = float(d.get("march_nearest", INF))
 	_march_stuck_s = float(d.get("march_stuck_s", 0.0))
@@ -15428,6 +15468,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_duplicatio_returning = (d.get("duplicatio_returning", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_duplicatio_march = int(d.get("duplicatio_march", DuplicatioMarch.Reading.WALK))
+	_two_countermarches = (d.get("two_countermarches", {}) as Dictionary).duplicate(true)
 	_duplicatio_facing_owned = bool(d.get("duplicatio_facing_owned", false))
 	_explicatio_following = (d.get("explicatio_following", PackedByteArray()) as PackedByteArray) \
 			.duplicate()

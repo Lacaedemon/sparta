@@ -164,6 +164,11 @@ script under `demos/inputs/`:
     Cold water weakens the men who stand in it, and a river without this key chills nobody.
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
 
+  - `rises` lays hills that men can climb: `[{"rect": [x, y, w, h], "height_m": 1.2, "crown": 0.1}]`.
+    Each is an oval inside its `rect` (world units), and `crown` is the share of the way out that is level ground on top (0 if left out).
+    The block is refused where a slope would pass 0.45 m in a metre.
+    `demos/inputs/over-the-rise-2134.json` uses one.
+
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
   the distance in metres between the two spawn lines, which is where the two armies' front ranks stand (the default map's is 18 m).
   Team 0's line stays put,
@@ -177,6 +182,13 @@ script under `demos/inputs/`:
   Beyond 30 m both armies open in the far tier (see `tier_ranges` below for the thresholds)
   and promote back as they close.
   (`demos/inputs/campaign-deployment-gap.json` is the worked example.)
+
+- `country` and `country_seed` (optional) -- **fight on the ground of a kind of country**:
+  `country` names one of the kinds in `data/countries.json`, and `country_seed` is the place it is dealt from.
+  The patches lie between the two spawn lines and replace the map's own terrain.
+  A campaign battle sets the same two fields of `Battle` from the defended province,
+  with `Country.seed_of(<campaign name>, <province id>)` as the seed.
+  (`demos/inputs/ground-of-belgica-604.json` is the worked example.)
 
 - `drill` (optional bool, **default it to `true` unless the demo needs an enemy**) -- solo/
   no-opponent rehearsal: only the player army (team 0) deploys and the battle never auto-ends

@@ -1,0 +1,21 @@
+{
+  "_comment": "Kinds of country a campaign province may declare (its `country`), and what lies between the two armies' lines when a battle is fought there (scripts/Country.gd). The ground between the lines is dealt in cells of cell_m, clear_of_line_m short of each line. Each cell holds at most one patch: `share` is the share of the cells that a patch takes, `size_m` how long and how deep it is, and lane_m the way left open between two patches side by side. All of these are the sim's own choices, not measurements; what a patch does to men comes from its ground (data/ground_types.json).",
+  "cell_m": 20.0,
+  "clear_of_line_m": 4.0,
+  "countries": {
+    "open": {"name": "Open country", "lane_m": 0.0, "patches": []},
+    "woods": {"name": "Woods", "lane_m": 0.0, "patches": [
+      {"share": 0.65, "size_m": [12.0, 20.0], "type": "forest", "kind": "slow", "speed": 0.6, "ground": "woods"}
+    ]},
+    "marsh": {"name": "Marsh", "lane_m": 2.0, "patches": [
+      {"share": 0.65, "size_m": [10.0, 18.0], "type": "marsh", "kind": "slow", "speed": 1.0, "ground": "swampy_bog"}
+    ]},
+    "woods_and_marsh": {"name": "Woods and marsh", "lane_m": 2.0, "patches": [
+      {"share": 0.4, "size_m": [10.0, 18.0], "type": "forest", "kind": "slow", "speed": 0.6, "ground": "woods"},
+      {"share": 0.4, "size_m": [10.0, 18.0], "type": "marsh", "kind": "slow", "speed": 1.0, "ground": "swampy_bog"}
+    ]},
+    "hills": {"name": "Hills", "lane_m": 10.0, "patches": [
+      {"share": 0.5, "size_m": [7.0, 10.0], "type": "hill", "kind": "block"}
+    ]}
+  }
+}

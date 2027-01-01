@@ -184,13 +184,12 @@ from, and beaten defenders fall back to the largest army of their own beside
 the province, or are lost if there is no such province.
 
 **What the loop does *not* pass.**
-Going in: no terrain (the battlefield is
-`Battle.FIELD` with the hardcoded `Battle.TERRAIN` patches regardless of where
-on the map the fight happens), no weather or season, no commander.
+Going in: no weather or season, no commander.
+The ground goes in only as the kind of country the defended province declares (see "Terrain" below).
 Coming out:
 no distinction between troops killed and captured.
-The map says how long the battle took, but the campaign clock is not charged
-for it yet.
+The map says how long the battle took, and the campaign clock is charged for it,
+whether it was fought out or settled on the map.
 
 ### Determinism today
 
@@ -472,6 +471,12 @@ versioned.
   terrain patches (today's hardcoded `Battle.TERRAIN` array becomes an
   input), so a fight in forest country is a forest fight. Deterministic
   generation from the campaign seed + the battle-site coordinates.
+  *First slice implemented.*
+  A province may declare its `country`, one of the kinds in `data/countries.json`,
+  and `Country.lay` deals the patches between the lines from the province's own seed.
+  A province that declares none still gets `Battle.TERRAIN`.
+  Left: the geographic layers, rivers, ground behind the lines, and a part for the ground in auto-resolve.
+
 - **Context** -- attacker/defender roles, faction names/colors (already
   passed today), season/weather (phase 3+, once seasons exist), and the
   supply-state morale modifiers already applied on the campaign side.
@@ -617,7 +622,11 @@ feeding army composition and the battle's spawn tables), its **campaign
 structures** (encampments, siegeworks, depots, forts), and its **saga
 buildings** (town/city structures, for #428's settlements). A campaign JSON
 references a period pack; a saga fixes one for its whole arc. Validation
-stays in the loader (lint-and-reject, like `parse_map` today). Rosters
+stays in the loader (lint-and-reject, like `parse_map` today).
+A first slice of the unit roster is in: a campaign file may give each faction a `roster`,
+the types its provinces raise, in order.
+Period packs, structures and buildings are still to come.
+Rosters
 reference the battle layer's `LoadoutRegistry` types so a faction's spear
 line is the same object in both layers.
 

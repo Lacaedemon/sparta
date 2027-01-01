@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/word-spreads-2264.json",
+  "caption": "Orders by word along the line: only the small block on the right is ordered to the rear. The word is shouted over from one small block to the next and is there in about 7 seconds. Before, it went by way of the long front, and took about 16.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}
