@@ -216,9 +216,9 @@ static func strike(u: Unit, enemy: Unit, unit_due: bool = true) -> void:
 ## own missile_damage_factor and its range-accuracy falloff (Unit.missile_accuracy) --
 ## archers trade per-hit punch for striking from beyond melee reach, and a profile that
 ## loses accuracy with distance lands lighter at the edge of its reach. Each archer looses his
-## own arrow (ArcherShots), drawing from the same seeded RNG stream. Volleys inherit the same
-## flank/rear multiplier as melee (relative to the TARGET's facing): fire into a flank or rear
-## deals the full bonus.
+## own arrow (ArcherShots), drawing from the same seeded RNG stream. As many arrows fly at a
+## flank or a back as at a front, and the shields of the men they reach make the difference;
+## flank_multiplier stands in for those shields only where there are none to test.
 static func shoot(u: Unit, enemy: Unit) -> void:
 	# Far tier: same split as strike() above -- the volley's expected casualties are booked
 	# continuously by FarTierCombat, so this path returns before the RNG draw rather than
@@ -245,13 +245,10 @@ static func shoot(u: Unit, enemy: Unit) -> void:
 	# Pass the shooter so SHIELD_WALL's shields only stop a frontal volley; a flank/rear
 	# shot bypasses the wall. TIGHT/TESTUDO ignore direction (all-around cover).
 	#
-	# missile_defense_factor scales the pre-flank damage; the flank/rear casualty
-	# multiplier (flank_multiplier, applied in take_casualties/apply_ranged_casualties)
-	# still stacks on top. So even a TESTUDO -- whose overhead shields cut missile damage
-	# equally from every side -- takes MORE casualties from a flank/rear volley than a
-	# frontal one: the shields blunt the arrows, but a volley into a disordered flank
-	# still finds more gaps and shakes morale harder. That layering is intentional; the
-	# all-direction cover reduces the base damage, it doesn't erase the flanking geometry.
+	# As many arrows fly at a flank or a back as at a front. What a turned regiment loses more of
+	# is its shields, and where the men are simulated one by one each arrow is tested against the
+	# shield of the man it reaches (ProjectileField). Where no man stands there to hold one, or
+	# no field is there to test it, flank_multiplier takes the shields' place.
 	#
 	# The shooter's own damage factor and range-accuracy falloff come from its missile profile
 	# (Unit.missile_damage_factor / missile_accuracy, the latter read for each archer over his own
@@ -270,12 +267,14 @@ static func shoot(u: Unit, enemy: Unit) -> void:
 	# number of arrows that find a man rather than the number of men who fall, because each is then
 	# tested against the shield its man is holding; those rolls are drawn when the volley lands.
 	if Unit.INDIVIDUAL_COLLISION and not target._sim_soldier_hp.is_empty() \
-			and target.state != Unit.State.DEAD and target.state != Unit.State.ROUTING:
+			and target.state != Unit.State.DEAD \
+			and (target.state != Unit.State.ROUTING or ProjectileField.active != null):
 		var flank: float = flank_multiplier(target, u)
 		# Named for the volley rather than for either outcome, because the same number means
 		# two different things below: with a field it is how many ARROWS fly, without one it
 		# is how many men fall.
-		var volley_size: int = ArcherShots.hits(u, target, dmg * flank, Replay.rng)
+		var volley_size: int = ArcherShots.hits(u, target,
+				dmg if ProjectileField.active != null else dmg * flank, Replay.rng)
 		if volley_size > 0:
 			if ProjectileField.active != null:
 				# Fly the volley: the arrows deliver when they LAND, after their real flight time,
