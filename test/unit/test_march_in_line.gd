@@ -6,6 +6,7 @@ const BOG := {"kind": "slow", "rect": [900, 320, 300, 500], "ground": "swampy_bo
 
 
 func after_each() -> void:
+	get_tree().paused = false   # a replay that has come to its end leaves it paused
 	Replay.reset()
 	Replay.forced_seed = -1
 
