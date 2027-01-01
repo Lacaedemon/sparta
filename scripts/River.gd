@@ -13,17 +13,24 @@ var depth: float
 var bank_rise: float
 var bank_run: float
 var shelf: float
-var fords: Array[Dictionary] = []   # each {from, to: along the flow axis, depth}
+## How fast the water runs along the flow axis: up the axis when positive, down it when negative, 0 for still water.
+var current: float = 0.0
+var fords: Array[Dictionary] = []   # each {from, to: along the flow axis, depth, current}
 var source: Dictionary = {}   # the map entry it was read from (RiverMap), which is what a replay records
 
 
 ## The full depth of the channel at `along`, a coordinate on the flow axis: the shallowest
 ## ford there, else the river's own depth.
 func bed_depth(along: float) -> float:
-	var out: float = depth
+	return _bed(along).x
+
+
+## The bed at `along`: how deep it lies, and how fast the water runs over it.
+func _bed(along: float) -> Vector2:
+	var out := Vector2(depth, current)
 	for f in fords:
-		if along >= float(f["from"]) and along < float(f["to"]):
-			out = minf(out, float(f["depth"]))
+		if along >= float(f["from"]) and along < float(f["to"]) and float(f["depth"]) < out.x:
+			out = Vector2(float(f["depth"]), float(f.get("current", current)))
 	return out
 
 
@@ -40,6 +47,14 @@ func depth_at(pos: Vector2) -> float:
 		return 0.0
 	var full: float = bed_depth(pos[flow])
 	return full if wet >= shelf else full * wet / shelf
+
+
+## Which way the water at `pos` runs, and how fast. Zero out of the water.
+func current_at(pos: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	if depth_at(pos) > 0.0:
+		out[flow] = _bed(pos[flow]).y
+	return out
 
 
 ## The slope of the ground at `pos`: which way it climbs, as rise over run. Zero on the
@@ -60,8 +75,9 @@ func slope_at(pos: Vector2) -> Vector2:
 
 
 ## The water too deep for a body that can wade to `limit`, as rects: the channel between the two lines where the
-## shelving bed passes `limit`, along every stretch no ford makes shallow enough.
-func too_deep(limit: float) -> Array[Rect2]:
+## shelving bed passes `limit`, along every stretch no ford makes shallow enough. Where the water runs, `who`
+## (Wading.body) wades no deeper than he can keep his feet in it.
+func too_deep(limit: float, who: Dictionary = {}) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var cuts: Array[float] = [rect.position[flow], rect.end[flow]]
 	for f in fords:
@@ -70,10 +86,11 @@ func too_deep(limit: float) -> Array[Rect2]:
 	cuts.sort()
 	var across: int = 1 - flow
 	for i in range(cuts.size() - 1):
-		var full: float = bed_depth((cuts[i] + cuts[i + 1]) * 0.5)
-		if cuts[i + 1] <= cuts[i] or full <= limit:
+		var bed: Vector2 = _bed((cuts[i] + cuts[i + 1]) * 0.5)
+		var wades: float = Wading.stands_to(who, bed.y, minf(limit, bed.x)) if bed.y != 0.0 and not who.is_empty() else limit
+		if cuts[i + 1] <= cuts[i] or bed.x <= wades:
 			continue
-		var inset: float = bank_run + shelf * limit / full
+		var inset: float = bank_run + shelf * wades / bed.x
 		var lo := Vector2.ZERO
 		var size := Vector2.ZERO
 		lo[flow] = cuts[i]
@@ -85,11 +102,11 @@ func too_deep(limit: float) -> Array[Rect2]:
 	return out
 
 
-## The ways over for a body that can wade to `limit`, one for each stretch with deep water on both sides
+## The ways over for a body (`who`) that can wade to `limit`, one for each stretch with deep water on both sides
 ## of it and none in it: `ford`, the ground between the deep, and the middle of it at either side of the
 ## river, `near` and `far`.
-func crossings(limit: float) -> Array[Dictionary]:
-	var deep: Array[Rect2] = too_deep(limit)
+func crossings(limit: float, who: Dictionary = {}) -> Array[Dictionary]:
+	var deep: Array[Rect2] = too_deep(limit, who)
 	var out: Array[Dictionary] = []
 	for i in range(deep.size() - 1):
 		var a: Rect2 = deep[i]

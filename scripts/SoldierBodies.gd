@@ -150,6 +150,7 @@ static func seed(unit: Unit) -> void:
 	# place: the last bodies' readings go with them, though as many men stand in their stead.
 	unit._sim_felt = []
 	unit._sim_compression = PackedFloat32Array()
+	unit._sim_held_fast = PackedByteArray()
 	unit._sim_to_place = PackedVector2Array()
 	# Nor have they a step behind them, or a rout or a chase to come back from.
 	unit._pos_at_step = PackedVector2Array()
@@ -816,7 +817,10 @@ static func step(unit: Unit, delta: float) -> void:
 					var closing: Vector2 = closing_on(keep_bodies[i], step_vel, keep_bodies[other],
 							keep_vels[other], keep_contact)
 					step_vel -= closing
-					new_vel -= closing
+					# The guide's clamp above may have left the two apart: what he keeps is trimmed by
+					# its own way toward that man, so he is never sent back from him.
+					new_vel -= closing if keeper else closing_on(keep_bodies[i], new_vel,
+							keep_bodies[other], keep_vels[other], keep_contact)
 		# Lane follower forward speed cap: prevent sprinting through a friendly body directly ahead in the file lane:
 		elif file_front_neighbor.size() == n:
 			var speed_sq: float = step_vel.length_squared()

@@ -1,0 +1,143 @@
+{
+ "_comment": "Orders travel by rider, drill mode (no enemy). Two blocks stand at different distances from the general, and both are ordered to face about (V). A rider goes to each, and each block turns when its own rider has told it.",
+ "seed": "25331",
+ "drill": true,
+ "map": {
+  "field": [
+   1700,
+   1700
+  ],
+  "terrain": [],
+  "orders": {
+   "carried_by": "rider",
+   "pass_down_s": 1.0
+  }
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 620,
+   "y": 560,
+   "count": 48,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1220,
+   "y": 1080,
+   "count": 48,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 860,
+   "y": 800,
+   "zoom": 0.8
+  }
+ ],
+ "steps": [
+  {
+   "tick": 12,
+   "box": {
+    "from": [
+     440,
+     420
+    ],
+    "to": [
+     1440,
+     1260
+    ]
+   }
+  },
+  {
+   "tick": 45,
+   "key": "V"
+  },
+  {
+   "tick": 55,
+   "click": [
+    1500,
+    500
+   ]
+  }
+ ],
+ "state": [
+  8,
+  120,
+  180,
+  200,
+  220,
+  240,
+  280,
+  320,
+  340,
+  360,
+  440
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    620,
+    560
+   ]
+  },
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    1220,
+    1080
+   ]
+  },
+  {
+   "tick": 120,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0,
+    1
+   ]
+  },
+  {
+   "tick": 280,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0,
+    -1
+   ]
+  },
+  {
+   "tick": 280,
+   "uid": 1,
+   "field": "facing",
+   "value": [
+    0,
+    1
+   ]
+  },
+  {
+   "tick": 440,
+   "uid": 1,
+   "field": "facing",
+   "value": [
+    0,
+    -1
+   ]
+  }
+ ]
+}

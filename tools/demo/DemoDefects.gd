@@ -1655,7 +1655,10 @@ static func exemption_error(metric, entry) -> String:
 ##
 ## A uid named here that has no verdict at all (a typo) simply matches nothing, so the
 ## clip stays red -- the fail-safe direction.
-static func apply_exemptions(verdicts: Array, exemptions: Dictionary) -> Array:
+## With `ignore` the exemptions excuse nothing: a verdict keeps its own pass or fail, and one that an
+## exemption names carries its reason as `exempt_ignored`. That is the reading to take before an
+## exemption is added, dropped, or compared with another branch.
+static func apply_exemptions(verdicts: Array, exemptions: Dictionary, ignore: bool = false) -> Array:
 	var out: Array = []
 	for v in verdicts:
 		var entry = exemptions.get(String(v.get("metric", "")))
@@ -1663,6 +1666,10 @@ static func apply_exemptions(verdicts: Array, exemptions: Dictionary) -> Array:
 			out.append(v)
 			continue
 		var marked: Dictionary = (v as Dictionary).duplicate()
+		if ignore:
+			marked["exempt_ignored"] = String((entry as Dictionary).get("reason", ""))
+			out.append(marked)
+			continue
 		marked["stale_exempt"] = bool(v["pass"])
 		marked["exempt"] = String((entry as Dictionary).get("reason", ""))
 		marked["pass"] = true
@@ -1689,7 +1696,14 @@ static func verdict_line(v: Dictionary) -> String:
 	return "%s uid%d %-20s worst=%s threshold=%s%s%s%s" % [
 			label, v["uid"], v["metric"], str(v["worst"]), str(v["threshold"]),
 			DemoWhen.note(v), walking_note,
-			("  <- " + str(v["exempt"])) if v.has("exempt") else ""]
+			("  <- " + str(v["exempt"])) if v.has("exempt") else
+			("  <- exemption not applied: " + str(v["exempt_ignored"])) if v.has("exempt_ignored") else ""]
+
+
+## How many of `verdicts` pass only because an exemption excuses the fault.
+static func excused(verdicts: Array) -> int:
+	return verdicts.filter(func(v: Dictionary) -> bool:
+			return v.has("exempt") and not bool(v.get("stale_exempt", false))).size()
 
 
 ## Does this exemption entry name `uid` among the units it covers?

@@ -109,6 +109,12 @@ func test_state_only_dump_is_done_when_every_state_tick_is_written() -> void:
 		"a state-only dump reports done once all snapshots land, with no frames armed")
 
 
+func test_a_cancel_order_step_names_the_order_to_cancel() -> void:
+	var r = _rec()
+	r._schedule([{"tick": 40, "cancel_order": 1}])
+	assert_eq(r._by_tick[40], [{"kind": "cancel_order", "index": 1}])
+
+
 # --- slow-motion / time_scale options --------------------------------------
 
 func test_time_scale_step_expands_to_time_scale_event() -> void:

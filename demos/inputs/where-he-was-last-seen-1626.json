@@ -1,0 +1,34 @@
+{
+  "_comment": "A unit that loses sight of its foe goes to where he was last seen (#1626). Fog is on, on open ground. The player's troop of horse (uid 0) stands in sight of a red block of foot (uid 1), which goes for it at once. The horse ride off to the right. Horse see 21 m and foot 15 m, so the horse halt where they still see the foot and the foot cannot see them. The foot march to where they last saw the horse, find nobody and halt. Before, they knew where the horse had gone and followed them. Then the horse ride back a little way into the foot's sight, and the foot go for them again. The clicks on bare ground only clear the unit panel.",
+  "seed": "162601",
+  "fog_of_war": true,
+  "map": {"field": [2400, 1600], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 900, "y": 750, "count": 15, "facing": [1, 0]},
+    {"team": 1, "type": "Infantry", "x": 700, "y": 950, "count": 60, "facing": [1, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 1200.0, "y": 850.0, "zoom": 0.9}
+  ],
+  "steps": [
+    {"tick": 20, "click": [900, 750]},
+    {"tick": 30, "rmb_click": [1870, 612]},
+    {"tick": 38, "rmb_click": [1870, 612]},
+    {"tick": 90, "click": [1200, 300]},
+    {"tick": 1500, "click": [1870, 612]},
+    {"tick": 1520, "rmb_click": [1760, 625]},
+    {"tick": 1550, "click": [1200, 300]}
+  ],
+  "state": [8, 60, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1320, 1440, 1560, 1680, 1760],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [900, 750]},
+    {"tick": 8, "uid": 1, "field": "current_order", "value": "ATTACK"},
+    {"tick": 840, "uid": 1, "field": "current_order", "value": "MOVE"},
+    {"tick": 1080, "uid": 0, "field": "position", "value": [1870, 612], "tol": 15},
+    {"tick": 1320, "uid": 1, "field": "current_order", "value": null},
+    {"tick": 1320, "uid": 1, "field": "position", "value": [1517, 663], "tol": 20},
+    {"tick": 1560, "uid": 1, "field": "position", "value": [1517, 663], "tol": 20},
+    {"tick": 1760, "uid": 1, "field": "current_order", "value": "ATTACK"},
+    {"tick": 1760, "uid": 1, "field": "target_enemy_uid", "value": 0}
+  ]
+}

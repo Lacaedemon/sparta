@@ -95,10 +95,12 @@ func test_each_unit_keeps_its_own_mens_lists_by_index_in_the_unit() -> void:
 func test_whom_the_men_felt_rides_a_snapshot() -> void:
 	var u := _unit(5, 3)
 	u._sim_felt = [PackedInt32Array([1]), PackedInt32Array([0, 2]), PackedInt32Array()]
+	u._sim_held_fast = PackedByteArray([1, 0, 1])
 	var d: Dictionary = u.to_snapshot_dict()
 	var r := _unit(6, 3)
 	r.apply_snapshot_dict(d)
 	assert_eq(r._sim_felt, u._sim_felt, "restored, each man felt whom he felt")
+	assert_eq(r._sim_held_fast, u._sim_held_fast, "and was held fast or not")
 	assert_true(r._sim_felt[1] is PackedInt32Array, "as an index list to a man")
 
 
@@ -107,8 +109,23 @@ func test_bodies_seeded_afresh_have_felt_nobody() -> void:
 	var u := _unit(9, 3)
 	u._sim_felt = [PackedInt32Array([1]), PackedInt32Array([0, 2]),
 			PackedInt32Array([1])]
+	u._sim_held_fast = PackedByteArray([1, 1, 1])
 	u.seed_sim_soldiers()
 	assert_eq(u._sim_felt, [], "seeded again, no man has felt anyone")
+	assert_eq(u._sim_held_fast, PackedByteArray(), "nor was held fast")
+
+
+## Who was held fast goes with a join or the far tier; after a tail trim each left reads his own.
+func test_who_was_held_fast_goes_with_a_join_or_the_far_tier_and_survives_a_tail_trim() -> void:
+	var u := _unit(10, 2)
+	u._sim_held_fast = PackedByteArray([0, 1, 1])   # a third man since taken off the tail
+	var bodies: Array[Unit] = [u]
+	assert_eq(PushBackUnits.gather(bodies).in_press, PackedByteArray([0, 1]), "each his own")
+	u.append_soldier_bodies(_unit(11, 1))
+	assert_eq(u._sim_held_fast, PackedByteArray(), "a reserve joined: nobody was held fast")
+	u._sim_held_fast = PackedByteArray([1, 1, 1])
+	TierTransition.demote(u)
+	assert_eq(u._sim_held_fast, PackedByteArray(), "gone to the far tier: nor now")
 
 
 ## A reap closes the men's felt lists up over the dead (PushBackFelt.forget), as it closes up the
@@ -119,6 +136,7 @@ func test_a_reap_closes_whom_the_men_felt_up_over_the_dead() -> void:
 	u._sim_felt = [PackedInt32Array([1, 3, 5]), PackedInt32Array([0, 2]), PackedInt32Array([1, 3]),
 			PackedInt32Array([2, 4, 5]), PackedInt32Array([3]), PackedInt32Array([4, 0, 3])]
 	u._sim_compression = PackedFloat32Array([10.0, 11.0, 12.0, 13.0, 14.0, 15.0])
+	u._sim_held_fast = PackedByteArray([0, 1, 1, 0, 1, 0])
 	u._sim_soldier_hp[1] = 0.0
 	u._sim_soldier_hp[4] = 0.0
 	SoldierMelee.reap(u, null)
@@ -129,6 +147,7 @@ func test_a_reap_closes_whom_the_men_felt_up_over_the_dead() -> void:
 	assert_eq(u._sim_felt, felt, "each survivor's comrades, the dead gone and the rest renumbered")
 	assert_eq(u._sim_compression, PackedFloat32Array([10.0, 12.0, 13.0, 15.0]),
 			"and the force on each survivor is his own")
+	assert_eq(u._sim_held_fast, PackedByteArray([0, 1, 0, 0]), "and whether he was held fast")
 
 
 ## On the tick after a reap a man coming in to his place reads the comrade standing on it by that
