@@ -1,0 +1,29 @@
+{
+  "_comment": "A block of 36 spearmen in open order goes up the field as a column, 3 files of 12. B is pressed twice as it marches, and the column unfolds to 6 files of 6 and then to 12 files of 3 without a halt. The guide on the right goes on, the files open out from him, and the rear half of each file walks up the interval beside it.",
+  "seed": "23219",
+  "drill": true,
+  "map": {"field": [1500, 2500], "terrain": []},
+  "camera": [
+    {"tick": 0, "x": 780, "y": 1880, "zoom": 0.62},
+    {"tick": 400, "x": 760, "y": 1780, "zoom": 0.62},
+    {"tick": 2400, "x": 740, "y": 1020, "zoom": 0.62}
+  ],
+  "scenario": [{"team": 0, "type": "Spearmen", "x": 780, "y": 2000, "count": 36, "frontage": 3, "formation": 2, "facing": [0, -1]}],
+  "steps": [
+    {"tick": 10, "click": [780, 2000]},
+    {"tick": 30, "rmb_click": [780, 560]},
+    {"tick": 240, "key": "B"},
+    {"tick": 1060, "key": "B"}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [780, 2000]},
+    {"tick": 230, "uid": 0, "field": "frontage", "value": 3},
+    {"tick": 1040, "uid": 0, "field": "frontage", "value": 6},
+    {"tick": 1040, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 2150, "uid": 0, "field": "frontage", "value": 12},
+    {"tick": 2150, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 2150, "uid": 0, "field": "interval_error_max", "value": 0, "tol": 4.0},
+    {"tick": 2150, "uid": 0, "field": "men_out_of_order", "value": 0}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1440, 1500, 1560, 1620, 1680, 1740, 1800, 1860, 1920, 1980, 2040, 2100, 2150]
+}
