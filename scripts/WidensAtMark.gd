@@ -19,8 +19,10 @@ static func order(unit: Unit, files: int, face: Vector2) -> void:
 
 ## `unit` has come to its mark: it takes the front it was ordered, if it has not yet.
 static func arrived(unit: Unit) -> void:
-	if unit.front_at_mark > 0:
-		unit.set_frontage(unit.front_at_mark)
+	var files: int = unit.front_at_mark
+	if files > 0:
+		unit.set_frontage(files)
+		unit.front_at_mark = files   # his men form on it now (forming)
 
 
 ## Whether the men of `unit` are walking to their places on the front it takes at its mark: they go as those
