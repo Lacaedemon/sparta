@@ -94,4 +94,5 @@ func _draw() -> void:
 	if _picture != null:
 		draw_texture_rect(_picture, _ground, false)
 	else:
-		draw_texture_rect(material.get_shader_parameter("slow_noise"), _ground, false)   # for its UVs alone
+		# A texture for its UVs alone. Not one the shader repeats: being drawn would stop the repeating.
+		draw_texture_rect(material.get_shader_parameter("cover"), _ground, false)
