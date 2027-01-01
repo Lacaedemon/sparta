@@ -77,6 +77,7 @@ DEMOS=(
   "trapped_routing|demos/inputs/rout-parts-round-a-hill-2405.json|30|330|720|input"
   "leader_picks_a_runner|demos/inputs/leader-picks-a-runner-2406.json|30|330|720|input"
   "terrain_exact_footprint|demos/inputs/terrain-exact-footprint-lane.json|30|350|640|input"
+  "over_the_rise|demos/inputs/over-the-rise-2134.json|30|850|720|input"
   "river_ford|demos/inputs/river-ford-crossing.json|30|1820|720|input"
   "in_line_with_ford|demos/inputs/column-in-line-with-the-ford-2364.json|30|1900|720|input"
   "between_two_rivers|demos/inputs/round-each-other-between-rivers-2364.json|30|1300|720|input"

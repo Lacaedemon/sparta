@@ -3785,7 +3785,7 @@ Keep a second unit in sight of a target you mean to run down: what one of your u
 ## Terrain
 
 Two types of terrain patch appear on the standard battlefield,
-and a custom map can also lay [rivers](#rivers-and-fords):
+and a custom map can also lay [hills men can climb](#hills-men-can-climb) and [rivers](#rivers-and-fords):
 
 ::: {#tbl-terrain}
 
@@ -4056,6 +4056,35 @@ settles onto its new course.
 A [routing](#morale-routing) unit has no route of its own: each of its men veers
 along the face of a hill he is running at, toward the shorter way round to the far side,
 and goes round it.
+
+### Hills men can climb
+
+A custom map can lay rises: hills your men can walk over, unlike the rock they have to go round.
+The side toward the upper left is pale and the far side dark, and each line on it stands half a metre above the last.
+The closer the lines, the steeper the ground.
+
+- **Climbing is slow** --- a slope of one in ten takes about half a man's pace, and one in five more than two thirds of it.
+  Going down costs nothing, and gains nothing.
+- **The ranks string out at the top** --- the first men over stride on while the rest still climb.
+  They close up again beyond, and tire in doing so.
+- **A charge uphill loses its speed** --- horses strike with the pace the slope leaves them.
+- **A rise hides nobody** --- men see and shoot over it, and arrows fly as on level ground.
+
+::: {#fig-over-the-rise .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/over_the_rise.jpg">
+  <source src="media/over_the_rise.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks of 48 infantry march the same distance, the right one over a rise 1.2 m high.
+It climbs at a third of its pace, and its ranks draw apart as they come over the top.
+The left block, on level ground, has arrived while the right one is still on its way down.
+:::
 
 ### Rivers and fords
 

@@ -33,7 +33,7 @@ never from a per-unit-type table or a formation-level modifier.
   with a static-friction threshold scaled by his mass
   ([`combat-model.md`](combat-model.md), "friction-anchored pivot").
 
-- No elevation in the sim yet.
+- Elevation reaches pace and effort only ([Rises](#rises-step-6)).
 
 ## Design rules
 
@@ -402,6 +402,31 @@ slower legs, and fingers too numb for a bowstring.
 
 Not modelled yet: men carried downstream, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
 
+## Rises (step 6)
+
+A rise is a hill that men can climb, where a `hill` terrain patch is rock that nobody can ([`Rise.gd`](../scripts/Rise.gd)).
+A map lays them by its `rises` key, and a map without that key is level.
+Each is an oval that swells smoothly from the field to a crown, at most 0.45 m in a metre, which is as steep as Minetti measured.
+Where two meet, their heights and slopes add up.
+
+**Pace.**
+Each man reads the slope at his own feet, and pays for it as he does for a river bank ([Wading](#wading-step-5)).
+He spends the same effort a second as on the level, so his pace falls by the cost of the climb:
+to about half at a grade of 10%, and to a third at 19%.
+[Naismith's rule](https://en.wikipedia.org/wiki/Naismith%27s_rule) for hill walkers, 5 km an hour and an hour more for each 600 m climbed,
+gives 55% and 39%.
+The same curve serves for horses, for want of one of their own.
+Downhill he goes as on the level.
+
+**What follows from it.**
+The leader on the slope slows, and those behind him with him.
+As he comes over the top he strides on, and the ranks still climbing fall behind and run up later, at a cost in stamina.
+A line whose one end crosses a slope bends back there, and straightens beyond.
+A charge uphill meets the foe at the pace its horses have left.
+
+**Not built yet:** the weight a man's slope adds to a push, a faster run downhill, missiles from a height,
+sight over a crest, a way round chosen by the climb it saves, and the enemy general's use of high ground.
+
 ## Build order
 
 1. [#2129](https://github.com/Lacaedemon/sparta/issues/2129) Ground types with
@@ -419,8 +444,8 @@ Not modelled yet: men carried downstream, wet missiles, swimming, and an officer
 5. [#2133](https://github.com/Lacaedemon/sparta/issues/2133) Water depth, wading
    and fords.
 
-6. [#2134](https://github.com/Lacaedemon/sparta/issues/2134) Elevation effects
-   (blocked by #951).
+6. [#2134](https://github.com/Lacaedemon/sparta/issues/2134) Elevation effects.
+   Pace and effort are in; the 3D picture of a hill waits for #951.
 
 7. [#2135](https://github.com/Lacaedemon/sparta/issues/2135) Named drills and
    leader choices for bad ground.
