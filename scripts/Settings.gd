@@ -55,7 +55,10 @@ const FORM_UP_DIST_CHECKERBOARD := 4
 # direction); the other flank trails, refused from contact.
 const FORM_UP_DIST_ECHELON_RIGHT := 5
 const FORM_UP_DIST_ECHELON_LEFT := 6
-const FORM_UP_DIST_MAX := 6
+# COMPANY_COLUMNS: every unit deep and narrow, with open ground between (Xenophon, Anabasis
+# 4.8.10-13). See scripts/CompanyColumns.gd.
+const FORM_UP_DIST_COMPANY_COLUMNS := 7
+const FORM_UP_DIST_MAX := 7
 # The setter clamps to the valid range so a corrupt/hand-edited cfg (or a stale value after
 # the modes change) can't propagate an out-of-range mode into the game.
 var form_up_dist_default: int = FORM_UP_DIST_EQUAL_DEPTH_SPACE:
@@ -71,8 +74,8 @@ var form_up_dist_default: int = FORM_UP_DIST_EQUAL_DEPTH_SPACE:
 # Which distribution modes the Y-key cycles through, in cycle order. An int array of
 # FORM_UP_DIST_* values; modes absent from the list are skipped when cycling. Persisted
 # so players can remove a mode they never use. Default: the original four "single-line"
-# modes in canonical order -- CHECKERBOARD and ECHELON_RIGHT/ECHELON_LEFT are deliberately
-# left out of the default (each produces a very different layout from a plain line), so a
+# modes in canonical order -- CHECKERBOARD, ECHELON_RIGHT/ECHELON_LEFT and COMPANY_COLUMNS
+# are deliberately left out of the default (each produces a very different layout from a plain line), so a
 # player opts in via the menu rather than have one silently appear mid-cycle for an existing
 # saved preference.
 # Filter out-of-range values on load (see _load) so a stale cfg doesn't break the cycle.

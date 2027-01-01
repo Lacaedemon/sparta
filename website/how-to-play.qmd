@@ -1869,6 +1869,26 @@ furthest, the unit nearest the left flank trails, and the middle regiment
 splits the difference --- a clean staggered diagonal.
 :::
 
+**Company columns** are one more split mode, off by default: turn it on in **☰ Menu → Form-up**.
+Each unit draws itself up deep and narrow, about three times as deep as it is wide.
+The two outermost stand at the ends of your dragged line, and the rest share out the ground between, so a longer drag makes wider gaps and not wider columns.
+See [tactics: company columns](tactics.qmd#company-columns) for when to go forward this way.
+
+::: {#fig-company-columns .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/company_columns.jpg">
+  <source src="media/company_columns.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Four companies of spearmen are dragged out in company columns toward a line with two outcrops of rock on the way.
+Each draws itself up six abreast and sixteen deep, the two middle ones each go round an outcrop by themselves, and all four come to the line with open ground between them.
+:::
+
 ### Deploy from the unit card tray
 
 The tray is not only an organizer -- with

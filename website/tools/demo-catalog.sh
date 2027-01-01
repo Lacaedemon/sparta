@@ -108,6 +108,7 @@ DEMOS=(
   "both_lines_go_in|demos/inputs/both-lines-go-in-2488.json|30|600|720|input"
   "round_the_flank|demos/inputs/round-the-flank-2375.json|60|1440|640|input"
   "echelon_form_up|demos/inputs/echelon-oblique-form-up.json|30|650|720|input"
+  "company_columns|demos/inputs/company-columns-2135.json|30|1250|720|input"
   "tray_formation_deploy|demos/inputs/tray-formation-deploy.json|30|460|720|input"
   "countermarch|demos/inputs/countermarch-exelismos.json|30|560|640|input"
   "wheel_turn|demos/inputs/wheel-turn-oblique-move.json|30|440|720|input"
