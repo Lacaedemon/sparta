@@ -44,7 +44,8 @@ tactical battle. You command the [**blue army**]{.army-blue}; defeat the
 [**red army**]{.army-red} on a top-down field where *where the bodies are* is the
 whole game.
 
-It runs with **zero downloaded art** --- units render as colored placeholder tokens ---
+It runs with **nothing to download besides the repo** ---
+units render as colored placeholder tokens, and the ground's photographs come with it ---
 so you can clone, open in Godot, press **F5**, and fight immediately.
 
 ## What makes a battle interesting

@@ -3,8 +3,9 @@ title: "Assets & Licensing"
 description: "How Sparta sources art and audio, and the one rule that decides what can ship."
 ---
 
-The game runs **without any downloaded art** --- units draw as placeholder tokens in
-`Unit.gd`. When real medieval art is wanted, Sparta uses genuinely free sources and
+Units draw **without any downloaded art**, as placeholder tokens in `Unit.gd`.
+The ground is painted from free photographs, listed below.
+When real medieval art is wanted, Sparta uses genuinely free sources and
 follows one hard rule about what may be bundled.
 
 ## The one rule: can we *bundle* it?

@@ -2218,7 +2218,7 @@ They come on at a walk, quicken as they near, and strike at the gallop.
    click target too: clicking it selects the unit, just like clicking the block.
    Morale matters as much as numbers (see [Tactics](tactics.qmd)).
 4. **Navigate terrain** --- the field has two terrain patches: a **dark-green forest**
-   (slows movement to 60%) on the left flank, and a **tan hill** (impassable) on the
+   (slows movement to 60%) on the left flank, and a **rocky hill** (impassable) on the
    right.
    Units route around the hill automatically under your orders, and a routing
    man veers along its face and goes round it.

@@ -39,7 +39,9 @@ static func maps(ground: Rect2, terrain: Array, rivers: Array[River]) -> Array[I
 	var out: Array[Image] = [Image.create(size.x, size.y, false, Image.FORMAT_RGBA8),
 			Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)]
 	for patch in terrain:
-		var on := Rect2i(Rect2((patch["rect"].position - ground.position) * MAP_TEXELS, patch["rect"].size * MAP_TEXELS))
+		var from := Vector2i(((patch["rect"].position - ground.position) * MAP_TEXELS).round())
+		var to := Vector2i(((patch["rect"].end - ground.position) * MAP_TEXELS).round())
+		var on := Rect2i(from, (to - from).max(Vector2i.ONE))   # the narrowest track still shows
 		for map in out:
 			map.fill_rect(on, Color(0, 0, 0, 0))   # the later of two patches wins, as in GroundField
 		var paint: String = paint_of(patch)

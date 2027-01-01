@@ -56,6 +56,15 @@ func test_the_later_of_two_overlapping_patches_wins() -> void:
 	assert_eq(_pixel(maps[1], Vector2(76, 50)), Color(0, 0, 0, 0), "and no brush under it")
 
 
+func test_a_narrow_track_shows_and_a_patch_is_painted_to_its_far_edge() -> void:
+	var none: Array[River] = []
+	var maps: Array[Image] = GroundPaint.maps(GROUND,
+			[_patch(Rect2(0, 0, 3, 100), "dirt_road"), _patch(Rect2(103, 0, 100, 100), "swampy_bog")], none)
+	assert_eq(_pixel(maps[1], Vector2(1, 50)).a, 1.0, "a track narrower than a texel")
+	assert_eq(_pixel(maps[0], Vector2(201, 50)).b, 1.0, "the bog, up to its far edge")
+	assert_eq(_pixel(maps[0], Vector2(206, 50)).b, 0.0, "and not beyond")
+
+
 func test_a_river_is_laid_with_its_depth_and_its_ford_is_shallow() -> void:
 	var parsed: Dictionary = BattleMap.parse({"rivers": [{"rect": [0, 0, 400, 240], "flow": "x", "depth_m": 1.2,
 			"bank_rise_m": 0.3, "bank_run_m": 1.0, "shelf_m": 3.0, "fords": [{"from": 200, "to": 300, "depth_m": 0.4}]}]})
@@ -101,10 +110,19 @@ func test_the_setting_swaps_the_ground_in_a_running_battle() -> void:
 	assert_null(battle._photo_ground, "nothing is painted while the setting is off")
 	Settings.photo_ground = true
 	assert_true(battle._photo_ground.visible, "turning it on lays the photographs")
-	await get_tree().process_frame
-	await get_tree().process_frame
 	Settings.photo_ground = false
 	assert_false(battle._photo_ground.visible, "turning it off brings the plain colours back")
+
+
+func test_a_field_of_its_own_size_is_painted_out_to_its_margin() -> void:
+	Settings.photo_ground = true
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.drill_mode = true
+	battle.field = Rect2(-1000, -1500, 4000, 4000)
+	add_child_autofree(battle)
+	assert_eq(battle._photo_ground._ground, battle.field_with_margin, "as far as a routed man may run")
+	assert_true(battle.field_with_margin.encloses(battle.field), "which is past the field's edge")
+	assert_eq(battle._photo_ground.material.get_shader_parameter("playable_to"), battle.field.end)
 
 
 func test_the_menu_entry_turns_the_photographs_off_and_on() -> void:
@@ -115,3 +133,19 @@ func test_the_menu_entry_turns_the_photographs_off_and_on() -> void:
 	assert_false(Settings.photo_ground, "the plain colours")
 	hud._on_menu_id(hud.MENU_PHOTO_GROUND)
 	assert_true(Settings.photo_ground, "and the photographs again")
+
+
+func test_the_easel_is_taken_down_once_the_ground_is_painted() -> void:
+	var holder := Node2D.new()
+	add_child_autofree(holder)
+	var none: Array[River] = []
+	var ground: PhotoGround = PhotoGround.under(holder, Rect2(0, 0, 100, 100), GROUND, [], none)
+	ground._paint_once(Vector2i(8, 8))
+	assert_eq(ground.get_child_count(), 1, "the easel, off screen")
+	assert_eq(ground.get_child(0).size, Vector2i(8, 8))
+	RenderingServer.frame_post_draw.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(ground.get_child_count(), 0, "gone after the frame is drawn")
+	assert_engine_error("\"t\" is null")   # a headless run has no picture to take
+	assert_not_null(ground.material, "so the shader goes on")

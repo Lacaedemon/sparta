@@ -4,8 +4,8 @@ description: "Install Godot, import the project, and run your first battle."
 ---
 
 Sparta is a **Godot 4.7** project. It needs no environment variables, no build
-step, and --- crucially --- **no downloaded art**: units draw themselves as colored
-placeholder tokens, so the battle is playable the moment you press play.
+step, and --- crucially --- **no art to download**: units draw themselves as colored
+placeholder tokens and the ground's photographs are in the repo, so the battle is playable the moment you press play.
 
 ## Just want to play? Download a build
 

@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Paints the battlefield from photographs of ground (scripts/PhotoGround.gd). Each photo is laid
 // twice, at two sizes and angles, and a slow noise picks between them, so that the eye finds no
-// grid. Each is recoloured to a set mean, so that men read the same on all of them.
+// grid. The sizes and distances below are tuned by eye, in world units. Each photo is recoloured to a set mean, so that men read the same on all of them.
 
 uniform sampler2D grass : filter_linear_mipmap, repeat_enable;
 uniform sampler2D turf : filter_linear_mipmap, repeat_enable;
@@ -11,7 +11,7 @@ uniform sampler2D mud : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sand : filter_linear_mipmap, repeat_enable;
 uniform sampler2D stones : filter_linear_mipmap, repeat_enable;
 uniform sampler2D slow_noise : filter_linear_mipmap, repeat_enable;
-// PhotoGround.maps: r wood, g rock, b mud, a sand.
+// GroundPaint.maps: r wood, g rock, b mud, a sand.
 uniform sampler2D cover : filter_linear, repeat_disable;
 // r river bed or bank, g its depth, b brush, a stones.
 uniform sampler2D water : filter_linear, repeat_disable;

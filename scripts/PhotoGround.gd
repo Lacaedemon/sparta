@@ -4,7 +4,7 @@ extends Node2D
 ## draws. Settings.photo_ground chooses between it and TerrainArt's plain colours. Render only: it
 ## reads the map, and nothing in the sim reads it.
 ##
-## The shader (assets/shaders/photo_ground.gdshader) blends up to a dozen samples at each spot, and
+## The shader (assets/shaders/photo_ground.gdshader) blends more than ten samples at each spot, and
 ## the ground never changes, so it is painted once onto a picture and only the picture is drawn. A
 ## field too large for a sharp picture keeps the shader.
 

@@ -870,7 +870,6 @@ func _ready() -> void:
 		_terrain_textures.append(ImageTexture.create_from_image(img))
 	_river_textures.assign(rivers.map(func(r: River) -> ImageTexture:
 			return ImageTexture.create_from_image(RiverArt.image(r, TerrainArt.ART_SEED))))
-	_show_photo_ground()
 
 	# The main menu's "Parade Ground" button requests drill mode across the scene swap the
 	# same way CampaignBattle ferries a clash's config (Godot's change_scene_to_file can't
@@ -886,6 +885,7 @@ func _ready() -> void:
 
 	# Compute the retreat margin and sync bounds to live units.
 	_sync_rout_margin()
+	_show_photo_ground()   # after the margin, which it paints too
 
 
 	# Drill mode is a no-opponent rehearsal; a campaign clash always has a defender. They are
@@ -1086,12 +1086,12 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
-	# The retreat margin (see field_with_margin) drawn first, under the field, so it reads
-	# as a dimmer strip of ground beyond the playable edge — where a routing unit may still
-	# be fleeing (and still fightable) before it's gone for good.
 	if _photo_ground != null and _photo_ground.visible:
 		_draw_photo_ground_lines()
 		return
+	# The retreat margin (see field_with_margin) drawn first, under the field, so it reads
+	# as a dimmer strip of ground beyond the playable edge — where a routing unit may still
+	# be fleeing (and still fightable) before it's gone for good.
 	draw_rect(field_with_margin, FIELD_COLOR.darkened(0.3))
 	# Textured grass field (seeded procedural art built once in _ready; render-only, so
 	# nothing the sim reads changes). The flat-colour rects remain as the fallback for a
@@ -1135,7 +1135,7 @@ func _show_photo_ground() -> void:
 func _draw_photo_ground_lines() -> void:
 	draw_rect(field, Color(0.2, 0.25, 0.16), false, 4.0)
 	for patch in terrain:
-		if patch["kind"] == "block":
+		if patch.get("kind", "block") == "block":
 			draw_rect(patch["rect"], Color(0.16, 0.13, 0.08, 0.7), false, 2.0)
 	if GroundField.active != null and GroundField.active.standing != null:
 		StandingArt.draw(self, GroundField.active.standing)
