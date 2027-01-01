@@ -39,8 +39,8 @@ const RESIZE_HANDLE_COLOR: Color = Color(0.95, 0.95, 0.3, 0.9)   # match selecti
 # whole line; several units split it into contiguous slices (see _form_up_slices).
 const FORM_UP_MIN_WIDTH: float = 24.0
 const FORM_UP_COLOR: Color = Color(0.45, 0.95, 0.55, 0.95)   # match the move-order green
-# Gap (world px) left between adjacent units' slices in a multi-unit line, so each regiment
-# reads as distinct and their flanks don't jostle at the seams.
+# The least gap (world px) left between adjacent units' slices in a multi-unit line, so each regiment
+# reads as distinct and their flanks don't jostle at the seams (_seams).
 const MULTI_FORM_UP_GAP: float = 12.0
 # A max_soldiers cap large enough that files_for_halfwidth's own [1, max_soldiers] clamp never
 # binds when computing a SHARED file count (before the real per-unit clamp is applied
@@ -1055,7 +1055,7 @@ func _deploy_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 ## `mode`. Returns one {unit, center, files} per unit in the given (left->right) order: the
 ## slice-centre world point and the file count that fills the slice. The per-unit file counts
 ## come from the mode (equal depth or equal width); the slices are then laid out left->right
-## with MULTI_FORM_UP_GAP between them and the whole assembly centred on the drag, so a single
+## with a seam between them (_seams) and the whole assembly centred on the drag, so a single
 ## unit still lands on the line midpoint (collapsing to the old single-unit deploy).
 func _form_up_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 	if mode == FormUpDist.CHECKERBOARD:
@@ -1064,25 +1064,28 @@ func _form_up_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 		return _echelon_slices(units, a, b, mode)
 	# A lone unit has no neighbours to leave ground to: it fills the line, as in every mode.
 	if mode == FormUpDist.COMPANY_COLUMNS and units.size() > 1:
-		return CompanyColumnsRef.slices(units, a, b, MULTI_FORM_UP_GAP)
+		return CompanyColumnsRef.slices(units, a, b, _seams(units).max())
 	return _line_slices(units, a, b, mode)
 
 
 ## The plain single-line layout shared by the four EQUAL_* modes: one contiguous slice per
 ## unit along `a`->`b`, per-unit file counts from `mode` (see _files_for_mode), laid out
-## left->right with MULTI_FORM_UP_GAP between slices and the whole assembly centred on the
+## left->right with a seam between slices (_seams) and the whole assembly centred on the
 ## drag. Also the base line _echelon_slices staggers off of.
 func _line_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 	var dir: Vector2 = (b - a).normalized()
 	var total: float = a.distance_to(b)
-	var usable: float = maxf(total - MULTI_FORM_UP_GAP * float(units.size() - 1), 0.0)
+	var seams: Array[float] = _seams(units)
+	var span: float = 0.0
+	for seam in seams:
+		span += seam
+	var usable: float = maxf(total - span, 0.0)
 	var files_per_unit: Array = _files_for_mode(units, usable, mode)
 	# Lay the slices out from a left edge that centres the whole assembly on the drag, so a
 	# line that doesn't exactly fill the drag (file rounding) still sits symmetric on it.
 	# Each slice's width uses ITS unit's own grid pitch (spacing_scale folded in) -- the
 	# density-blind pitch halved a loose unit's slice, so its real block overflowed into the
 	# neighbouring slice and the deployed formations physically overlapped.
-	var span: float = MULTI_FORM_UP_GAP * float(units.size() - 1)
 	for i in range(units.size()):
 		span += _slice_width(units[i], int(files_per_unit[i]))
 	var out: Array = []
@@ -1091,7 +1094,18 @@ func _line_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 		var w: float = _slice_width(units[i], int(files_per_unit[i]))
 		var center: Vector2 = a + dir * (cursor + w * 0.5)
 		out.append({"unit": units[i], "center": center, "files": int(files_per_unit[i])})
-		cursor += w + MULTI_FORM_UP_GAP
+		cursor += w + (seams[i] if i < seams.size() else 0.0)
+	return out
+
+
+## The ground (wu) between the end man of each of `units`, left to right along a line, and the end man of
+## the next: half of each one's file, as two files of a block stand. So a rider, who needs more room
+## than a man on foot, has it beside his neighbours too, and a unit that comes up last finds its place
+## open. Never less than `least`.
+func _seams(units: Array, least: float = MULTI_FORM_UP_GAP) -> Array[float]:
+	var out: Array[float] = []
+	for i in range(units.size() - 1):
+		out.append(maxf(least, (units[i].file_pitch_wu() + units[i + 1].file_pitch_wu()) * 0.5))
 	return out
 
 
@@ -1137,7 +1151,11 @@ func _tray_grid_slices(units: Array, a: Vector2, b: Vector2) -> Array:
 		occ[cell.x - min_r][cell.y - min_c] = u
 	var dir: Vector2 = (b - a).normalized()
 	var total: float = a.distance_to(b)
-	var usable: float = maxf(total - MULTI_FORM_UP_GAP * float(n_cols - 1), 0.0)
+	# Any unit may stand in the next column, so the widest files set the seam for all.
+	var seam: float = MULTI_FORM_UP_GAP
+	for u in units:
+		seam = maxf(seam, u.file_pitch_wu())
+	var usable: float = maxf(total - seam * float(n_cols - 1), 0.0)
 	var col_width: float = usable / float(n_cols) if n_cols > 0 else 0.0
 	var files_of: Dictionary = {}
 	var depth_of: Dictionary = {}
@@ -1174,7 +1192,7 @@ func _tray_grid_slices(units: Array, a: Vector2, b: Vector2) -> Array:
 			acc += float(row_depth[r]) * 0.5
 	var face: float = _form_up_facing(a, b)
 	var back: Vector2 = -Vector2.RIGHT.rotated(face)
-	var span: float = col_width * float(n_cols) + MULTI_FORM_UP_GAP * float(n_cols - 1)
+	var span: float = col_width * float(n_cols) + seam * float(n_cols - 1)
 	var out: Array = []
 	for r in n_rows:
 		var cursor: float = (total - span) * 0.5
@@ -1189,7 +1207,7 @@ func _tray_grid_slices(units: Array, a: Vector2, b: Vector2) -> Array:
 					"files": int(files_of[occupant.get_instance_id()]),
 					"line": min_r + r,
 				})
-			cursor += col_width + MULTI_FORM_UP_GAP
+			cursor += col_width + seam
 	return out
 
 

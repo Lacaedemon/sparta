@@ -181,6 +181,7 @@ res://test/unit/test_lateral_pivot_maneuver.gd	1
 res://test/unit/test_leaves_room.gd	1
 res://test/unit/test_leaves_the_square.gd	48
 res://test/unit/test_line_front.gd	41
+res://test/unit/test_line_seams.gd	1
 res://test/unit/test_loadout_combat_equivalence.gd	2
 res://test/unit/test_loadout_registry.gd	0
 res://test/unit/test_local_combat_status.gd	0

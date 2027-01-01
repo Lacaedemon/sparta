@@ -1799,6 +1799,8 @@ still a plain move.
 
 **Deploy several units at once.** Select multiple units first, then drag the same
 flank line: it's split into one contiguous slice per unit, with a small gap between them.
+The gap is half a file's width of each of the two neighbours, and never less than 60 cm.
+So a rider has the same room beside men of another unit as in his own ranks.
 The split can hold either **depth** (front-to-back ranks) or **width** (frontage) equal
 across the units, and can measure "equal" either by **space** (physical world units,
 accounting for each unit's own density) or by **count** (a plain rank/file number, blind to
@@ -1843,6 +1845,21 @@ With rock or a friend on that ground, it marches off on the front it has and wid
 Two blocks of infantry stand side by side and are dragged into one line of 19 files each.
 The one on the right has free ground beside it and widens where it stands.
 The one on the left then has no room, so it marches off on its 10 files and widens at its place in the line.
+:::
+
+::: {#fig-room-beside-the-horse .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/room_beside_the_horse.jpg">
+  <source src="media/room_beside_the_horse.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Horse and two blocks of foot are dragged into one line.
+The middle block comes up last and steps into the place left between the horse and the other foot.
 :::
 
 ::: {#fig-form-up-modes .demo}

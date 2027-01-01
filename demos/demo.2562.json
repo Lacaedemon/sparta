@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/room-beside-the-horse-2562.json",
+  "caption": "Horse and two blocks of foot are dragged into one line. The line now keeps half a file's width of each unit clear between it and the next, so the end rider has the room he has in his own ranks. The middle block comes up last and steps straight into its place. Before, a rider was left no more room than a man on foot, and the middle block got in 18 seconds later, pressed against the horse.",
+  "fixed_fps": 30,
+  "max_frames": 1020,
+  "fps": 15,
+  "width": 720
+}
