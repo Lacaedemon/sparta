@@ -579,7 +579,21 @@ static func step(unit: Unit, delta: float) -> void:
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
 	var follow_width: float = unit.follow_line_width()
 	unit._sim_to_place.resize(n)
-	for i in range(n):
+	# Where the C++ library is built, it steps the men of a unit with none of the rare cases below,
+	# by a copy of this loop (native/README.md): change both together.
+	var plain: bool = NativeSim.enabled and not (pursuing or pulling or riders_back) \
+			and wader.is_empty() and brake_accel <= body_accel
+	var stepped: bool = plain and NativeBodies.step(unit, n, {
+		"heads": heads_for, "slots": target_slots, "engaged": is_engaged, "sep": sep_vels,
+		"keeps": keeps, "keeping": keeping, "keep_guide": keep_guide, "keep_take": keep_take,
+		"keep_contact": keep_contact, "guide_carry": guide_carry, "guide_short": guide_short,
+		"turning": turning, "straight_in": straight_in, "giving_ground": giving_ground,
+		"march_vel": march_vel, "march_budget": march_budget, "turn_rate": turn_rate,
+		"body_accel": body_accel, "mass": mass, "delta": delta,
+		"file_front": file_front_neighbor, "file_rear": file_rear_neighbor,
+		"ground": ground, "standing": standing,
+	}, march_frac, straight_march)
+	for i in range(0 if stepped else n):
 		unit._sim_to_place[i] = heads_for[i] - unit._sim_soldier_pos[i] \
 				if i < heads_for.size() else Vector2.ZERO
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
@@ -942,6 +956,7 @@ static func step(unit: Unit, delta: float) -> void:
 ## that man beyond the speed that man draws away from him at. It only ever trims his own motion,
 ## never adds to it, so a man walked into is not pushed; what is left takes him round the man or
 ## along with him, never through him.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func closing_on(my_pos: Vector2, vel: Vector2, other_pos: Vector2, other_vel: Vector2,
 		contact: float) -> Vector2:
 	var gap: Vector2 = other_pos - my_pos
@@ -965,6 +980,7 @@ static func standoff_min_sep(unit: Unit) -> float:
 ## Whether a man who went at `vel` can go on at `landed` a tick later: no faster than he went by more
 ## than the speed `gain` his legs can add in the tick, and if it takes him back the way he came, no
 ## faster than they add from a stand.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func carried_on(vel: Vector2, landed: Vector2, gain: float) -> bool:
 	return landed.length() <= (vel.length() if vel.dot(landed) >= 0.0 else 0.0) + gain
 
@@ -1006,6 +1022,7 @@ static func march_accel_budget(unit: Unit, march_vel: Vector2, body_accel: float
 ## straight ramp between. A man on or near his slot already keeps pace with it, so he moves
 ## exactly as he did before the share existed and a block marching in good order is
 ## untouched; only a man well off his slot, walking back to it, gets the extra.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func march_share_frac(dist: float, pitch: float, from_pitches: float,
 		full_pitches: float) -> float:
 	var lo: float = pitch * from_pitches
@@ -1292,6 +1309,7 @@ static func _way_round(corner: Vector2, far: Vector2, goal: Vector2, rect: Rect2
 ## body moving diagonally backward-and-sideways never exceeds jog overall (the backward
 ## axis just eats a bigger share of that budget). Pure function of the body's velocity and
 ## facing; no RNG, order-free -- replay-safe.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _cap_body_speed_vec(vel: Vector2, facing: Vector2, jog_speed: float, back_speed_fraction: float) -> Vector2:
 	# facing is always a unit vector -- every assignment site in Unit.gd normalises it
 	# (dir.normalized(), Vector2.from_angle, rotation ops, the axis constants) -- so the
@@ -1475,6 +1493,7 @@ static func standoff_free(unit: Unit, n: int, man_cap: float) -> PackedVector2Ar
 ## exceed the cap, his own drive is cut back (scaled toward zero) until it fits, rather than
 ## the sum being shortened, which would also shorten the shove and let a galloping man ride
 ## on into a friend. A shove that alone exceeds the cap is held to it.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func with_contact(vel: Vector2, shove: Vector2, cap: float) -> Vector2:
 	if (vel + shove).length_squared() <= cap * cap:
 		return vel + shove
@@ -2063,6 +2082,7 @@ static func is_marching(unit: Unit) -> bool:
 ## branch. At 0 and 1 the target is exactly the one end; only a block setting off, while its
 ## ramp is under way, pays for both (blend_targets). A block that slows keeps the marching
 ## target, and one that stops switches straight back to the standing one.
+## NativeBodies._add_the_far picks the band as this does: change both together.
 static func arrival_target(unit: Unit, i: int, own_slot: Vector2, n: int, march_frac: float,
 		straight_march: bool) -> Vector2:
 	if march_frac <= 0.0:
@@ -2095,6 +2115,7 @@ static func blend_targets(a: Vector2, b: Vector2, frac: float) -> Vector2:
 ## Computes the immediate arrival target vector for soldier `i` towards `own_slot`, routing
 ## along the formation's perimeter corridors (flank corridor and rear corridor) when crossing
 ## between different files and ranks to avoid cutting directly through standing formation ranks.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _corridor_to_slot(unit: Unit, i: int, own_slot: Vector2, n: int, proximity_mult: float, straight_march: bool) -> Vector2:
 	var pos: Vector2 = unit._sim_soldier_pos[i]
 	var diff: Vector2 = own_slot - pos

@@ -29,6 +29,7 @@ add_library(sparta_native SHARED
 	src/follow.cpp
 	src/give_way.cpp
 	src/grid.cpp
+	src/men_step.cpp
 	src/pairs.cpp
 	src/push_back.cpp
 	src/register_types.cpp
