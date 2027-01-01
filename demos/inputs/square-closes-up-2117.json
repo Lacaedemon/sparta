@@ -1,0 +1,80 @@
+{
+ "_comment": "A hundred foot in the usual order, in the line they deploy in, form square and stand body to body with no man outside and no hole inside. Before, the last men in stood outside for good, before places they could not reach.",
+ "seed": "2117",
+ "drill": true,
+ "map": {
+  "terrain": []
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 620,
+   "y": 380,
+   "zoom": 2.2
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 620,
+   "y": 380,
+   "count": 100,
+   "facing": [
+    0,
+    -1
+   ],
+   "formation": 0
+  }
+ ],
+ "steps": [
+  {
+   "tick": 20,
+   "click": [
+    620,
+    380
+   ]
+  },
+  {
+   "tick": 60,
+   "key": "O"
+  }
+ ],
+ "state": [
+  30,
+  90,
+  150,
+  210,
+  300,
+  420,
+  540,
+  660
+ ],
+ "expect": [
+  {
+   "tick": 30,
+   "uid": 0,
+   "field": "formation",
+   "value": "NORMAL"
+  },
+  {
+   "tick": 90,
+   "uid": 0,
+   "field": "formation",
+   "value": "SQUARE"
+  },
+  {
+   "tick": 660,
+   "uid": 0,
+   "field": "men_out_of_order",
+   "value": 0
+  },
+  {
+   "tick": 660,
+   "uid": 0,
+   "field": "interval_error_max",
+   "value": 0,
+   "tol": 1.0
+  }
+ ]
+}
