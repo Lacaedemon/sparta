@@ -225,6 +225,7 @@ DEMOS=(
   "horse_behind_a_thin_line|demos/inputs/horse-behind-a-thin-line-2140.json|30|360|720|input"
   "riders_round_the_ridge|demos/inputs/riders-round-the-ridge-2074.json|30|800|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
+  "call_to_all|demos/inputs/call-to-all-in-earshot-2262.json|30|420|720|input"
   "turn_about_by_rider|demos/inputs/turn-about-by-rider-2533.json|30|220|720|input"
   "whichever_suits|demos/inputs/whichever-suits-2261.json|30|360|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
