@@ -44,5 +44,6 @@
   {"tick": 1480, "uid": 2, "field": "men_out_of_order", "value": 0},
   {"tick": 1480, "uid": 2, "field": "interval_error_max", "max": 9}
  ],
- "defect_exemptions": {"follow_error": {"uids": [0, 1, 2], "reason": "In a countermarch each man leaves his place, goes by the men of his own file and forms again behind the man he followed, so between the start and the end the men do not stand in the grid this check compares them with. The checks at the last tick hold every man to his place in the finished block."}}
+ "defect_exemptions": {"follow_error": {"uids": [0, 1, 2], "reason": "In a countermarch each man leaves his place, goes by the men of his own file and forms again behind the man he followed, so between the start and the end the men do not stand in the grid this check compares them with. The checks at the last tick hold every man to his place in the finished block."},
+  "file_crossing": {"uids": [0, 1, 2], "reason": "A man in the interval beside his file, on his way past his own file's men, stands nearer to a place of another file in the finished grid. The checks at the last tick hold that the men of each file stand in it again, in their order."}}
 }
