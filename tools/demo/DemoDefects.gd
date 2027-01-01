@@ -133,7 +133,7 @@ const CONTACT_SETTLE_SAMPLES := 2
 ## so can still read a scramble, which a gate on each man's own error would hide.
 const MISSLOT_MAX_FRAC := 0.25
 const MISSLOT_SETTLED_FRAC := 0.25
-## A drill whose men still following have all stayed so, not one taking his place, over at least
+## A drill whose men still following have all stayed so and have all stood still, over at least
 ## this many seconds at the end of the clip (so across two samples or more) is reported stalled
 ## (drill_stalled_verdict). Shorter, the clip may only have stopped sampling between two men
 ## taking their places. Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every
@@ -144,7 +144,7 @@ const MISSLOT_SETTLED_FRAC := 0.25
 ## on 2026-12-13.
 const DRILL_STALL_SECONDS := 1.0
 ## How far a man may move, as a fraction of the grid pitch, and still count as standing while a
-## drill is judged stalled (DemoDrill.stalled_out_of_place).
+## drill is judged stalled (DemoDrill.stalled_out_of_place, drill_stalled_verdict).
 const DRILL_STILL_FRAC := 0.05
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
 ## the block's own drift (wu/s) is within this fraction of the unit's walk speed. Men walking up
@@ -355,17 +355,20 @@ static func max_soldier_speed(prev: Array, cur: Array, dt_ticks: int, tps: float
 ## Whether a drill under way at the clip's end has stalled, as a reported status, never a failure:
 ## a verdict that passes and carries `warn` true when the men still following (`following_men`)
 ## number the same, more than none, at every sample of a run that ends the clip and spans at least
-## DRILL_STALL_SECONDS at `tps` ticks a second (so two samples or more). Its men are left out of
+## DRILL_STALL_SECONDS at `tps` ticks a second (so two samples or more), and no man of the block stands
+## more than `still` (wu) from where he stands at the end: the last men of a drill under way may walk
+## for longer than that before one of them arrives. Its men are left out of
 ## misslotted, and are judged by drill_out_of_place (DemoDrill), which fails for men out of their
 ## places; a stall with every man on his place is only reported here. A drill
 ## that began at the last sample, a single sample, or final samples closer than DRILL_STALL_SECONDS
 ## say nothing of a stall and are not reported. `worst` is the men still following at the end.
-static func drill_stalled_verdict(uid: int, s: Dictionary, tps: float = 60.0) -> Dictionary:
+static func drill_stalled_verdict(uid: int, s: Dictionary, still: float, tps: float = 60.0) -> Dictionary:
 	var fm: Array = s["following_men"]
 	var ticks: Array = s["ticks"]
 	var last: int = int(fm[-1]) if not fm.is_empty() else 0
 	var first: int = fm.size() - 1
-	while first > 0 and int(fm[first - 1]) == last:
+	while first > 0 and int(fm[first - 1]) == last \
+			and DemoDrill.all_still(s["pos"][first - 1], s["pos"][-1], still):
 		first -= 1
 	var stalled: bool = last > 0 \
 			and float(int(ticks[-1]) - int(ticks[first])) / tps >= DRILL_STALL_SECONDS
@@ -583,7 +586,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 			s["front_missing"].append(int(rd["edges"]) > 0 and float(front_pair[0]) == 0.0
 					and float(front_pair[1]) == 0.0)
 			var following_men: int = 0
-			for flag in rel.get("following", []):
+			for flag in kept[1].get("following", []):   # of the men `walking` counts, no others
 				following_men += 1 if int(flag) != 0 else 0
 			s["following_men"].append(following_men)
 			s["drill"].append(rel.get("drill", {}))
@@ -920,7 +923,7 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 			push_warning("DemoDefects: uid %d has %d sample(s) with relations but no slot_grid front; misslotted cannot read a part of the block turned round in place there" % [
 					uid, int(misslot["front_missing"])])
 		out.append(misslot)
-		out.append(drill_stalled_verdict(uid, s))
+		out.append(drill_stalled_verdict(uid, s, spacing * DRILL_STILL_FRAC))
 		# The men of a stalled drill against what the drill gives them: none may stand anywhere
 		# but his own place. A clip that shows men held short by rock says so in an exemption.
 		var astray_at: Array = []
