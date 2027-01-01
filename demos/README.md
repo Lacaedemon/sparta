@@ -149,7 +149,8 @@ script under `demos/inputs/`:
   recorded on a custom map carries it in its header, so playback reconstructs the same
   battlefield (`demos/inputs/custom-map-defile.json` is the worked example).
   Its `orders` block sets how orders travel: `carried_by` (`at_once`, `rider`, `trumpet`,
-  `flag`, `word_along_line` or `all_means`), and any setting in `OrderCarriage.DEFAULTS`
+  `trumpet_to_all`, `flag`, `word_along_line` or `all_means`),
+  and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
 
   - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,

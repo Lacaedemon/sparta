@@ -10,6 +10,7 @@ class_name SelectionManager
 ##   [ / ]             — narrow / widen the selected units by one file
 
 const UnitRef = preload("res://scripts/Unit.gd")  # avoid global-class-cache dependency
+const CompanyColumnsRef = preload("res://scripts/CompanyColumns.gd")
 const BattleRef = preload("res://scripts/Battle.gd")  # for the waypoint-append sentinel
 
 const CLICK_THRESHOLD: float = 6.0
@@ -78,11 +79,14 @@ const UNBOUNDED_FILES: int = 1000000
 # (withheld) trailing flank, depending which end of the same diagonal you read it from. See
 # _echelon_slices for the geometry.
 #
+# COMPANY_COLUMNS draws every unit up deep and narrow with open ground between them, spread
+# over the whole drag (Xenophon against the Colchians). See CompanyColumns.
+#
 # Tray-grid deploy (Settings.tray_row_order_placement plus a 2D tray layout) is a
 # separate path entirely -- it does not add a FormUpDist value. Empty tray cells are
 # the gaps, not CHECKERBOARD's alternating-index split. See _tray_grid_slices.
 enum FormUpDist { EQUAL_DEPTH, EQUAL_WIDTH, EQUAL_DEPTH_SPACE, EQUAL_WIDTH_COUNT, CHECKERBOARD,
-		ECHELON_RIGHT, ECHELON_LEFT }
+		ECHELON_RIGHT, ECHELON_LEFT, COMPANY_COLUMNS }
 const FORM_UP_DIST_NAMES := {
 	FormUpDist.EQUAL_DEPTH: "Equal depth (count)",
 	FormUpDist.EQUAL_WIDTH: "Equal width (space)",
@@ -91,19 +95,20 @@ const FORM_UP_DIST_NAMES := {
 	FormUpDist.CHECKERBOARD: "Checkerboard (quincunx)",
 	FormUpDist.ECHELON_RIGHT: "Echelon (right leads)",
 	FormUpDist.ECHELON_LEFT: "Echelon (left leads)",
+	FormUpDist.COMPANY_COLUMNS: "Company columns",
 }
 # Canonical mode list — every mode that EXISTS, in preferred order (the default first). This
 # is the full reference set: the fallback when Settings.form_up_dist_cycle is empty (all
 # modes disabled), the enabled-subset filter's iteration order (_cycle_from_settings), and
 # what the "keep the default reachable" self-correction (HUD._sync_setting_toggles) draws
 # from -- so every mode a player can ever select as the default MUST appear here, or that
-# self-correction can never re-add it to Settings.form_up_dist_cycle. CHECKERBOARD and the two
-# ECHELON modes are included here (they're real, selectable modes) but left OUT of
+# self-correction can never re-add it to Settings.form_up_dist_cycle. CHECKERBOARD, the two
+# ECHELON modes and COMPANY_COLUMNS are included here (they're real, selectable modes) but left OUT of
 # Settings.form_up_dist_cycle's own persisted DEFAULT VALUE below -- the two lists serve
 # different purposes: this one is "what's possible", that one is "what's enabled out of the box".
 const FORM_UP_DIST_CYCLE := [FormUpDist.EQUAL_DEPTH_SPACE, FormUpDist.EQUAL_DEPTH,
 		FormUpDist.EQUAL_WIDTH, FormUpDist.EQUAL_WIDTH_COUNT, FormUpDist.CHECKERBOARD,
-		FormUpDist.ECHELON_RIGHT, FormUpDist.ECHELON_LEFT]
+		FormUpDist.ECHELON_RIGHT, FormUpDist.ECHELON_LEFT, FormUpDist.COMPANY_COLUMNS]
 const FORM_UP_DIST_CYCLE_KEY := KEY_Y   # cycles the live distribution mode
 # Checkerboard geometry (docs/acies-triplex-design.md): the front row's inter-unit gap is
 # scaled UP from the normal MULTI_FORM_UP_GAP to roughly that unit's own frontage width (the
@@ -1019,6 +1024,9 @@ func _form_up_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 		return _checkerboard_slices(units, a, b)
 	if mode == FormUpDist.ECHELON_RIGHT or mode == FormUpDist.ECHELON_LEFT:
 		return _echelon_slices(units, a, b, mode)
+	# A lone unit has no neighbours to leave ground to: it fills the line, as in every mode.
+	if mode == FormUpDist.COMPANY_COLUMNS and units.size() > 1:
+		return CompanyColumnsRef.slices(units, a, b, MULTI_FORM_UP_GAP)
 	return _line_slices(units, a, b, mode)
 
 

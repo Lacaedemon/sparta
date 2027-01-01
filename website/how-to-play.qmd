@@ -1338,10 +1338,9 @@ With an even number of files both flanks step out by the same amount.
 With an odd number the middle file and the one on its left stand, the middle file counting with the right wing,
 so the right flank steps out one file further than the left:
 a block of 9 files widening to 18 moves its left flank out 4 files and its right flank 5.
-The drill is for a block standing still, whether or not its men have settled into place.
+A block does the drill standing still, whether or not its men have settled into place, or on the march (below).
 A block that has turned about does it from its new front: the men who are now in front lead the files.
 A block whose ranks are still coming round after a halt dresses first, and does the drill once they are square.
-A block on the march widens as it always has ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)).
 Each man is done once he stands on his place behind or beside the man he follows, and sees that man standing at rest.
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
 and goes on the moment nothing holds him; the men behind him dress on him where he stands.
@@ -1605,6 +1604,37 @@ No two men come closer than 1.49 m, centre to centre,
 where men in open order stand 1.8 m apart.
 :::
 
+**Doubling the files on the march.** {#explicatio-marching}
+Press <kbd>B</kbd> while a block of foot marches, and it unfolds as it goes (@fig-explicatio-marching).
+Xenophon has an officer bring his men back to quarters this way, from single file to double file and then to fours (*Cyropaedia* 2.3.21).
+
+- The guide, who leads the right-hand file, marches on, and the other files open out from him.
+  The block then bears back toward the line of its march.
+- The men who are to step up wait in their files until the interval beside them is open.
+  With **files first** chosen they wait until the whole front is open.
+  The sources do not say when they step out, so both are our inference.
+- A second press of <kbd>B</kbd> waits until the first doubling is done.
+- A block in close order opens out first, as it does when it stands.
+- The rear men have only a little speed to spare over the front, so a deep column takes longest.
+  Unfold it well before you meet the enemy.
+
+Horsemen, levies and other men who keep no files of their own widen on the march as they always have.
+So does a block told to double its files on the same ground.
+
+::: {#fig-explicatio-marching .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/explicatio_marching.jpg">
+  <source src="media/explicatio_marching.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A column of 36 spearmen, 3 files of 12, unfolds to 6 files and then to 12 without a halt.
+:::
+
 **Other readings of the explicatio.**
 Where the drill manuals disagree or say nothing, the game builds each reading as a variant of its own.
 <kbd>B</kbd> deals the defaults described above until you choose another variant;
@@ -1852,6 +1882,26 @@ Three Spearmen regiments, box-selected and dragged into a line under the
 echelon (right leads) split: the unit nearest the right flank advances
 furthest, the unit nearest the left flank trails, and the middle regiment
 splits the difference --- a clean staggered diagonal.
+:::
+
+**Company columns** are one more split mode, off by default: turn it on in **☰ Menu → Form-up**.
+Each unit draws itself up deep and narrow, about three times as deep as it is wide.
+The two outermost stand at the ends of your dragged line, and the rest share out the ground between, so a longer drag makes wider gaps and not wider columns.
+See [tactics: company columns](tactics.qmd#company-columns) for when to go forward this way.
+
+::: {#fig-company-columns .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/company_columns.jpg">
+  <source src="media/company_columns.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Four companies of spearmen are dragged out in company columns toward a line with two outcrops of rock on the way.
+Each draws itself up six abreast and sixteen deep, the two middle ones each go round an outcrop by themselves, and all four come to the line with open ground between them.
 :::
 
 ### Deploy from the unit card tray
