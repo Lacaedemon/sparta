@@ -347,6 +347,7 @@ He goes by where the men and their places stood last tick, and nobody decides fo
 Two men change only when they picked each other.
 Some changes bring the two hardly any nearer, such as one between a man and the man right behind him when their places lie side by side.
 With the hold off, a block re-squares its files as it marches, and its men may change places in the same way.
+The men of a square do so as they close up, as it marches and as it stands, since they end body to body on every side.
 So may the men of a square, or of a block that keeps its ranks, whom an about-face on its ground sends round its flank:
 the first to come in along his rank goes on to the place further in when the next man comes up behind him.
 

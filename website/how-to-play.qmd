@@ -1190,6 +1190,27 @@ The ring is visible at a glance from the individual soldiers' own outward-facing
 marks around the block's perimeter --- no separate overlay drawn on top. The
 price is mobility (the ring crawls) and offence (it hits softer while hunkered), so
 square up *before* the horse arrives and drop back to Normal once the threat is gone.
+
+The men of a square end up body to body, so the last ones in cannot go round anybody.
+A man whose comrade stands in his way changes places with him, if both choose to (@fig-square-closes-up).
+A hundred foot take about seven seconds from the usual order, and three hundred about fourteen.
+Now and then a man or two stay wedged a step short of a place.
+No source we hold says how men sorted this out, so it is the game's own reading.
+
+::: {#fig-square-closes-up .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/square_closes_up.jpg">
+  <source src="media/square_closes_up.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A hundred foot form square from the line they deploy in.
+The last men in change places with comrades who stand in their way, and no hole is left.
+:::
+
 There are two variants of the ring, trading off differently:
 
 - **Orbis** --- the last-stand ring. Its offence and charge-bracing sit at the square's

@@ -231,6 +231,7 @@ DEMOS=(
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
   "units_answer_together|demos/inputs/units-answer-together-1732.json|30|450|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
+  "square_closes_up|demos/inputs/square-closes-up-2117.json|30|330|720|input"
   "second_line_goes_in|demos/inputs/two-lines-go-in-2489.json|30|950|720|input"
 )
 

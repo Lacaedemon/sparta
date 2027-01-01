@@ -291,3 +291,32 @@ func test_a_reserve_joining_leaves_nobody_a_comrade_he_felt() -> void:
 	NeighboursTrade.step(u, TICK)
 	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [3, 2], "so nobody changes places")
 	assert_eq(u._couple_transit.count(1), 0, "and nobody is sent on his way")
+
+
+## A hundred foot in the usual order form square. Their bodies end up touching on every side, and with no
+## change of places the last ones in stood outside for good, before holes they could not reach.
+func test_every_man_of_a_square_comes_to_a_place() -> void:
+	Replay.forced_seed = 2117
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
+	_battle.scenario = [{"team": 0, "type": "Infantry", "x": 620, "y": 380, "count": 100,
+			"facing": [0, -1], "formation": Unit.FORMATION_NORMAL}]
+	add_child(_battle)
+	for _i in range(20):
+		await get_tree().physics_frame
+	var u: Unit = _battle._units.get_child(0)
+	_battle.enqueue_formation([u.uid], Unit.FORMATION_SQUARE)
+	var home: int = 0
+	for _t in range(900):   # twice what it takes them; a cap, not a reading
+		await get_tree().physics_frame
+		home = 0
+		var places: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+		for i in range(u.soldiers):
+			home += 1 if u._sim_soldier_pos[i].distance_to(places[i]) < 1.0 else 0
+		if u.in_square() and home == u.soldiers:
+			break
+	assert_true(u.in_square(), "precondition: they formed square")
+	assert_eq(home, 100, "every man stands in a place")
+	var cells: Array = Array(u._sim_soldier_square_slot)
+	cells.sort()
+	assert_eq(cells, range(100), "and no two in the same one")
