@@ -1,0 +1,173 @@
+{
+ "_comment": "Forty horse on cycle charge are sent at a body of swordsmen told to hold its place. As they draw off after the blow, the player cancels the attack. They ride on until they have a full run between them and the foe, and stand there. all_teams_control keeps the computer commander from ordering anybody.",
+ "seed": "211301",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   2200,
+   1300
+  ],
+  "terrain": []
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "x": 560,
+   "y": 640,
+   "count": 40,
+   "facing": [
+    1,
+    0
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1220,
+   "y": 640,
+   "count": 110,
+   "facing": [
+    -1,
+    0
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 920,
+   "y": 640,
+   "zoom": 0.75
+  }
+ ],
+ "steps": [
+  {
+   "tick": 4,
+   "click": [
+    1220,
+    640
+   ]
+  },
+  {
+   "tick": 8,
+   "key": "H",
+   "ctrl": true
+  },
+  {
+   "tick": 16,
+   "click": [
+    560,
+    640
+   ]
+  },
+  {
+   "tick": 22,
+   "key": "J"
+  },
+  {
+   "tick": 34,
+   "rmb_click": [
+    1220,
+    640
+   ]
+  },
+  {
+   "tick": 480,
+   "cancel_order": 0
+  }
+ ],
+ "state": [
+  8,
+  60,
+  90,
+  120,
+  150,
+  180,
+  210,
+  240,
+  270,
+  300,
+  330,
+  360,
+  390,
+  420,
+  450,
+  480,
+  510,
+  540,
+  570,
+  600,
+  630,
+  660,
+  690,
+  720,
+  750,
+  780,
+  810,
+  840,
+  870,
+  900,
+  930,
+  960,
+  990,
+  1020
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    560,
+    640
+   ],
+   "tol": 2
+  },
+  {
+   "tick": 300,
+   "uid": 1,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 510,
+   "uid": 0,
+   "field": "position",
+   "max": [
+    985,
+    null
+   ]
+  },
+  {
+   "tick": 690,
+   "uid": 0,
+   "field": "position",
+   "max": [
+    850,
+    null
+   ]
+  },
+  {
+   "tick": 690,
+   "uid": 1,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1020,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1020,
+   "uid": 0,
+   "field": "position",
+   "max": [
+    600,
+    null
+   ]
+  }
+ ]
+}

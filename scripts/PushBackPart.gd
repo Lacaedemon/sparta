@@ -27,6 +27,7 @@ static func _part(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Arra
 	var down: PackedByteArray = c.down
 	var dresses: PackedInt32Array = c.dresses
 	var compression: PackedFloat32Array = c.compression
+	var in_press: PackedByteArray = c.in_press
 	var count: int = pairs.size() / 2
 	var looked: int = 0
 	for m in range(count):
@@ -65,10 +66,16 @@ static func _part(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Arra
 		var i_came: float = -(pos[i] - start[i]).dot(n)
 		var j_came: float = (pos[j] - start[j]).dot(n)
 		# Nor does a man push back on the comrade he dresses on (PushBackDress): he yields to him.
-		var ri: float = minf(left[i], mj * need) \
-				if j_came > maxf(0.0, i_step) and dresses[i] != j else 0.0
-		var rj: float = minf(left[j], mi * need) \
-				if i_came > maxf(0.0, j_step) and dresses[j] != i else 0.0
+		# A man held fast last tick (Crowd.in_press) stepping away from the other goes with it, his
+		# legs not bracing him, so a file drives its whole weight into the man it presses; any other
+		# man holds to his own step on his legs, so he keeps his file. A step away shorter than the
+		# roundoff of where he stands is no step (PushBackRoundoff), so he braces.
+		var i_pressed: bool = j_came > maxf(0.0, i_step)
+		var j_pressed: bool = i_came > maxf(0.0, j_step)
+		var i_braces: bool = i_step >= -PushBackRoundoff.at(start[i]) or in_press[i] == 0
+		var j_braces: bool = j_step >= -PushBackRoundoff.at(start[j]) or in_press[j] == 0
+		var ri: float = minf(left[i], mj * need) if i_pressed and dresses[i] != j and i_braces else 0.0
+		var rj: float = minf(left[j], mi * need) if j_pressed and dresses[j] != i and j_braces else 0.0
 		var mu: float = 1.0 / (1.0 / mi + 1.0 / mj)
 		var big_j: float = mu * (need + ri / mi + rj / mj)
 		if big_j < ri:

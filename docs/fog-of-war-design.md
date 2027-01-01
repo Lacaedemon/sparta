@@ -184,7 +184,7 @@ a known gap the test's own header records
 **Update, 2026-09-23: three more fresh-acquisition gaps found and closed during a later
 review round -- the ORDER_SKIRMISH kite branch, the ORDER_SWEEP_ROUTERS and
 ORDER_ROLL_THE_LINE target acquisitions, and the `chasing`-with-no-committed-`target_enemy`
-half of the chase branch (its `target_enemy != null` half stays the disclosed exception) --
+half of the chase branch (its `target_enemy != null` half needs no gate since `SoughtFoe`) --
 plus the same FRESH-reacquisition gap in far-tier attrition (`FarTierCombat.
 engaged_target`). See `Unit._enemy_is_perceived`'s own doc comment for the complete,
 current list.**
@@ -200,7 +200,7 @@ and on those his general's last word told him of (`OfficersView`).
 Subcommanders decide where the general stands, on what he knows.
 Units the player hands to a subcommander still act on the team-wide view
 ([#1625](https://github.com/Lacaedemon/sparta/issues/1625));
-AI reasoning over a stale `last_known` contact
+the AI commanders' reasoning over a stale `last_known` contact
 (this document's own "Last-known contact" section above)
 rather than only current perception
 is [#1626](https://github.com/Lacaedemon/sparta/issues/1626).
@@ -1011,7 +1011,7 @@ until it enters some friendly unit's perception,
 and reacts on the first decision tick after it does;
 no AI code path reads unfogged state;
 determinism on replay is preserved with fog active.
-**Met, with one disclosed exception** --
+**Met** --
 `test/unit/test_battle_ai_fog.gd`,
 including a fixed-seed replay-determinism check under fog
 and fog-on/fog-off coverage for each independent per-unit path found during review
@@ -1034,20 +1034,13 @@ through the same `Unit.fresh_pick_allowed` test every fresh target pick uses,
 so a queued order's "enemy in range" wait condition cannot fire on a hidden enemy
 and leak its position through the order's timing
 ([#1641](https://github.com/Lacaedemon/sparta/issues/1641)).
-Left deliberately ungated:
-once a unit commits to an explicit attack order
-(or `Unit._think()`'s own SWEEP_ROUTERS/ROLL_THE_LINE stances commit one through their own,
-now-gated fresh-pick paths above),
-`Unit._think()`'s own chase-an-explicit-target branch
-keeps closing on that target's current live position
-with no further perception re-check,
-so a unit can keep chasing a target
-that has since dropped out of its side's own current perception.
-An `ORDER_CHASE` unit with no such prior commitment (target_enemy still null, a purely
-auto-acquired quarry) does NOT share this exception -- that half of the same branch is
-itself gated now.
-This needs the same last-known-contact memory the perception layer does not yet have,
-tracked as [#1626](https://github.com/Lacaedemon/sparta/issues/1626).
+A target already committed to needs no such gate:
+once its side has lost sight of it,
+the unit marches to where it was last seen (`SoughtFoe`),
+goes for it again if anyone on its side sees it,
+and halts if it comes there and sees nobody.
+An `ORDER_CHASE` unit with no commitment (target_enemy still null, a purely
+auto-acquired quarry) is gated in that branch itself.
 Add a grep-based regression test that the four AI scripts contain no direct group lookups,
 and an interposition test that inserting the still-omniscient `CommanderView`
 leaves a fixed-seed replay byte-identical.
