@@ -815,6 +815,54 @@ Four units go forward this way in [How to play: company columns](how-to-play.qmd
 Xenophon does not say how many men stood abreast.
 Three times as deep as wide is the game's own reading.
 
+## March in line {#march-in-line}
+
+A long line can also keep its shape by waiting for its slowest part.
+At Issus Alexander halted his line to rest, and then led it forward again,
+["as he had resolved that their advance should be very slow"](https://topostext.org/work/205)
+(Arrian, *Anabasis* 2.10.1, in Chinnock's translation).
+He held his men to a measured pace, so that no part of the phalanx should run ahead and be parted from the rest (2.10.3).
+
+Press <kbd>Alt+L</kbd> to have the units you send off together march this way.
+It applies to every march and dragged line you give to two units or more, until you press <kbd>Alt+L</kbd> again.
+
+::: {#fig-march-in-line .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/march_in_line.jpg">
+  <source src="media/march_in_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Four blocks of swordsmen march in line, and a bog slows the one on the right.
+Its neighbour halts once it is well ahead, and the other two halt in turn as they see the block beside them halt.
+When the slow block has drawn level they all go on.
+:::
+
+Each leader looks only to the unit on either side of him.
+He halts when he is more than 2.5 m ahead of a neighbour who is held back.
+He also halts as soon as he sees his neighbour halt.
+His ranks close up while he stands, and he goes on once they are level again.
+
+- **Use it to bring a whole line into contact at once.**
+  Without it, horse arrive before foot, and the units on good ground before those in the mud.
+
+- **Expect to arrive later.**
+  The line goes no faster than its slowest unit, and men who stand under arrows are still hit.
+
+- **It parts at a narrow ford, or where a unit must go round a hill.**
+  A leader does not wait for a neighbour who goes round something, since he might stand in his way.
+  Nor does he wait for one who is fighting.
+  If a neighbour comes no nearer for 4 seconds, he goes on without him for the rest of the march.
+
+- **It is for marches only.**
+  Units you send to attack each go in at their own pace.
+
+That each leader judges the halt by his neighbours is the game's own reading.
+
 ## Stamina
 
 Every soldier carries a **stamina pool** that drains through combat and refills at rest.

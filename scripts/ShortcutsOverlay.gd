@@ -22,6 +22,7 @@ const _ROWS: Array = [
 	["Form up (drag a line)", "RMB + drag"],
 	["Form up in selection order", "Shift + RMB + drag"],
 	["Add waypoint", "Shift + RMB"],
+	["Units sent off together: march in line / each at its own pace", "Alt+L"],
 	["Next order waits for the signal (arm)", "Alt+G"],
 	["Give the signal (to all who wait, if none is selected)", "Alt+Shift+G"],
 	["Merge selected units", "M"],

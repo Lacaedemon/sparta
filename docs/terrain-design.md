@@ -101,9 +101,9 @@ layer that changes these same values.
 
 | Option | What the men do | Source |
 | --- | --- | --- |
-| Hold the line | Cross broken ground in battle line, each man dressing on his neighbours | Cynoscephalae and Pydna phalanxes |
+| Hold the line | Cross broken ground in battle line, each man dressing on his neighbours | Cynoscephalae and Pydna phalanxes. Built between units as the march in line: `scripts/MarchInLine.gd` |
 | Company columns | Companies in column with intervals; each captain leads by the best ground | Xenophon against the Colchians ([Anab. 4.8](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.8.8-4.8.14)). Built as a form-up split: `scripts/CompanyColumns.gd` |
-| Halt and redress | File leaders stop and files close up before going on | Needs a source before it ships |
+| Halt and redress | Leaders stop and the files close up before going on | Arrian on the slow advance at Issus, with rests ([Anab. 2.10](https://topostext.org/work/205)). Built as part of the march in line: a leader halts for a neighbour who is held back |
 | Oblique ford | Enter a river slanting with the stream's bend to come out on a broad front | Arrian on the Granicus |
 | Column ford | Cross in column and deploy on the far bank | Parmenion's expectation at the Granicus |
 | Decline the slope | Refuse to attack a strong hill position | Agis at Mantinea ([Thuc. 5.65](https://cts.perseids.org/read/greekLit/tlg0003/tlg001/1st1K-eng1/5.65.1-5.65.6)) |
