@@ -3,7 +3,7 @@
 # ever flags what a PR itself adds, so it can block while lint-markdown stays
 # advisory against the existing long-line corpus.
 #
-# Pinned to the @v2 moving major tag -- the upstream-recommended consumer pin.
+# Pinned to the @v3 moving major tag -- the upstream-recommended consumer pin.
 name: Check new markdown lines for missing semantic breaks
 
 on:
@@ -21,7 +21,7 @@ jobs:
   check:
     permissions:
       contents: read
-    uses: Morrison-Lab/gha/.github/workflows/check-new-line-breaks.yml@v2
+    uses: Morrison-Lab/gha/.github/workflows/check-new-line-breaks.yml@v3
     with:
       # tools/check.sh's `markdown` check reads the same files; keep the two in step.
       globs: "*.md *.qmd"
