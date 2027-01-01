@@ -35,7 +35,8 @@ func _stage_lone_unit() -> Unit:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = [
-		{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y, "count": 60, "facing": [0, 1]},
+		{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y, "count": 24, "frontage": 6,
+				"facing": [0, 1]},
 	]
 	add_child(_battle)
 	for u in get_tree().get_nodes_in_group("units"):
@@ -44,7 +45,7 @@ func _stage_lone_unit() -> Unit:
 	return null
 
 
-func test_live_dispatched_countermarch_arms_the_about_face_exactly_once() -> void:
+func test_live_dispatched_countermarch_begins_exactly_once() -> void:
 	var u := _stage_lone_unit()
 	assert_not_null(u, "the scenario staged the lone unit")
 	if u == null:
@@ -53,34 +54,28 @@ func test_live_dispatched_countermarch_arms_the_about_face_exactly_once() -> voi
 		await get_tree().physics_frame
 	var start_facing: Vector2 = u.facing
 
-	# The real live-input path: applies immediately (arming the about-face on a fresh
-	# composite) AND queues the same command for the next _physics_process tick, which must
+	# The real live-input path: applies immediately AND queues the same command for the next _physics_process tick, which must
 	# skip re-applying it (the "applied_live" tag) -- exactly what the V-key dispatch does.
 	_battle.enqueue_countermarch([u.uid], Unit.CountermarchVariant.MACEDONIAN)
-	assert_true(u.is_order_turning(), "the about-face armed on the live apply")
-	assert_eq(u.current_maneuver(), Unit.Maneuver.COUNTERMARCH)
-	var turn_leaf_after_live: Order = u.active_leaf()
-	var turn_target_after_live: Vector2 = turn_leaf_after_live.turn_target
+	assert_eq(u.current_maneuver(), Unit.Maneuver.COUNTERMARCH, "the live apply takes the order")
+	var opening: Dictionary = u._opening_then
+	assert_false(opening.is_empty(), "from normal order the block opens out first")
 
-	# Drive the REAL tick drain: if the composite were ever rebuilt by a second apply, the
-	# turn would restart (or cancel) right here.
+	# Drive the REAL tick drain: a second apply would begin the opening afresh, with another dictionary.
 	await get_tree().physics_frame
-	assert_eq(u.active_leaf(), turn_leaf_after_live,
-		"the drain did not rebuild the composite's turn child")
-	assert_eq(u.active_leaf().turn_target, turn_target_after_live,
-		"the running about-face keeps its exact goal across the drain (no restart)")
+	assert_same(u._opening_then, opening, "the drain did not begin it again")
 
 	var prev: PackedVector2Array = u._sim_soldier_pos.duplicate()
 	var worst_step := 0.0
 	var completed := false
-	for _i in range(600):
+	for _i in range(2400):
 		await get_tree().physics_frame
 		worst_step = maxf(worst_step, _max_step(prev, u._sim_soldier_pos))
 		prev = u._sim_soldier_pos.duplicate()
-		if u.current_order == null:
+		if u.countermarch_variant() < 0:
 			completed = true
 			break
-	assert_true(completed, "the whole composite (turn, reform, march) finished within its budget")
+	assert_true(completed, "the men are all in their new places within its budget")
 	assert_lt(worst_step, 6.0,
 		"no body jumps on any tick of a live countermarch -- it eases at velocity (worst %.3f px)"
 			% worst_step)

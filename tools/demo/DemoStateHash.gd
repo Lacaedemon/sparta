@@ -94,6 +94,8 @@ static func full_tick_hash(tree: SceneTree, rng_state: int) -> String:
 			ctx.update((u._sim_soldier_stamina as PackedFloat32Array).to_byte_array())
 		else:
 			ctx.update(_float_bytes([u.far_stamina]))
+		if ColdWater.mean(u) > 0.0:
+			ctx.update(_float_bytes([ColdWater.mean(u)]))
 	ctx.update(_int_bytes([rng_state]))
 	return ctx.finish().hex_encode()
 

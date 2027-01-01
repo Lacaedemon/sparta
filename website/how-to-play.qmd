@@ -44,6 +44,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Group-order mode | <kbd>X</kbd> cycles focused ↔ distributed (<kbd>Shift</kbd> + <kbd>X</kbd> cycles the other way) · or **control bar** --- spreads a multi-unit attack across nearby enemies, or a multi-unit relief across nearby engaged friendlies ([passage of lines](tactics.qmd#passage-of-lines)) |
 | Relieve a friendly | **Right-click** an engaged friendly outside the selection --- the fresh unit takes over the fight and the tired one falls back. With several fresh units selected and distributed mode on, each pairs with its own nearby engaged friendly instead of piling onto the one clicked |
 | Add waypoint | **Shift + Right-click** (chain several move points). A unit sent back the way it came [turns about first](tactics.qmd#fig-there-and-back) |
+| Order that waits for the signal | <kbd>Alt+G</kbd> makes the next order wait (press again, or <kbd>Esc</kbd>, to take that back) · <kbd>Alt+Shift+G</kbd> gives the signal to the selection, or to every unit that waits when none is selected. See [Tactics](tactics.qmd#on-the-signal) |
 | Order stance | <kbd>H</kbd> hold · <kbd>F</kbd> flank · <kbd>R</kbd> rear · <kbd>K</kbd> skirmish · <kbd>G</kbd> support · <kbd>J</kbd> cycle charge · <kbd>Esc</kbd> clear |
 | Set stance in place | <kbd>Ctrl</kbd> + a stance key writes that stance on the selection immediately --- no move/attack order needed |
 | Rank relief (discipline) | <kbd>I</kbd> toggles rank cycling for the selection (on by default; see [Tactics](tactics.qmd#rank-cycling-trained-units)) |
@@ -776,23 +777,29 @@ stands, then marches --- visibly pausing where the cavalry never does.
 All three variants share the about-face's <kbd>V</kbd> key, the same way <kbd>Shift+O</kbd>
 shares <kbd>O</kbd> with the anti-cavalry square --- every plain letter hotkey is already
 claimed elsewhere. Unlike the conversio (every man turns in place, keeping his own spot) or
-the wheel (a hinge swing on one flank), a countermarch reverses which end of the line faces
-the enemy by marching **files** through and around each other: the files countermarch past
-their own file-mates so a genuine full-strength rank always ends up leading, instead of
-whichever partial or depleted rank happened to be trailing after a plain about-face. The
-three historical variants (Asclepiodotus, *Tactica* 10; Aelian, *Tactica Theoria* 27--28)
-differ only in where the whole regiment ends up:
+the wheel (a hinge swing on one flank), a countermarch turns each **file** round on itself:
+the file fronts the other way and its leader still leads it.
+The file leaders are the best men, so they still meet the enemy first.
+Each man does it by going past the men of his own file, through the interval beside it.
+Asclepiodotus (*Tactica* 10) and Aelian (*Tactica Theoria* 27--28) describe three kinds.
+They differ in who goes where:
 
 - <kbd>Shift+V</kbd> **Choral/Persian** --- reverses facing on the very ground the unit
   already stands on, the in-place counterpart to the conversio.
+  The file leader goes down to where the last man stood, and the file follows him round.
 - <kbd>Ctrl+V</kbd> **Macedonian** --- reverses facing *and* gives ground, one file's depth.
   The block ends before its old front, away from a foe who has come up behind it.
+  The file leader faces about where he stands.
+  Each man behind him goes past him and stands behind the man he followed before.
   Aelian warns that it looks like flight.
 - <kbd>Ctrl+Shift+V</kbd> **Laconian** --- reverses facing *and* gains ground, one file's depth.
   The block ends behind its old rear, nearer to the foe behind it, so it looks like a charge.
+  The file leader goes back past his whole file, and each man follows once he has gone by.
 
-A block in close order whose rear rank is short opens out to open order before it countermarches,
-so its files have room to pass each other.
+A block in close order opens out to open order before it countermarches,
+so that a man has room to pass between two files, and it stays in open order afterwards.
+In open order a block six men deep takes about 20 seconds.
+Horsemen, squares and foot whose men keep no files still countermarch as one body: they face about, reform and march.
 "Drills ordered in close order", under file-doubling, describes the opening and how to turn it off.
 
 All four drills fire from a standstill only: a unit that is marching, fighting, or
@@ -813,11 +820,11 @@ fresh order cancels the drill where it stands.
 </video>
 ```
 
-Countermarch (exelismos): three identical regiments, each commanded through a
-different variant. Left, Choral/Persian reverses facing on the same ground;
-middle, Macedonian reverses facing and withdraws; right, Laconian reverses
-facing and advances --- the same about-face, but three different outcomes for
-where the line ends up.
+Countermarch (exelismos): three regiments of spearmen in open order, each commanded through a
+different variant and each done man by man.
+Left, Choral/Persian: the file leader goes round to where the last man stood and the file follows him.
+Middle, Macedonian: the leader faces about where he stands and his file forms behind him, so the block withdraws.
+Right, Laconian: the leader goes back past his whole file and the men follow him, so the block advances.
 :::
 
 ::: {#fig-wheel .demo}
@@ -1205,6 +1212,27 @@ The ring is visible at a glance from the individual soldiers' own outward-facing
 marks around the block's perimeter --- no separate overlay drawn on top. The
 price is mobility (the ring crawls) and offence (it hits softer while hunkered), so
 square up *before* the horse arrives and drop back to Normal once the threat is gone.
+
+The men of a square end up body to body, so the last ones in cannot go round anybody.
+A man whose comrade stands in his way changes places with him, if both choose to (@fig-square-closes-up).
+A hundred foot take about seven seconds from the usual order, and three hundred about fourteen.
+Now and then a man or two stay wedged a step short of a place.
+No source we hold says how men sorted this out, so it is the game's own reading.
+
+::: {#fig-square-closes-up .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/square_closes_up.jpg">
+  <source src="media/square_closes_up.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A hundred foot form square from the line they deploy in.
+The last men in change places with comrades who stand in their way, and no hole is left.
+:::
+
 There are two variants of the ring, trading off differently:
 
 - **Orbis** --- the last-stand ring. Its offence and charge-bracing sit at the square's
@@ -1444,7 +1472,7 @@ bottoms out at one file.
 
 **Drills ordered in close order.**
 Three drills march men between files or through the block:
-the explicatio, the duplicatio that undoes it, and the countermarch of a block whose rear rank is short.
+the explicatio, the duplicatio that undoes it, and the countermarch.
 Bingham's note on Aelian 29.3 (*The Tactiks of Aelian*, 1616, p. 134) says the doubling "must be done in open order".
 In normal or tight order, a shield wall or a testudo, men have no room to pass between each other.
 So a block standing that close first opens out to loose order at its old width, and then does the drill.

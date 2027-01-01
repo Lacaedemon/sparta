@@ -1,30 +1,37 @@
 {
- "_comment": "Red spearmen stand behind two blue blocks of swordsmen, who face away from them. The left block countermarches the Macedonian way (Ctrl+V): it ends on the ground before its old front, farther from the foe. The right block countermarches the Laconian way (Ctrl+Shift+V): it ends on the ground behind its old rear, nearer to the foe. Both end facing him. The game used to do each the other way round. all_teams_control keeps the spearmen where they stand.",
+ "_comment": "Red spearmen stand behind two blue blocks of swordsmen, who face away from them. The left block countermarches the Macedonian way (Ctrl+V): it ends on the ground before its old front, farther from the foe. The right block countermarches the Laconian way (Ctrl+Shift+V): it ends on the ground behind its old rear, nearer to the foe. Both end facing him. The game used to do each the other way round. The blocks stand in open order, so each man goes through the intervals at once. all_teams_control keeps the spearmen where they stand.",
  "seed": "1013",
  "all_teams_control": true,
  "map": {"terrain": []},
  "scenario": [
-  {"team": 0, "type": "Infantry", "x": 480, "y": 900, "count": 48, "frontage": 8, "formation": 0, "facing": [0, 1]},
-  {"team": 0, "type": "Infantry", "x": 900, "y": 900, "count": 48, "frontage": 8, "formation": 0, "facing": [0, 1]},
+  {"team": 0, "type": "Infantry", "x": 480, "y": 900, "count": 48, "frontage": 8, "formation": 2, "facing": [0, 1]},
+  {"team": 0, "type": "Infantry", "x": 900, "y": 900, "count": 48, "frontage": 8, "formation": 2, "facing": [0, 1]},
   {"team": 1, "type": "Spearmen", "x": 690, "y": 420, "count": 60, "frontage": 20, "facing": [0, 1]}
  ],
- "camera": [{"tick": 0, "x": 690, "y": 740, "zoom": 0.85}],
+ "camera": [
+  {"tick": 0, "x": 690, "y": 790, "zoom": 0.72}
+ ],
  "steps": [
   {"tick": 16, "click": [480, 900]},
   {"tick": 24, "key": "V", "ctrl": true},
   {"tick": 40, "click": [900, 900]},
   {"tick": 48, "key": "V", "ctrl": true, "shift": true}
  ],
- "state": [8, 60, 120, 180, 240, 300, 360, 420, 480],
+ "state": [8, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1440, 1500],
  "expect": [
   {"tick": 8, "uid": 0, "field": "position", "value": [480, 900], "tol": 3},
   {"tick": 8, "uid": 1, "field": "position", "value": [900, 900], "tol": 3},
   {"tick": 8, "uid": 2, "field": "position", "value": [690, 420], "tol": 3},
   {"tick": 120, "uid": 0, "field": "countermarch_variant", "value": "MACEDONIAN"},
   {"tick": 120, "uid": 1, "field": "countermarch_variant", "value": "LACONIAN"},
-  {"tick": 480, "uid": 0, "field": "position", "value": [480, 990], "tol": 8},
-  {"tick": 480, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.05},
-  {"tick": 480, "uid": 1, "field": "position", "value": [900, 810], "tol": 8},
-  {"tick": 480, "uid": 1, "field": "facing", "value": [0, -1], "tol": 0.05}
- ]
+  {"tick": 1500, "uid": 0, "field": "position", "value": [480, 1080], "tol": 8},
+  {"tick": 1500, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.05},
+  {"tick": 1500, "uid": 1, "field": "position", "value": [900, 720], "tol": 8},
+  {"tick": 1500, "uid": 1, "field": "facing", "value": [0, -1], "tol": 0.05},
+  {"tick": 1500, "uid": 0, "field": "men_out_of_order", "value": 0},
+  {"tick": 1500, "uid": 0, "field": "interval_error_max", "max": 9},
+  {"tick": 1500, "uid": 1, "field": "men_out_of_order", "value": 0},
+  {"tick": 1500, "uid": 1, "field": "interval_error_max", "max": 9}
+ ],
+ "defect_exemptions": {"file_crossing": {"uids": [0, 1], "reason": "A man of a countermarch goes by the men of his own file, through the interval beside it, so his way and theirs cross; at every 20th tick no two men stand nearer than about 18 wu, the width of a body."}, "follow_error": {"uids": [0, 1], "reason": "In a countermarch each man leaves his place, goes by the men of his own file and forms again behind the man he followed, so between the start and the end the men do not stand in the grid this check compares them with. The checks at the last tick hold every man to his place in the finished block."}}
 }

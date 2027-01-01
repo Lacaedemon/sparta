@@ -12,7 +12,7 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 		explicatio_ground: int = 0, duplicatio_march: int = 0,
 		explicatio_opening: int = 0, close_order: int = 0,
 		gait: int = -1, knockback_indefinite: bool = false,
-		between_steps: bool = false) -> Dictionary:
+		between_steps: bool = false, on_signal: bool = false) -> Dictionary:
 	var entry := {
 		"tick": tick,
 		"units": uids.duplicate(),
@@ -99,4 +99,7 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 	# between_steps); omitted when after it, as every order in an older replay reads.
 	if between_steps:
 		entry["between_steps"] = true
+	# Whether the unit holds the order until the signal (SignalOrders); omitted when it does not.
+	if on_signal:
+		entry["on_signal"] = true
 	return entry

@@ -5,7 +5,7 @@ extends RefCounted
 ## and its `depth_m`, `bank_rise_m`, `bank_run_m` and `shelf_m` in metres (see River). Its
 ## `fords` each run `from`..`to` along the flow axis, in world units, at their own `depth_m`. `current_mps`, 0 when
 ## left out, is how fast the water runs, in metres a second: below 0 it runs down the axis, toward smaller
-## coordinates. A ford can give its own.
+## coordinates. A ford can give its own. `water_c` is how warm the water is, in degrees Celsius; left out, it chills nobody.
 
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 
@@ -39,6 +39,10 @@ static func parse(raw) -> Dictionary:
 		if not _numbers([r.get("current_mps", 0.0)], 1):
 			return {"error": "a river's current_mps must be a number"}
 		river.current = WorldScaleRef.m_to_wu(float(r.get("current_mps", 0.0)))
+		if r.has("water_c"):
+			if not _numbers([r["water_c"]], 1) or float(r["water_c"]) < 0.0:
+				return {"error": "a river's water_c must be a number, 0 or more"}
+			river.colder = maxf(0.0, float(ColdTable.shipped()["warm_c"]) - float(r["water_c"]))
 		var fords = r.get("fords", [])
 		if not (fords is Array):
 			return {"error": "a river's fords must be an array"}

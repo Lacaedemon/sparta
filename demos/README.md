@@ -160,6 +160,8 @@ script under `demos/inputs/`:
     Each bank falls `bank_rise_m` from the field to the water's edge over a width of `bank_run_m`, and `shelf_m` is how far the bed takes to reach its full depth.
     `"current_mps": 1.3` makes the water run at that speed, up the axis `flow`, or down it when negative.
     Without it the water stands still, and a ford may give its own (`demos/inputs/foot-go-round-a-swift-ford-2341.json`).
+    `"water_c": 5` says how warm the water is, in degrees Celsius.
+    Cold water weakens the men who stand in it, and a river without this key chills nobody.
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
 
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
@@ -350,6 +352,11 @@ script under `demos/inputs/`:
 
   - `ammo` (optional) -- ammunition count override for the unit's missile profile
     (`-1` for unlimited, positive integer for finite capacity).
+
+  - `waded` (optional) -- a cold river the unit's men came through before the battle, as
+    `{"water_c": 5, "depth_m": 1.2, "minutes": 15, "minutes_since": 10}`.
+    They start as cold as that leaves them (`demos/inputs/out-of-a-cold-river-2342.json`).
+    `minutes_since` is the time they have had on dry land, 0 when left out.
 
   - `under_fire_morale_floor` (optional) -- lowest morale value
     (default 50.0 / `THRESHOLD_SHAKEN`)
@@ -545,6 +552,7 @@ by `uid`, so a unit keeps its row across the rout/rally group changes:
 | `current_speed` | Current movement speed (world units/s). |
 | `current_speed_mps` | The same speed in m/s (folding in `Battle.SPEED_SCALE`, so it reads back as the loadout's declared figure). |
 | `stamina_mean` | Mean per-soldier stamina (including zero-stamina values) for close tier, or the far tier's aggregate scalar once demoted. |
+| `cold_mean_c` | How many degrees of muscle warmth its men have lost in cold water, on the mean; absent when none is chilled. |
 | `order_mode` | Readable order stance (`Normal`, `Hold`, `Attack flank`, …). |
 | `rank_relief` | Whether the intra-unit rank-relief mode is on (rear ranks rotate forward to relieve their own fighting line; written by a stance order). |
 | `current_order` | The head of the unit's orders queue -- readable `Order.Type` name (`MOVE`, `ATTACK`, `RELIEF`, `WHEEL`, …), or `null` when idle. |
@@ -849,11 +857,14 @@ A drill stalled at the clip's end is also reported by its own verdict, `drill_st
 which never fails the clip but carries a warning (`WARN` in the analyzer's output,
 `drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
 whose worst is the number of men still following.
-It warns when men still follow, not one of them taking his place,
+It warns when men still follow, not one of them taking his place
+and no man of the block moving more than a twentieth of the grid pitch,
 over a run of samples that ends the clip and spans at least `DRILL_STALL_SECONDS` (one second).
 Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every clip where men still walk in a drill
 and every clip whose `misslotted` reading changed, only `explicatio-held-against-rock-1967`
 (men the rock holds short) was reported, on every seed run.
+On 2026-12-31, with the men required to stand still, seed run 0 over 19 clips of files doubled
+reported the two clips that stage men held by rock, that one and `explicatio-files-first-rock-2011`, and no other.
 A drill still under way, a drill begun at the last sample, a single sample,
 and final samples closer than that say nothing of a stall and are not reported.
 Whether a stall is meant (men held short against terrain) or a fault is the reader's to judge.

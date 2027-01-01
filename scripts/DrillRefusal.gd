@@ -18,6 +18,8 @@ static func busy_with(u: Unit) -> String:
 		return "while fighting"
 	if u.is_order_turning() or u.is_wheeling():
 		return "while still turning"
+	if not u._exelismos.is_empty():
+		return "while still countermarching"
 	if u.has_move_target:
 		return "on the march"
 	if u.target_enemy != null:

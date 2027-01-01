@@ -44,7 +44,7 @@ static func stalled_out_of_place(ticks: Array, pos: Array, drills: Array, tolera
 		if drills[k].is_empty():
 			began = -1
 			continue
-		if began < 0 or not _all_still(pos[began], pos[k], still):
+		if began < 0 or not all_still(pos[began], pos[k], still):
 			began = k
 			continue
 		if float(int(ticks[k]) - int(ticks[began])) / tps < seconds:
@@ -58,7 +58,7 @@ static func stalled_out_of_place(ticks: Array, pos: Array, drills: Array, tolera
 
 
 ## Whether every man of `now` stands within `still` (wu) of where he stood in `before`.
-static func _all_still(before: Array, now: Array, still: float) -> bool:
+static func all_still(before: Array, now: Array, still: float) -> bool:
 	if before.size() != now.size():
 		return false
 	for i in range(now.size()):

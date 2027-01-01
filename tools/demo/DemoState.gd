@@ -545,6 +545,9 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		if full:
 			rec["soldiers_full"] = soldier_arrays(u)
 			rec["motion_ref"] = motion_ref(u)
+	# How cold the unit's men are (ColdWater), only where cold water has chilled them.
+	if ColdWater.mean(u) > 0.0:
+		rec["cold_mean_c"] = round_to(ColdWater.mean(u), 2)
 	return rec
 
 

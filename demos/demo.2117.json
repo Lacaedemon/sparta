@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/square-closes-up-2117.json",
+  "caption": "A hundred foot form square from the line they deploy in. They end body to body, so the last ones in cannot go round anybody: a man whose comrade stands in his way changes places with him, if both choose to. Every man comes to a place. Before this change about twenty of them stood outside for good, before holes they could not reach.",
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "fps": 15,
+  "width": 720
+}

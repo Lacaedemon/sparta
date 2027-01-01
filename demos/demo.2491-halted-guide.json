@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change brings the optional C++ copy of the men's step level with the script it copies. Clips are recorded on the scripts, which do not change, so a recorded battle would show nothing new. A test steps the same halted guide both ways and compares every man bit for bit."
+}
