@@ -315,7 +315,8 @@ void hold_behind(const Given &g, int i, int other, const Vector2 &way, double &m
 	}
 }
 
-// A man keeping on his men does not walk into those beside him in his file and rank.
+// A man keeping on his men does not walk into those beside him in his file and rank. The guide's kept
+// speed is trimmed by its own way toward each, as he may have stopped on his mark by a step of another.
 void hold_off_neighbours(const Given &g, int i, Vector2 &step_vel, Vector2 &new_vel) {
 	const int first = g.keep_dressed_start[i];
 	const int last = g.keep_dressed_start[i + 1];
@@ -326,7 +327,9 @@ void hold_off_neighbours(const Given &g, int i, Vector2 &step_vel, Vector2 &new_
 			const Vector2 closing = closing_on(g.keep_bodies[i], step_vel, g.keep_bodies[other],
 					g.keep_vels[other], g.keep_contact);
 			step_vel -= closing;
-			new_vel -= closing;
+			new_vel -= i != g.keep_guide ? closing
+										 : closing_on(g.keep_bodies[i], new_vel, g.keep_bodies[other],
+												   g.keep_vels[other], g.keep_contact);
 		}
 	}
 }
