@@ -123,7 +123,7 @@ func test_accessor_and_setters_guard_bad_input() -> void:
 
 
 # --- Conversio (about-face, #370) -------------------------------------------
-# The drill's in-progress state lives on the unit's current_order (an unrecorded
+# The drill's in-progress state lives on the unit's current_order (an
 # ABOUT_FACE queue entry) as of the phase-2 queue migration.
 
 ## Stage a completed (or interrupted-partial) in-place turn the way _think's order-turn
@@ -171,8 +171,8 @@ func test_conversio_blocked_before_bodies_are_seeded() -> void:
 
 
 func test_conversio_blocked_while_marching() -> void:
-	# The drill is an unrecorded gesture: refusing it while a live order runs keeps it
-	# from clobbering the queue entry that order runs off.
+	# The drill is only for a unit that stands: refusing it while a live order runs keeps
+	# it from clobbering the queue entry that order runs off.
 	var u := _make_unit()
 	u.seed_sim_soldiers()
 	var move := Order.new_move(Vector2(100, 100))

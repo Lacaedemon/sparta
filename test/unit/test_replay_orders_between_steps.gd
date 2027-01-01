@@ -141,6 +141,30 @@ func test_driving_men_back_without_limit_replays() -> void:
 	assert_true(_uid(0).knockback_push_indefinite, "the replayed order drives them back without limit")
 
 
+## Foot that turn about, or to a flank, are struck from another side than if they had not.
+func test_men_who_turn_where_they_stand_before_the_fight_do_so_in_the_replay() -> void:
+	for key in [KEY_V, KEY_Q]:
+		var first: int = await _first_difference(_marching_foot(), {
+			10: func() -> void: _press(0, key),
+			80: func() -> void: _battle.enqueue_order([1], Vector2(800, 700), 0),
+		})
+		assert_eq(first, -1, "the replay never parts from the battle: %s" % OS.get_keycode_string(key))
+		_end()
+		Replay.reset()
+		await get_tree().physics_frame
+
+
+## Select the unit `uid` and press `key`.
+func _press(uid: int, key: Key) -> void:
+	var sm: Node = _battle.get_node("SelectionManager")
+	var chosen: Array[Unit] = [_uid(uid)]
+	sm._selected = chosen
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	sm._dispatch_key(event)
+
+
 func _uid(uid: int) -> Unit:
 	for u in DemoStateHash.units_by_uid(get_tree()):
 		if u.uid == uid:

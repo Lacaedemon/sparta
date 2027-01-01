@@ -399,10 +399,12 @@ stands), so a parked rear march dies with its order -- which also fixes a latent
 stale-march bug the parallel flags had. Two scoping notes:
 
 - The **standalone V/Q/E drills** became `ABOUT_FACE` / `QUARTER_TURN` queue
-  entries created by `Unit` itself, still deliberately unrecorded (the queue is
-  not serialized, so replays are untouched). They now fire only from a
-  standstill, so an unrecorded gesture can never clobber the order a live
-  behaviour runs off.
+  entries created by `Unit` itself.
+  They fire only from a standstill, so they cannot clobber the order a live behaviour runs off.
+  They are recorded as `Battle.ORDER_TURN_IN_PLACE` and played back like a wheel.
+  At first they were not, on the grounds that a turn changed only how the men look.
+  Which way a block faces decides whom it strikes and how hard it is struck, so a replay without the turn went another way.
+
 - **`_engage_turn_target` stays a Unit field**, not a queue entry. The combat
   re-face is reactive execution state the sim arms *while fighting* -- an idle
   auto-engaged unit has no order at all -- so per this doc's own verbs-vs-modes

@@ -4507,6 +4507,23 @@ His units act on the last word
 they had from him, though each still answers a threat it sees for itself. Units you hand to a
 subcommander take his orders at once.
 
+Drills wait for the word too, a turn on the spot (<kbd>V</kbd>, <kbd>Q</kbd>, <kbd>E</kbd>) among them.
+
+::: {#fig-turn-about-by-rider .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/turn_about_by_rider.jpg">
+  <source src="media/turn_about_by_rider.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks are ordered to face about.
+Each turns when its own rider has told it.
+:::
+
 News travels as well. When a unit cannot do what you ordered, it sends a man back, and you read
 its message once he has reached your general. A place off the field is cut short as you give the
 order to several units, so you are told of that at once. With fog of war on, the enemy's general makes his
