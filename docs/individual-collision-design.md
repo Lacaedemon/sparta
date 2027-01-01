@@ -215,6 +215,7 @@ verified before the next phase builds on it.
      so the first to look does not end its march for the rest.
      Of blocks that hold back for each other (`KeepBehind`), one goes first (`GivesWay`):
      the one before it halts, stands as ground to go round, and marches on once the other has gone by.
+     It has gone by once the one who stands lies neither between it and its mark nor across the leg it is walking.
      The one with the fewest men goes first, and of equals the one drawn up first, by the sim's own reading.
      At a ford `FordTurn` settles who waits, and `GivesWay` keeps out of it.
      Were both to stand, each would find a way round the other, set off, and find it on the march again.
