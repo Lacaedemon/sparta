@@ -11,8 +11,9 @@ const TYPES := {
 	"Archers": {"men": 90, "training": 0.3},
 	"Cavalry": {"men": 80, "training": 0.6},
 }
-## What a province's bare "army" number raises: this many regiments, taken from this line in
-## turn. It is the line a battle deploys by default.
+## What a province's bare "army" number raises: this many regiments, taken from its faction's
+## roster in turn, or from this line where the faction has none. It is the line a battle deploys
+## by default.
 const LINE: Array[String] = ["Spearmen", "Infantry", "Archers", "Cavalry", "Cavalry"]
 const FULL_MORALE := 100.0
 ## The share of what a regiment has still to learn that it learns in a fight it comes through.
@@ -30,11 +31,11 @@ static func regiment(type: String, count: int = -1, morale: float = FULL_MORALE,
 	}
 
 
-## `n` full regiments, off LINE in turn.
-static func raise(n: int) -> Array:
+## `n` full regiments, off `roster` (types, in order) in turn.
+static func raise(n: int, roster: Array = LINE) -> Array:
 	var out: Array = []
 	for i in range(n):
-		out.append(regiment(LINE[i % LINE.size()]))
+		out.append(regiment(roster[i % roster.size()]))
 	return out
 
 

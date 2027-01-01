@@ -8,7 +8,10 @@ extends RefCounted
 ##   {
 ##     "name": "Gallic War",                 # display name (optional)
 ##     "blurb": "...",                        # one-line description (optional)
-##     "factions": [{"name","color"}, ...],   # color is an HTML hex string
+##     "factions": [{"name","color","roster"}, ...],   # color is an HTML hex string.
+##                                            # roster (optional): the types of regiment the
+##                                            #   faction raises, in order; "army": N takes
+##                                            #   them in turn. Absent = the default line.
 ##     "rulers": [{"name","trait"}, ...],     # optional; parallel to factions.
 ##                                            # name: ruler's personal name (default "").
 ##                                            # trait: "aggressive", "defensive", or "normal"
@@ -20,7 +23,7 @@ extends RefCounted
 ##                               # regiment by regiment, in place of "army". A type is one of
 ##                               # CampaignArmy.TYPES, and what a regiment leaves out is its
 ##                               # type's own. "army": N raises N full regiments of the
-##                               # default line.
+##                               # owner's roster.
 ##        "one_way": <bool>,     # optional, default false; declares this province's
 ##                               # one-way exits intentional, suppressing the asymmetry warning
 ##        "deployment_gap_m": <m>,  # optional; metres between the two armies' spawn lines
@@ -86,12 +89,20 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 		return {}
 	var faction_names: Array[String] = []
 	var faction_colors: Array[Color] = []
+	var rosters: Array = []
 	for f in factions:
 		if typeof(f) != TYPE_DICTIONARY or not f.has("name"):
 			push_warning("Campaign map: each faction needs a 'name'")
 			return {}
 		faction_names.append(str(f["name"]))
 		faction_colors.append(Color.from_string(str(f.get("color", "")), DEFAULT_FACTION_COLOR))
+		var roster: Variant = f.get("roster", CampaignArmyRef.LINE)
+		if typeof(roster) != TYPE_ARRAY or roster.is_empty() \
+				or not roster.all(func(type: Variant) -> bool: return CampaignArmyRef.TYPES.has(type)):
+			push_warning("Campaign map: the 'roster' of %s must name types of regiment, each one of %s"
+					% [f["name"], CampaignArmyRef.TYPES.keys()])
+			return {}
+		rosters.append(roster)
 
 	var raw_provinces: Array = raw.get("provinces", [])
 	if raw_provinces.is_empty():
@@ -112,10 +123,6 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 		if p.has("army") == p.has("regiments"):
 			push_warning("Campaign map: province %d needs either an 'army' or its 'regiments'" % id)
 			return {}
-		var regiments: Variant = CampaignArmyRef.raise(int(p["army"])) if p.has("army") \
-				else _parse_regiments(p["regiments"], "Campaign map: province %d" % id)
-		if regiments == null:
-			return {}
 		if ids.has(id):
 			push_warning("Campaign map: duplicate province id %d" % id)
 			return {}
@@ -124,6 +131,10 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 		if owner < 0 or owner >= faction_names.size():
 			push_warning("Campaign map: province %d has owner %d outside 0..%d"
 					% [id, owner, faction_names.size() - 1])
+			return {}
+		var regiments: Variant = CampaignArmyRef.raise(int(p["army"]), rosters[owner]) if p.has("army") \
+				else _parse_regiments(p["regiments"], "Campaign map: province %d" % id)
+		if regiments == null:
 			return {}
 		var poly := _to_polygon(p["polygon"])
 		if poly.size() < 3:
