@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/ground-from-photographs-2578.json",
+  "caption": "The ground is now painted from photographs: grass, a bog, loose sand, a wood, rock and a stream with a ford. Spearmen walk between the bog and the sand for scale. Menu -> Photo ground brings back the plain colours.",
+  "fixed_fps": 30,
+  "max_frames": 345,
+  "fps": 12,
+  "width": 720
+}

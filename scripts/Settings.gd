@@ -178,6 +178,17 @@ var show_combat_state_rings: bool = false:
 			_save()
 			changed.emit()
 
+# Photo ground: paint the battlefield from photographs of ground rather than in plain
+# colours. Cosmetic only. Default on.
+var photo_ground: bool = true:
+	set(value):
+		if value == photo_ground:
+			return
+		photo_ground = value
+		if not _loading:
+			_save()
+			changed.emit()
+
 # Fog of war.
 # Hide every enemy unit outside all of your own units' sight radii and draw a
 # fading ghost marker where each was last seen (Battle._tick_fog / Perception.gd).
@@ -442,6 +453,7 @@ func _to_storage_dict() -> Dictionary:
 		"show_engaged_highlight": show_engaged_highlight,
 		"show_position_anchor": show_position_anchor,
 		"show_combat_state_rings": show_combat_state_rings,
+		"photo_ground": photo_ground,
 		"fog_of_war": fog_of_war,
 		"order_carriage": order_carriage,
 		"model_general": model_general,
@@ -470,6 +482,7 @@ func _load(path: String = SAVE_PATH) -> void:
 	show_engaged_highlight = loaded.get("show_engaged_highlight", show_engaged_highlight)
 	show_position_anchor = loaded.get("show_position_anchor", show_position_anchor)
 	show_combat_state_rings = loaded.get("show_combat_state_rings", show_combat_state_rings)
+	photo_ground = loaded.get("photo_ground", photo_ground)
 	fog_of_war = loaded.get("fog_of_war", fog_of_war)
 	order_carriage = loaded.get("order_carriage", order_carriage)
 	model_general = loaded.get("model_general", model_general)

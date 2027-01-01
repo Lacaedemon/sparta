@@ -42,7 +42,7 @@ enum { MENU_RESTART, MENU_RESTART_REPLAY, MENU_LOAD, MENU_EDGE_SCROLL, MENU_SFX,
 		MENU_FORMUP_CYCLE_COMPANY_COLUMNS,
 		MENU_DISTANCE_LEGEND, MENU_ORDER_DISTANCE,
 		MENU_UNIT_SPEED, MENU_SOLDIER_IDS, MENU_ENGAGED_HIGHLIGHT, MENU_POSITION_ANCHOR,
-		MENU_COMBAT_STATE_RINGS, MENU_SHOW_FPS,
+		MENU_COMBAT_STATE_RINGS, MENU_PHOTO_GROUND, MENU_SHOW_FPS,
 		MENU_PERFORMANCE_GRAPH, MENU_UNIT_CARD_TRAY, MENU_FOG_OF_WAR,
 		MENU_FPS_CORNER_TOP_LEFT, MENU_FPS_CORNER_TOP_RIGHT, MENU_FPS_CORNER_BOTTOM_LEFT,
 		MENU_FPS_CORNER_BOTTOM_RIGHT, MENU_KEYBINDINGS, MENU_SHORTCUTS,
@@ -407,6 +407,7 @@ func _ready() -> void:
 	popup.add_check_item("Engaged-soldier highlight", MENU_ENGAGED_HIGHLIGHT)
 	popup.add_check_item("Position-anchor marker", MENU_POSITION_ANCHOR)
 	popup.add_check_item("Combat state rings", MENU_COMBAT_STATE_RINGS)
+	popup.add_check_item("Photo ground", MENU_PHOTO_GROUND)
 	popup.add_check_item("Show frame rate", MENU_SHOW_FPS)
 	popup.add_check_item("Performance graph overlay", MENU_PERFORMANCE_GRAPH)
 	popup.add_check_item("Unit card tray", MENU_UNIT_CARD_TRAY)
@@ -722,6 +723,7 @@ func _sync_setting_toggles() -> void:
 			Settings.show_position_anchor)
 	popup.set_item_checked(popup.get_item_index(MENU_COMBAT_STATE_RINGS),
 			Settings.show_combat_state_rings)
+	popup.set_item_checked(popup.get_item_index(MENU_PHOTO_GROUND), Settings.photo_ground)
 	for reading in OrderCarriage.LABELS:
 		popup.set_item_checked(popup.get_item_index(MENU_ORDER_CARRIAGE + reading),
 				Settings.order_carriage == reading)
@@ -797,6 +799,8 @@ func _on_menu_id(id: int) -> void:
 			Settings.show_position_anchor = not Settings.show_position_anchor
 		MENU_COMBAT_STATE_RINGS:
 			Settings.show_combat_state_rings = not Settings.show_combat_state_rings
+		MENU_PHOTO_GROUND:
+			Settings.photo_ground = not Settings.photo_ground
 		MENU_SHOW_FPS:
 			Settings.show_fps = not Settings.show_fps
 		MENU_PERFORMANCE_GRAPH:

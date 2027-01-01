@@ -3789,13 +3789,16 @@ and a custom map can also lay [rivers](#rivers-and-fords):
 
 ::: {#tbl-terrain}
 
-| Patch | Colour | Effect |
+| Patch | Looks like | Effect |
 | --- | --- | --- |
-| **Forest** | Dark green | Passable - units can enter, but movement is slowed to **60%** of normal speed, and each man goes round the trunks in his way |
-| **Hill** | Tan | **Impassable** - units route around it via A\* pathfinding |
+| **Forest** | Dark undergrowth | Passable - units can enter, but movement is slowed to **60%** of normal speed, and each man goes round the trunks in his way |
+| **Hill** | Bare rock with a dark edge | **Impassable** - units route around it via A\* pathfinding |
 
 Terrain patches and their movement effects.
 :::
+
+The ground is painted from photographs of real ground.
+Untick **☰ Menu → Photo ground** for plain colours: dark green for a forest, tan for a hill.
 
 Units automatically path around impassable terrain when ordered to move. A formed
 regiment takes the detour in good order: it steers by the corridor's long-run

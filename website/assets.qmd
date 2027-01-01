@@ -75,10 +75,14 @@ defeat). Per-file sources and licences are recorded in
 ## Currently bundled
 
 - **Audio:** OpenGameArt CC0 set (see the credits file above).
-- **Graphics:** no bundled files. Units draw as procedural placeholder primitives in
-  `Unit.gd`; the battlefield ground, forest, and hill are seeded procedural textures
-  generated at battle load (`TerrainArt.gd`) --- still zero downloaded art, zero
-  licensing surface.
+- **Ground:** seven photographs of real ground from **Poly Haven** (CC0), about 1 MB in all,
+  painted together when a battle loads (`PhotoGround.gd`).
+  Each one's source is recorded in
+  [`assets/ground/CREDITS.md`](https://github.com/Lacaedemon/sparta/blob/main/assets/ground/CREDITS.md).
+  With **☰ Menu → Photo ground** off, the ground is drawn in plain colours with no downloaded art
+  (`TerrainArt.gd`).
+- **Units:** no bundled files.
+  They draw as procedural placeholder primitives in `Unit.gd`.
 
 ::: {.callout-note}
 ## Code vs assets
