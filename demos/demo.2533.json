@@ -1,6 +1,6 @@
 {
- "input": "demos/inputs/turn-about-by-rider-2533.json",
- "caption": "Orders go by rider here, and two blocks are ordered to face about (V). Each block turns when its own rider has told it, the near one first. Before, both turned at the key press, with no word sent, and a replay of the battle left the turn out.",
+ "input": "demos/inputs/drills-far-from-the-foe-2533.json",
+ "caption": "The only foe stands more than 60 m off, below the picture. The spears on the left wheel to the right (C); the swords on the right face about (V), then turn to the right (E). Before, a unit so far from every foe could do none of these.",
  "fixed_fps": 30,
  "max_frames": 220,
  "fps": 15,

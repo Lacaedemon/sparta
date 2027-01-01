@@ -1,0 +1,182 @@
+{
+  "_comment": "A battle in Belgica, whose country is woods and marsh: the ground between the lines is dealt from the province's own seed (Country.seed_of(\"Gallic War\", 3)) across its 45 m deployment gap, just as a campaign battle there gets it. Three blocks of 60 foot, 10 files each, leave the attacker's line together for the defender's. One goes through the wood, one down the open way, and one through the marsh. The checks at the end read who is how far on.",
+  "seed": "604",
+  "drill": true,
+  "country": "woods_and_marsh",
+  "country_seed": 1241485629,
+  "deployment_gap_m": 45,
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 568,
+      "y": 690,
+      "count": 60,
+      "frontage": 10,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 900,
+      "y": 690,
+      "count": 60,
+      "frontage": 10,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1396,
+      "y": 690,
+      "count": 60,
+      "frontage": 10,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 900,
+      "y": 920,
+      "zoom": 0.72
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        568,
+        690
+      ]
+    },
+    {
+      "tick": 14,
+      "rmb_click": [
+        568,
+        1330
+      ]
+    },
+    {
+      "tick": 18,
+      "click": [
+        900,
+        690
+      ]
+    },
+    {
+      "tick": 22,
+      "rmb_click": [
+        900,
+        1330
+      ]
+    },
+    {
+      "tick": 26,
+      "click": [
+        1396,
+        690
+      ]
+    },
+    {
+      "tick": 30,
+      "rmb_click": [
+        1396,
+        1330
+      ]
+    },
+    {
+      "tick": 40,
+      "click": [
+        800,
+        1500
+      ]
+    }
+  ],
+  "state": [
+    8,
+    600,
+    1000,
+    1400,
+    1640
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        900,
+        690
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 1000,
+      "uid": 0,
+      "field": "position",
+      "min": [
+        550,
+        900
+      ],
+      "max": [
+        590,
+        1010
+      ]
+    },
+    {
+      "tick": 1000,
+      "uid": 1,
+      "field": "position",
+      "min": [
+        890,
+        1060
+      ],
+      "max": [
+        910,
+        1100
+      ]
+    },
+    {
+      "tick": 1000,
+      "uid": 2,
+      "field": "position",
+      "min": [
+        1380,
+        960
+      ],
+      "max": [
+        1412,
+        1010
+      ]
+    },
+    {
+      "tick": 1640,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        900,
+        1330
+      ],
+      "tol": 6
+    },
+    {
+      "tick": 1640,
+      "uid": 2,
+      "field": "position",
+      "max": [
+        null,
+        1290
+      ]
+    }
+  ]
+}

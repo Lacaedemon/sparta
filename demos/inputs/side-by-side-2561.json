@@ -1,0 +1,247 @@
+{
+ "_comment": "Two blocks of 56 infantry stand side by side and are dragged into one line, 19 files each. Uid 1, on the right, has free ground beside it and widens where it stands. Uid 0 then has no room, so it marches off on its 10 files and widens at its mark. Before, both widened at once into each other and stood jammed.",
+ "seed": "25610",
+ "drill": true,
+ "map": {
+  "field": [
+   1300,
+   1000
+  ],
+  "terrain": []
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 520,
+   "y": 260,
+   "count": 56,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 790,
+   "y": 260,
+   "count": 56,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 590,
+   "y": 500,
+   "zoom": 0.95
+  }
+ ],
+ "steps": [
+  {
+   "tick": 12,
+   "box": {
+    "from": [
+     330,
+     120
+    ],
+    "to": [
+     1000,
+     420
+    ]
+   }
+  },
+  {
+   "tick": 50,
+   "rmb_drag": {
+    "from": [
+     985,
+     640
+    ],
+    "to": [
+     325,
+     640
+    ]
+   }
+  }
+ ],
+ "state": [
+  30,
+  60,
+  90,
+  120,
+  150,
+  180,
+  210,
+  240,
+  270,
+  300,
+  330,
+  360,
+  390,
+  420,
+  450,
+  480,
+  510,
+  540,
+  570,
+  600,
+  630,
+  660,
+  690,
+  720,
+  750,
+  780,
+  810,
+  840,
+  870,
+  900,
+  930,
+  960,
+  990,
+  1020,
+  1050,
+  1080,
+  1110,
+  1140,
+  1170,
+  1200,
+  1230,
+  1260,
+  1290,
+  1320,
+  1350,
+  1380,
+  1410,
+  1440,
+  1470,
+  1500,
+  1530,
+  1560,
+  1590,
+  1620,
+  1650,
+  1680,
+  1710
+ ],
+ "expect": [
+  {
+   "tick": 40,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    520,
+    260
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 40,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    790,
+    260
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 120,
+   "uid": 1,
+   "field": "frontage",
+   "value": 19
+  },
+  {
+   "tick": 120,
+   "uid": 0,
+   "field": "frontage",
+   "value": 10
+  },
+  {
+   "tick": 600,
+   "uid": 0,
+   "field": "frontage",
+   "value": 10
+  },
+  {
+   "tick": 600,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    502,
+    465
+   ],
+   "tol": 25
+  },
+  {
+   "tick": 600,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    800,
+    380
+   ],
+   "tol": 25
+  },
+  {
+   "tick": 1680,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    488,
+    640
+   ],
+   "tol": 5
+  },
+  {
+   "tick": 1680,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1680,
+   "uid": 0,
+   "field": "frontage",
+   "value": 19
+  },
+  {
+   "tick": 1680,
+   "uid": 0,
+   "field": "men_out_of_order",
+   "max": 0
+  },
+  {
+   "tick": 1680,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    823,
+    640
+   ],
+   "tol": 5
+  },
+  {
+   "tick": 1680,
+   "uid": 1,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1680,
+   "uid": 1,
+   "field": "frontage",
+   "value": 19
+  },
+  {
+   "tick": 1680,
+   "uid": 1,
+   "field": "men_out_of_order",
+   "max": 0
+  }
+ ]
+}

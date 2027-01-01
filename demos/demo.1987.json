@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/two-countermarches-1987.json",
+  "caption": "Back from an explicatio by two countermarches. A block doubles its front (B), Alt+N chooses the new reading, and N undoes it. Each column in the intervals first goes about to the rear: its head goes past his men and they follow in turn. Then head and last man change places and the column fronts again, every man level with the station he left.",
+  "fixed_fps": 30,
+  "max_frames": 1285,
+  "fps": 12,
+  "width": 720
+}

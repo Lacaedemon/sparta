@@ -279,6 +279,9 @@ The main menu launches a battle, a custom battle, or a campaign.
     Total-conquest victory is unchanged, so finishing the war means eventually dealing
     with the neutral too.
 
+  - **The ground of a province (#604):** a province may declare its `country` (woods, marsh, hills, open),
+    and a battle there is fought on such ground (`Country`, `data/countries.json`).
+
   - **Auto-resolve by composition (#604):** a battle settled on the map is fought regiment
     against regiment (`CampaignQuickBattle`), by figures measured from battles that were played out.
 

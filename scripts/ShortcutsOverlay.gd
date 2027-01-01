@@ -42,7 +42,7 @@ const _ROWS: Array = [
 	["Asymmetric explicatio (hold right / left flank fixed)", "Shift+B / Ctrl+B"],
 	["Choose the explicatio: drill / side / ground (cycle)", "Alt+B / Alt+Shift+B / Alt+Ctrl+B"],
 	["Choose when the explicatio's files open (cycle)", "Alt+Ctrl+Shift+B"],
-	["Choose how N marches the men back: walk / face about (cycle)", "Alt+N"],
+	["Choose how N marches the men back: walk / face about / two countermarches (cycle)", "Alt+N"],
 	["Drills ordered in close order: open out first / refuse (cycle)", "Alt+Shift+N"],
 	["Form-up split mode", "Y (Shift+Y reverses)"],
 	["Nudge (small drill step, holds facing)", "Arrow keys"],

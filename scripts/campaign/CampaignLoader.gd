@@ -23,9 +23,11 @@ extends RefCounted
 ##                               # default line.
 ##        "one_way": <bool>,     # optional, default false; declares this province's
 ##                               # one-way exits intentional, suppressing the asymmetry warning
-##        "deployment_gap_m": <m>}  # optional; metres between the two armies' spawn lines
+##        "deployment_gap_m": <m>,  # optional; metres between the two armies' spawn lines
 ##                               # when a clash over this province is fought out in the
 ##                               # tactical battle (absent = the battle's default gap)
+##        "country": <kind>      # optional; the kind of country the province is, one of
+##                               # data/countries.json (absent = the standard battlefield)}
 ##     ],
 ##     "peace": [[factionA, factionB], ...],   # optional; pairs that start at peace.
 ##                                              # A 3rd element sets an initial truce in
@@ -173,6 +175,13 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 				push_warning("Campaign map: province %d: %s" % [id, gap["error"]])
 				return {}
 			province["deployment_gap_m"] = gap["gap_m"]
+		# Optional "country": the kind of country the province is, which decides the ground a
+		# battle there is fought on. Absent means the standard battlefield.
+		if p.has("country"):
+			if not (p["country"] is String and Country.has_kind(p["country"])):
+				push_warning("Campaign map: province %d: country must name a kind in data/countries.json" % id)
+				return {}
+			province["country"] = p["country"]
 		provinces.append(province)
 
 	# Adjacency must reference provinces that exist.

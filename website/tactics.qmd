@@ -3671,6 +3671,39 @@ marched at the enemy while the enemy advances to meet it, and both promote
 back to individual soldiers as the gap closes.
 :::
 
+## The ground of a province
+
+Look at what country a province is before you attack it.
+The campaign map writes it under the province's name, and a battle there is fought on that ground:
+
+- **Woods** have trunks that each man walks round by himself, so a block in them is slow and its ranks are uneven.
+- **Marsh** slows every man for as long as he is in it.
+- **Hills** cannot be climbed yet, so blocks go round them or wait their turn in the way between.
+- **Open country** has nothing in the way.
+
+The Gallic War follows Caesar.
+His Belgica has the long stretch of marsh and wood that protected the Menapii (*Gallic War* 6.5),
+his Helvetia lies shut in by the Jura (1.2),
+and his Germania has the Hercynian forest, nine days' journey across (6.25).
+The ground lies between the two lines, and every battle over a province finds it in the same places.
+So a way through that served once will serve again.
+
+::: {#fig-ground-of-a-province .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/ground_of_a_province.jpg">
+  <source src="media/ground_of_a_province.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Belgica: three blocks leave the attacker's line together.
+The one on the open way is across first.
+The wood holds up the one on the left, and the marsh the one on the right.
+:::
+
 ## Fog of war
 
 Battles open with complete visibility across the entire map by default.
@@ -4095,6 +4128,8 @@ A custom map can run a river across the field, dark where it is deep and pale at
 - **Marching units take turns, attacking units do not** --- one that follows another over keeps clear of its rear,
   and of two that come from either bank, the one farther from the ford waits until the other is over and past it.
   It halts far enough off for the other to come out and wheel round it, and steps back if it is too near.
+  One that comes over to a mark where such friends still stand halts short of them,
+  lets them go, and then marches on to it (@fig-mark-soon-free).
   If an enemy falls on it while it waits, it fights, and marches on when its turn comes.
   A man left outside it after such a fight walks back to his place, and the unit stands where it is meanwhile.
   Two that meet between two rivers, each bound over the river behind the other, do not both wait:
@@ -4117,6 +4152,21 @@ A custom map can run a river across the field, dark where it is deep and pale at
 60 infantry are ordered straight over a river too deep to wade.
 The ford, the pale stretch, is narrower than their front,
 so their outer files fall back behind the middle ones, they go over, and the files come up again beyond.
+:::
+
+::: {#fig-mark-soon-free .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/mark_soon_free.jpg">
+  <source src="media/mark_soon_free.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Seventy swordsmen come over a ford to a mark where forty friends still stand, waiting to cross the other way.
+They halt, let the forty go by to the water, and then march on to the mark.
 :::
 
 ::: {#fig-in-line-with-the-ford .demo}
@@ -4249,6 +4299,7 @@ Two friendly units that march at each other both halt as they come up on each ot
 The one with fewer men goes first, since it has the shorter way round.
 Where the two stand too close for it to wheel, it keeps its front and goes off by the flank, past the end of the other (@fig-round-by-the-flank).
 The other stands until it has gone by, and then marches straight on.
+Two that march side by side do the same where the way of one round a hill bends across the other (@fig-friends-beside-a-hill).
 At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
 One that has come over goes on before one that stands in its way and has yet to cross.
 No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
@@ -4358,6 +4409,21 @@ The 30 have no room to wheel there, so they go off by the flank, past the end of
 
 Two friendly infantry units march at each other.
 The smaller goes round the larger, which stands until it has gone by.
+:::
+
+::: {#fig-friends-beside-a-hill .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/friends_beside_a_hill.jpg">
+  <source src="media/friends_beside_a_hill.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry and archers march off together past a hill, and the archers' way round it bends toward the infantry.
+The infantry stands until the archers have gone by ahead of it, and then marches on.
 :::
 
 ::: {#fig-files-fall-back .demo}
@@ -4667,6 +4733,26 @@ sets off first.
 
 One order to march, passed by word along the line. It starts with the unit in the middle and is
 shouted out to each side, so the wings step off last.
+:::
+
+Every unit that has the word shouts it over to every neighbour in earshot.
+So it reaches a unit by the quickest way, which need not be the one through the fewest units:
+it takes a while to run along a long front, and short blocks close together pass it on sooner
+(@fig-word-spreads).
+Keep a small block within a shout of its neighbours, and it hears you almost as soon as they do.
+
+::: {#fig-word-spreads .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_spreads.jpg">
+  <source src="media/word_spreads.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An order for the small block on the right alone.
+It comes from one small block to the next, before the long front could have brought it there.
 :::
 
 #### Where the general stands

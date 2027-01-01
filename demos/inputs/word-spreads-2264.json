@@ -1,0 +1,179 @@
+{
+  "_comment": "Orders by word along the line, drill mode (no enemy). A long front of 200 foot, two deep, stands before six small blocks, and the general stands behind the middle. He orders the small block on the right to march to the rear. The officers shout the word to everybody in earshot. It could come to that block by way of the long front, through one unit fewer, but it takes longer to run along so many files than to be shouted over from one small block to the next, so the men hear it from their neighbour first.",
+  "seed": "226401",
+  "drill": true,
+  "map": {
+    "field": [
+      1900,
+      1200
+    ],
+    "terrain": [],
+    "orders": {
+      "carried_by": "word_along_line",
+      "pass_down_s": 1.0,
+      "telling_s": 1.5,
+      "shout_m": 12.0,
+      "general_back_m": 5.0
+    }
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 950,
+      "y": 660,
+      "count": 200,
+      "frontage": 100,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 200,
+      "y": 470,
+      "count": 20,
+      "frontage": 5,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 500,
+      "y": 470,
+      "count": 20,
+      "frontage": 5,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 800,
+      "y": 470,
+      "count": 20,
+      "frontage": 5,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1100,
+      "y": 470,
+      "count": 20,
+      "frontage": 5,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1400,
+      "y": 470,
+      "count": 20,
+      "frontage": 5,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1700,
+      "y": 470,
+      "count": 20,
+      "frontage": 5,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 950.0,
+      "y": 480.0,
+      "zoom": 0.68
+    }
+  ],
+  "steps": [
+    {
+      "tick": 20,
+      "click": [
+        1700,
+        470
+      ]
+    },
+    {
+      "tick": 60,
+      "rmb_click": [
+        1700,
+        180
+      ]
+    },
+    {
+      "tick": 80,
+      "click": [
+        950,
+        1150
+      ]
+    }
+  ],
+  "state": [
+    10,
+    300,
+    420,
+    540,
+    660,
+    780,
+    880
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 6,
+      "field": "position",
+      "value": [
+        1700,
+        470
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 420,
+      "uid": 6,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 780,
+      "uid": 6,
+      "field": "position",
+      "value": [
+        1700,
+        364
+      ],
+      "tol": 12
+    },
+    {
+      "tick": 780,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    }
+  ]
+}

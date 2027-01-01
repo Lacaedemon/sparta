@@ -173,11 +173,19 @@ func _on_speed_pressed() -> void:
 		_refresh_clock()
 
 
+## The clock pays what the clash in `result` took, whether it was fought out or settled on the map.
+func _charge_battle(result: Dictionary) -> void:
+	if _clock == null or result.get("seconds", 0.0) <= 0.0:
+		return
+	_clock.charge(result["seconds"], CampaignCalendarRef.seconds_per_tick(_ticks_per_day))
+	_refresh_clock()
+
+
 func _refresh_clock() -> void:
 	if _hud == null or _clock == null:
 		return
 	_hud.update_clock(
-			CampaignCalendarRef.label(_clock.tick(), _ticks_per_day),
+			CampaignCalendarRef.label(_clock.tick(), _ticks_per_day, _clock.seconds_past()),
 			_clock.is_paused(),
 			_clock.speed())
 
@@ -204,6 +212,7 @@ func _on_click(pos: Vector2) -> void:
 			_launch_tactical_battle(_selected, hit)
 			return
 		var result: Dictionary = _state.move_or_attack(_selected, hit)
+		_charge_battle(result)
 		_announce(result)
 		_selected = -1
 		_check_winner()
@@ -271,6 +280,7 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 	# Campaign time freezes for the whole world while the battle is fought, so the
 	# tick has to survive the scene swap alongside the state it belongs to.
 	CampaignBattle.campaign_tick = _clock.tick() if _clock != null else 0
+	CampaignBattle.campaign_seconds_past = _clock.seconds_past() if _clock != null else 0.0
 	CampaignBattle.pending = {
 		"from": from_id,
 		"to": to_id,
@@ -289,6 +299,11 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 	var defended: Dictionary = _state.provinces[to_id]
 	if defended.has("deployment_gap_m"):
 		CampaignBattle.pending["deployment_gap_m"] = float(defended["deployment_gap_m"])
+	# And what country they meet in, with the place's own seed, so that every battle fought over
+	# one province finds the same ground.
+	if defended.has("country"):
+		CampaignBattle.pending["country"] = defended["country"]
+		CampaignBattle.pending["country_seed"] = Country.seed_of(str(_map.get("name", "")), to_id)
 
 
 ## On load, if we're coming back from a campaign-launched battle, restore the
@@ -297,12 +312,12 @@ func _resume_from_battle() -> bool:
 	if not CampaignBattle.active or CampaignBattle.result.is_empty():
 		return false
 	_state.restore(CampaignBattle.snapshot)
-	# Resume the frozen clock where the battle interrupted it, still paused, so the
-	# player picks the world back up rather than losing time to the scene swap. An
+	# Resume the frozen clock where the battle interrupted it, still paused. What the battle
+	# took is charged once its outcome is applied (_finish_battle_resume). An
 	# absolute restore, not an advance: the clock is freshly built here today, and
 	# adding to one that had already run would silently double the campaign date.
 	if _clock != null:
-		_clock.set_tick(CampaignBattle.campaign_tick)
+		_clock.set_tick(CampaignBattle.campaign_tick, CampaignBattle.campaign_seconds_past)
 	_selected = -1
 	return true
 
@@ -321,6 +336,7 @@ func _finish_battle_resume() -> void:
 			"battle resume: restored state isn't a legal pre-battle move (snapshot drift)")
 	var result: Dictionary = _state.resolve_attack(from_id, to_id, outcome)
 	CampaignBattle.clear()
+	_charge_battle(result)
 	_announce(result)
 	if not _check_winner():
 		_refresh_hud()
@@ -375,7 +391,7 @@ func _run_enemy_ai() -> void:
 		for id: int in _state.movable_provinces(_state.current_faction):
 			var to: int = orders.call(_state, id)
 			if to != CampaignCommandRef.STAY and _state.can_move(id, to):
-				_state.move_or_attack(id, to)
+				_charge_battle(_state.move_or_attack(id, to))
 
 
 func _check_winner() -> bool:
@@ -566,3 +582,8 @@ func _draw() -> void:
 		# the starting values), so it reflects moves and combat.
 		draw_string(font, label + Vector2(-8, 16), "⚔ %d" % _state.army_of(id),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 0.85))
+		# What country a battle there would be fought in.
+		if p.has("country"):
+			var country: String = Country.display_name(str(p["country"]))
+			draw_string(font, label + Vector2(-country.length() * 2.8, 32), country,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))

@@ -19,7 +19,8 @@ extends RefCounted
 ##   flag is our extension. It has to be seen: high ground and trees hide it.
 ## WORD_ALONG_LINE: an officer shouts it to the next along the line, as the watchword went along the
 ##   ranks at Cunaxa (Xenophon, Anabasis 1.8.16), but from officer to officer, since the men need only
-##   their own officer's word. Past a gap wider than a shout a man runs it over.
+##   their own officer's word. Each unit that has it tells every neighbour in earshot, so it comes by the
+##   quickest way (WordSpreads). Past a gap wider than a shout a man runs it over.
 ## ALL_MEANS: the general uses all of these together, each for what it can say and whom it reaches. The
 ##   trumpet calls the whole army on or away, the flag speaks to some of it or tells men to begin what
 ##   was settled beforehand, he tells an officer within a shout himself, and a rider takes the rest.

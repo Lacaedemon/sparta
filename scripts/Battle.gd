@@ -91,9 +91,15 @@ var spawn_line_ys: Array = SPAWN_LINE_YS
 # script's field of the same name. Authored in metres, like the loadout's reaches and
 # gaits, and converted once at the spawn boundary in _ready.
 var deployment_gap_m: float = -1.0
+# The kind of country the battle is fought in (Country, data/countries.json), and the seed of the
+# place, from which its ground is dealt: _ready lays them out between the two lines in place of
+# `terrain`. "" (the default) keeps `terrain` as set. Settable BEFORE the node enters the tree.
+var country: String = ""
+var country_seed: int = 0
 const TERRAIN_COLOR := {
 	"forest": Color(0.12, 0.28, 0.10),
 	"hill":   Color(0.55, 0.48, 0.32),
+	"marsh":  Color(0.27, 0.29, 0.19),
 }
 # Base grass green: the palette anchor for the field's procedural texture, its flat
 # fallback, and the dimmer retreat margin -- one constant so they can't drift apart.
@@ -715,6 +721,10 @@ func _ready() -> void:
 	# demo/test that staged its own gap before entering the tree keeps that value.
 	if CampaignBattle.active and CampaignBattle.pending.has("deployment_gap_m") and deployment_gap_m <= 0.0:
 		deployment_gap_m = float(CampaignBattle.pending["deployment_gap_m"])
+	# The country of the defended province likewise.
+	if CampaignBattle.active and CampaignBattle.pending.has("country") and country == "":
+		country = str(CampaignBattle.pending["country"])
+		country_seed = int(CampaignBattle.pending["country_seed"])
 	# Re-derive the spawn lines and the field from the gap BEFORE the map is published to
 	# the recording below, so the replay header carries the widened map and playback
 	# rebuilds it. Playback itself skips this: the recorded map already holds the result.
@@ -727,6 +737,8 @@ func _ready() -> void:
 		spawn_line_ys = widened["spawn_lines"]
 	if Replay.mode != Replay.Mode.PLAYBACK:
 		_find_places()   # before the map is published below, since a large army makes the field grow
+		if country != "":
+			terrain = Country.lay(country, country_seed, field, spawn_line_ys)
 
 	# The main menu's "All-Teams Control" button requests all-teams control across the scene
 	# swap the same way ParadeGround does below. Same replay-playback exclusion for the
@@ -4124,6 +4136,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.wheel(wheel_dir)
 		return
 	# Every man turns where he stands. Unit.conversio() and quarter_turn() each install their own
@@ -4132,9 +4145,12 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		var way: int = int(round(float(cmd["x"])))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
-			if u != null and way == TurnInPlace.ABOUT:
+			if u == null:
+				continue
+			MenForADrill.call_out(u, _tick, Replay.seed_value)
+			if way == TurnInPlace.ABOUT:
 				u.conversio()
-			elif u != null:
+			else:
 				u.quarter_turn(way)
 		return
 	# Countermarch: reverse which end of the block faces the enemy via a file countermarch.
@@ -4146,6 +4162,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.countermarch(variant, close_order)
 		return
 	# Quarter-turn -> explicatio combo: the turn side rides in "x". Unit.
@@ -4158,6 +4175,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.quarter_turn_explicatio(turn_dir, turn_close_order)
 		return
 	# Disengage and step back: each unit peels off its current fight and steps back a
@@ -4468,7 +4486,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# already under way.
 				var wheel_turn: bool = rear_move and UnitManeuver.is_wheel_turn(u.facing, move_vec)
 				# Drag-to-form-up: apply frontage/facing immediately so soldiers begin
-				# adjusting during the reform phase rather than after the march starts.
+				# adjusting during the reform phase rather than after the march starts. A unit with
+				# no room beside it to widen where it stands does so at its mark (WidensAtMark).
 				# Also hold the DEPLOYED facing for the whole march (ordered_facing, the same
 				# "maneuvering" mechanism a side-step uses) instead of letting _move_to's
 				# ordinary centre-pivot re-aim the block at its travel direction: a form-up's
@@ -4481,8 +4500,9 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					var old_files: int = UnitFormation.frontage(u)
 					u.deploy_facing = Vector2.from_angle(float(cmd["face"]))
 					u.ordered_facing = u.deploy_facing
+					u.front_at_mark = 0
 					if cmd.has("frontage"):
-						u.set_frontage(int(cmd["frontage"]))
+						WidensAtMark.order(u, int(cmd["frontage"]), u.deploy_facing)
 					reshape_timeout = u._reshape_timeout(old_files)
 				# Facing is not snapped here: an orderly move centre-pivots gradually toward
 				# its heading in Unit (turning in place during the reform hold and as it

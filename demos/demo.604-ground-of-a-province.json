@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/ground-of-belgica-604.json",
+  "caption": "A battle in Belgica is fought in Belgica's woods and marsh. Three blocks leave the line together: the one on the open way gets across first, and the marsh and the wood each hold one up.",
+  "fixed_fps": 30,
+  "max_frames": 830,
+  "fps": 15,
+  "width": 720
+}

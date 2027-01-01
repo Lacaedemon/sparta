@@ -15,6 +15,7 @@ const DEFAULT_TICKS_PER_DAY := 24
 ## Hours in a day. A calendar constant, not a gameplay tunable: it is what makes an
 ## hour-of-day readout mean the same thing at any ticks-per-day.
 const HOURS_PER_DAY := 24
+const SECONDS_PER_DAY := 86400
 const FIRST_DAY := 1
 
 
@@ -45,6 +46,14 @@ static func ticks_for_days(days: int, ticks_per_day: int = DEFAULT_TICKS_PER_DAY
 	return days * ticks_per_day
 
 
-## Player-facing clock readout, e.g. "Day 3, 14:00".
-static func label(tick: int, ticks_per_day: int = DEFAULT_TICKS_PER_DAY) -> String:
-	return "Day %d, %02d:00" % [day(tick, ticks_per_day), hour(tick, ticks_per_day)]
+## Campaign seconds in one tick, which is how a battle's length becomes ticks.
+static func seconds_per_tick(ticks_per_day: int = DEFAULT_TICKS_PER_DAY) -> float:
+	return float(SECONDS_PER_DAY) / float(maxi(ticks_per_day, 1))
+
+
+## Player-facing clock readout, e.g. "Day 3, 14:06", `seconds_past` being what battles have taken
+## since the tick (CampaignClock.seconds_past).
+static func label(tick: int, ticks_per_day: int = DEFAULT_TICKS_PER_DAY, seconds_past: float = 0.0) -> String:
+	var into_day: float = posmod(tick, maxi(ticks_per_day, 1)) * seconds_per_tick(ticks_per_day) + seconds_past
+	return "Day %d, %02d:%02d" % [day(tick, ticks_per_day), hour(tick, ticks_per_day),
+			posmod(floori(into_day / 60.0), 60)]
