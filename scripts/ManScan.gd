@@ -57,7 +57,8 @@ static func scan(unit: Unit, index: int, radius: float, rule: Dictionary, foes: 
 	if radius <= 0.0:
 		return out
 	var local: Dictionary = Sight.near(rule, pos, radius)
-	var open_ground: bool = (local["screens"] as Array).is_empty() and (local["blocks"] as Array).is_empty()
+	var open_ground: bool = (local["screens"] as Array).is_empty() and (local["blocks"] as Array).is_empty() \
+			and (local["rises"] as Array).is_empty()
 	var radius_sq: float = radius * radius
 	var threat := Vector2.ZERO
 	var nearest_sq: float = INF

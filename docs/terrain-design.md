@@ -424,8 +424,14 @@ As he comes over the top he strides on, and the ranks still climbing fall behind
 A line whose one end crosses a slope bends back there, and straightens beyond.
 A charge uphill meets the foe at the pace its horses have left.
 
-**Not built yet:** the weight a man's slope adds to a push, a faster run downhill, missiles from a height,
-sight over a crest, a way round chosen by the climb it saves, and the enemy general's use of high ground.
+**Sight.**
+A man's eyes are 1.6 m above the ground he stands on, and the man he looks for is 1.7 m tall ([`Crest.gd`](../scripts/Crest.gd)).
+Where the ground between them stands above the straight line from the one to the other, he sees nobody.
+So a hill lower than his eyes hides no one, and from its top he sees down both sides.
+It holds for a regiment, which looks from its middle, and for each man who looks about for himself.
+
+**Not built yet:** the weight a man's slope adds to a push, a faster run downhill, missiles from a height
+or stopped by one, a way round chosen by the climb it saves, and the enemy general's use of high ground.
 
 ## Build order
 

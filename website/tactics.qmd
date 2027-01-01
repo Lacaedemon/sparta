@@ -4068,7 +4068,10 @@ The closer the lines, the steeper the ground.
 - **The ranks string out at the top** --- the first men over stride on while the rest still climb.
   They close up again beyond, and tire in doing so.
 - **A charge uphill loses its speed** --- horses strike with the pace the slope leaves them.
-- **A rise hides nobody** --- men see and shoot over it, and arrows fly as on level ground.
+- **A hill hides who stands behind it** --- a top higher than a man's eyes, about 1.6 m, cuts his sight (@fig-over-the-crest).
+  From the top he sees down both sides, and can be seen from both.
+  A lower swell hides nobody.
+- **Arrows take no notice of a hill** --- they fly as on level ground.
 
 ::: {#fig-over-the-rise .demo}
 
@@ -4084,6 +4087,22 @@ The closer the lines, the steeper the ground.
 Two blocks of 48 infantry march the same distance, the right one over a rise 1.2 m high.
 It climbs at a third of its pace, and its ranks draw apart as they come over the top.
 The left block, on level ground, has arrived while the right one is still on its way down.
+:::
+
+::: {#fig-over-the-crest .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/over_the_crest.jpg">
+  <source src="media/over_the_crest.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry and spearmen stand on either side of a hill two metres high, near enough to see each other on level ground.
+The fog lies behind the crest, and neither knows of the other.
+As the infantry near the top, the spearmen come into view, see them in turn, and go for them.
 :::
 
 ### Rivers and fords
