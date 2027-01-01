@@ -981,6 +981,8 @@ state-transcript comment; a failing verdict fails the job **after** the GIF and 
 publish, so the artifacts you need to debug are always there. Run it pre-push with
 `tools/check.sh demo_defects` -- it scans exactly the input scripts and replay sidecars
 (`demos/*.defects.json`, below) your diff adds or edits.
+Both fail when the state dump fails or leaves nothing to judge, and show the end of the dump's output:
+a clip that was not judged must not read as a pass.
 
 ### Sidecar declarations for a replay clip (`<name>.defects.json`)
 

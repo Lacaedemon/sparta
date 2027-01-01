@@ -356,8 +356,8 @@ jobs:
         # `expect` assertions (see demos/README.md, "Algorithmic defect scan"). This
         # step only COMPUTES and reports -- the enforcement step after the publish is
         # what fails the job -- so a defect verdict never blocks the GIF/transcript the
-        # author needs to debug it. Exit 2 (unusable input) degrades to a warning:
-        # absence of data is not a defect.
+        # author needs to debug it. A failed dump and exit 2 (unusable input) count as
+        # failures too: a clip that was not judged must not read as a pass.
         id: defects
         if: steps.demo.outputs.record == 'true' && steps.demo.outputs.dump_state == 'true'
         timeout-minutes: 5
@@ -371,7 +371,8 @@ jobs:
           rm -rf "$FULL_DIR"; mkdir -p "$FULL_DIR"
           if ! SPARTA_DEMO_STATE_FULL=1 \
                tools/demo/dump-state.sh "$SOURCE" "$STATE_TICKS" "$FULL_DIR"; then
-            echo "::warning::full state dump failed; skipping the defect scan."
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "::error::full state dump failed for $SOURCE -- nothing was scanned."
             exit 0
           fi
           rc=0
@@ -395,7 +396,8 @@ jobs:
             echo "failed=true" >> "$GITHUB_OUTPUT"
             echo "::error::malformed expect/defect_exemptions block in $SOURCE -- nothing was scanned."
           elif [ "$rc" -ne 0 ]; then
-            echo "::warning::defect scan input unusable (rc=$rc); nothing gated."
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "::error::no usable state dump for $SOURCE (analyzer exit $rc) -- nothing was scanned."
           fi
 
       - name: Publish GIF and update PR description
