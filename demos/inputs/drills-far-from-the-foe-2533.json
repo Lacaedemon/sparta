@@ -1,0 +1,240 @@
+{
+ "_comment": "Two blue blocks stand more than 60 m from the only foe, archers at the bottom of the field, off the picture. So far off, a block is moved as one mass with no men of its own. At tick 40 the spears on the left are told to wheel to the right (C); at tick 90 the swords on the right to face about (V), and at tick 210 to turn to the right (E). Each block has its men for the drill and is one mass again after it. Before, neither did anything. all_teams_control keeps the archers where they stand.",
+ "seed": "733",
+ "all_teams_control": true,
+ "map": {
+  "terrain": []
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 560,
+   "y": 460,
+   "count": 48,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1010,
+   "y": 470,
+   "count": 55,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Archers",
+   "x": 800,
+   "y": 2100,
+   "count": 30,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 760,
+   "y": 520,
+   "zoom": 1.15
+  }
+ ],
+ "steps": [
+  {
+   "tick": 20,
+   "click": [
+    560,
+    460
+   ]
+  },
+  {
+   "tick": 40,
+   "key": "C"
+  },
+  {
+   "tick": 70,
+   "click": [
+    1010,
+    470
+   ]
+  },
+  {
+   "tick": 90,
+   "key": "V"
+  },
+  {
+   "tick": 210,
+   "key": "E"
+  },
+  {
+   "tick": 230,
+   "click": [
+    760,
+    800
+   ]
+  }
+ ],
+ "state": [
+  8,
+  30,
+  45,
+  60,
+  75,
+  95,
+  100,
+  110,
+  120,
+  150,
+  180,
+  212,
+  220,
+  230,
+  240,
+  270,
+  300,
+  330,
+  360,
+  390,
+  420,
+  440
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    560,
+    460
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    1010,
+    470
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 30,
+   "uid": 0,
+   "field": "tier",
+   "value": "FAR"
+  },
+  {
+   "tick": 30,
+   "uid": 1,
+   "field": "tier",
+   "value": "FAR"
+  },
+  {
+   "tick": 120,
+   "uid": 0,
+   "field": "tier",
+   "value": "CLOSE"
+  },
+  {
+   "tick": 120,
+   "uid": 0,
+   "field": "current_order",
+   "value": "WHEEL"
+  },
+  {
+   "tick": 120,
+   "uid": 1,
+   "field": "tier",
+   "value": "CLOSE"
+  },
+  {
+   "tick": 120,
+   "uid": 1,
+   "field": "current_order",
+   "value": "ABOUT_FACE"
+  },
+  {
+   "tick": 150,
+   "uid": 1,
+   "field": "facing",
+   "value": [
+    0,
+    -1
+   ],
+   "tol": 0.02
+  },
+  {
+   "tick": 150,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    1010,
+    470
+   ],
+   "tol": 2
+  },
+  {
+   "tick": 150,
+   "uid": 1,
+   "field": "tier",
+   "value": "FAR"
+  },
+  {
+   "tick": 240,
+   "uid": 1,
+   "field": "facing",
+   "value": [
+    1,
+    0
+   ],
+   "tol": 0.02
+  },
+  {
+   "tick": 240,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    1010,
+    470
+   ],
+   "tol": 2
+  },
+  {
+   "tick": 440,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    -1,
+    0
+   ],
+   "tol": 0.02
+  },
+  {
+   "tick": 440,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    619,
+    536
+   ],
+   "tol": 4
+  },
+  {
+   "tick": 440,
+   "uid": 0,
+   "field": "tier",
+   "value": "FAR"
+  }
+ ]
+}

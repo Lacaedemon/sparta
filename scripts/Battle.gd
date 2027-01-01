@@ -4110,6 +4110,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.wheel(wheel_dir)
 		return
 	# Every man turns where he stands. Unit.conversio() and quarter_turn() each install their own
@@ -4118,9 +4119,12 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		var way: int = int(round(float(cmd["x"])))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
-			if u != null and way == TurnInPlace.ABOUT:
+			if u == null:
+				continue
+			MenForADrill.call_out(u, _tick, Replay.seed_value)
+			if way == TurnInPlace.ABOUT:
 				u.conversio()
-			elif u != null:
+			else:
 				u.quarter_turn(way)
 		return
 	# Countermarch: reverse which end of the block faces the enemy via a file countermarch.
@@ -4132,6 +4136,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.countermarch(variant, close_order)
 		return
 	# Quarter-turn -> explicatio combo: the turn side rides in "x". Unit.
@@ -4144,6 +4149,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.quarter_turn_explicatio(turn_dir, turn_close_order)
 		return
 	# Disengage and step back: each unit peels off its current fight and steps back a
