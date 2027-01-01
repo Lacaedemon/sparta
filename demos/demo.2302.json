@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/mark-soon-free-2302.json",
+  "caption": "Seventy swordsmen are sent over a ford (the pale stretch) to a place where forty friends still stand, waiting to cross the other way. The seventy halt short of them, let them go by to the water, and then march on to the mark. Before, the halt ended their march: they stayed 6 m short of the mark for good.",
+  "fixed_fps": 30,
+  "max_frames": 1750,
+  "fps": 12,
+  "width": 720
+}
