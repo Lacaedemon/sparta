@@ -64,8 +64,10 @@ enum Maneuver {
 ## Asclepiodotus Ch.10 / Aelian Ch.27-28. All three reverse which end of the block faces the
 ## enemy by marching files through each other (see countermarch()'s own doc); they differ only
 ## in the ground the whole regiment ends up on:
-##   MACEDONIAN -- advances onto new ground (toward the direction it now faces).
-##   LACONIAN   -- withdraws onto new ground (away from the direction it now faces).
+##   MACEDONIAN -- onto the ground before its old front, away from a foe who came up behind it: the
+##                 file leaders keep their ground, and it looks like flight.
+##   LACONIAN   -- onto the ground behind its old rear, toward such a foe: the file closers keep
+##                 their ground, and it looks like a charge.
 ##   CHORAL     -- reverses on the very ground it already stands on (aka Persian/Cretan).
 enum CountermarchVariant { MACEDONIAN, LACONIAN, CHORAL }
 
@@ -10615,7 +10617,7 @@ func countermarch(variant: int,
 	order.countermarch_variant = variant
 	# Hold the post-about-face heading through the reform hold and the march -- an ordinary
 	# move's centre-pivot (or the reform hold's own "face the parked destination" fallback)
-	# would otherwise re-aim the block toward wherever it's marching, which for LACONIAN
+	# would otherwise re-aim the block toward wherever it's marching, which for MACEDONIAN
 	# points BEHIND the new facing and would rotate the about-face right back open. Cleared
 	# automatically on arrival, the same as a side-step's held facing (see _think's arrival
 	# handler). Set before set_current_order/begin_about_face, matching the order Battle.gd's
@@ -10639,17 +10641,17 @@ func countermarch_crosses() -> bool:
 
 ## The countermarch's march destination for `variant`, computed from the CURRENT facing/
 ## position before the about-face turns it -- the about-face always reverses facing exactly,
-## so "the direction the unit is about to face" is simply -facing here. MACEDONIAN advances
-## onto that new-facing ground; LACONIAN withdraws back along the OLD facing instead;
+## so "the direction the unit is about to face" is simply -facing here. LACONIAN advances
+## onto that new-facing ground; MACEDONIAN gives ground, back along the OLD facing, instead;
 ## CHORAL/PERSIAN stays put (a zero-length "march" resolves as an immediate arrival --
 ## _think's arrival check is a plain distance-to-target test, so it needs no special case).
 func _countermarch_target(variant: int) -> Vector2:
 	var depth: float = _countermarch_march_distance()
 	match variant:
 		CountermarchVariant.MACEDONIAN:
-			return position - facing * depth
-		CountermarchVariant.LACONIAN:
 			return position + facing * depth
+		CountermarchVariant.LACONIAN:
+			return position - facing * depth
 		_:
 			return position
 

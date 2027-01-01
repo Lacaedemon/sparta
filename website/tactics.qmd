@@ -2474,8 +2474,8 @@ A rear-move order reforms by holding ground;
 the standalone drill runs the full countermarch *deliberately*,
 always bringing a full
 rank forward, and offers a choice of where the whole regiment ends up
-afterward: the same ground (Choral/Persian), advanced (Macedonian), or
-withdrawn (Laconian).
+afterward: the same ground (Choral/Persian), withdrawn (Macedonian), or
+advanced (Laconian).
 Use it instead of a rear-move order when you want the full-rank reform without
 also committing to a specific destination.
 
