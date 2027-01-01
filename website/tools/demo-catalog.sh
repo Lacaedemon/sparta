@@ -231,6 +231,7 @@ DEMOS=(
   "whichever_suits|demos/inputs/whichever-suits-2261.json|30|360|720|input"
   "on_the_signal|demos/inputs/on-the-signal-2265.json|30|1000|900|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
+  "word_spreads|demos/inputs/word-spreads-2264.json|30|450|720|input"
   "units_answer_together|demos/inputs/units-answer-together-1732.json|30|450|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
   "square_closes_up|demos/inputs/square-closes-up-2117.json|30|330|720|input"
