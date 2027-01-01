@@ -95,3 +95,7 @@ func test_a_unit_on_the_march_goes_on_as_one_mass() -> void:
 		await get_tree().physics_frame
 	assert_eq(u.tier, FormationTier.FAR, "it is busy, and calls nobody out")
 	assert_eq(DrillRefusal.why(u), "on the march")
+
+
+func test_a_unit_gone_since_the_order_was_given_is_passed_over() -> void:
+	await _drills(Vector2.UP, func(b: Node) -> void: b.enqueue_turn_in_place([77, 0], ABOUT))
