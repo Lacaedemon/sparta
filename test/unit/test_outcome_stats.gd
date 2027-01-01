@@ -170,3 +170,24 @@ func test_benjamini_yekutieli_divides_by_the_harmonic_number() -> void:
 	# m = 3, H = 1.8333: BY thresholds 0.00909, 0.01818, 0.02727; BH 0.0167, 0.0333, 0.05.
 	assert_eq(OutcomeStats.benjamini_yekutieli([0.03, 0.005, 0.015], 0.05), [false, true, true])
 	assert_eq(OutcomeStats.benjamini_hochberg([0.03, 0.005, 0.015], 0.05), [true, true, true])
+
+
+func _level(k: int) -> float:
+	return 0.05 / k
+
+
+func test_the_rows_are_corrected_for_as_many_as_can_reach_the_level_among_them() -> void:
+	# Three rows reach 0.05, more than one, and two reach 0.05 / 2: K is 2.
+	assert_eq(OutcomeStats.testable_among([0.001, 0.02, 0.03, 0.2], _level), 2)
+	assert_eq(OutcomeStats.testable_among([0.001, 0.001, 0.001], _level), 3, "all reach it")
+	assert_eq(OutcomeStats.testable_among([0.5, 0.9], _level), 1, "none can be flagged")
+	assert_eq(OutcomeStats.testable_among([], _level), 0)
+	# Three reach 0.05 / 2 and two 0.05 / 3: K is 3, though only two rows are kept.
+	assert_eq(OutcomeStats.testable_among([0.001, 0.001, 0.02, 0.3, 0.3], _level), 3)
+
+
+func test_a_correction_for_more_rows_than_there_are() -> void:
+	assert_eq(OutcomeStats.benjamini_hochberg([0.02, 0.9], 0.05), [true, false], "0.02 <= 0.05 / 2")
+	assert_eq(OutcomeStats.benjamini_hochberg([0.02, 0.9], 0.05, 3), [false, false], "but not 0.05 / 3")
+	assert_eq(OutcomeStats.benjamini_yekutieli([0.012, 0.9], 0.05), [true, false], "0.05 / 2 / 1.5")
+	assert_eq(OutcomeStats.benjamini_yekutieli([0.012, 0.9], 0.05, 3), [false, false])

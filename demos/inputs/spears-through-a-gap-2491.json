@@ -1,0 +1,24 @@
+{
+	"_comment": "Fifty-six spearmen, fourteen files wide, march west through a gap in a wall of rock narrower than their front, and halt beyond it. Each man steps for himself: he goes by the men beside and before him, slows or turns for the rock and for the man he comes up on, and walks to his place again on the far side. That step is what the optional C++ library (native/README.md) also carries out.",
+	"seed": "770412",
+	"drill": true,
+	"map": {
+		"field": [1500, 900],
+		"terrain": [
+			{"rect": [720, 90, 70, 310], "type": "hill", "kind": "block"},
+			{"rect": [720, 480, 70, 330], "type": "hill", "kind": "block"}
+		]
+	},
+	"scenario": [
+		{"team": 0, "type": "Spearmen", "x": 930, "y": 440, "count": 56, "frontage": 14, "facing": [-1, 0], "relational_keeping": true}
+	],
+	"camera": [{"tick": 0, "x": 745, "y": 440, "zoom": 1.1}],
+	"steps": [
+		{"tick": 10, "click": [930, 440]},
+		{"tick": 20, "rmb_click": [560, 440]}
+	],
+	"state": [8, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1320, 1440],
+	"expect": [
+		{"tick": 8, "uid": 0, "field": "position", "value": [930, 440], "tol": 3}
+	]
+}

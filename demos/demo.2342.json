@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/out-of-a-cold-river-2342.json",
+  "caption": "Two blue blocks each attack a red block like themselves. The men on the left have just spent a quarter of an hour breast-deep in the river behind them, in water of 5 degrees C, and are 23% weaker for it. The block on the right is warm. The cold block breaks. The warm one, against a like foe, still holds.",
+  "fixed_fps": 30,
+  "max_frames": 1260,
+  "fps": 15,
+  "width": 720
+}

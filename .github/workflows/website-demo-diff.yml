@@ -424,7 +424,7 @@ jobs:
         # (a floor or a ceiling, per metric) and the merge-base's value from the same
         # files, so an exemption reason can cite CI's own numbers.
         # DEMO_DEFECT_DENSE_BASE_TREE turns on the dense re-dump of each changed clip's
-        # divergent window (a sample every 2 ticks from the first divergent tick to the
+        # divergent window (samples 1 to 3 ticks apart from the first divergent tick to the
         # clip end, on both trees), because the 60-tick transcripts can step over a facing
         # snap entirely. Capped at DEMO_DEFECT_DENSE_MAX_CLIPS (default 60) clips and
         # DEMO_DEFECT_DENSE_BUDGET_SEC (default 900) seconds per run.

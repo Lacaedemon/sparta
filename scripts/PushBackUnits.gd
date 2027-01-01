@@ -82,7 +82,8 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var runs: bool = i < flight.size() and PushBackRuns.runs(v, flight[i])
 			var stops: bool = not runs and not (rides and SoldierPursuitStep.chasing(u, i))
 			var k: int = c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down,
-					u.walk_speed, place, brake, files[i] if placed else -1, runs, brace)
+					u.walk_speed, place, brake, files[i] if placed else -1, runs, brace,
+					i < u._sim_held_fast.size() and u._sim_held_fast[i] == 1)
 			if not wader.is_empty():
 				c.grip.append(WaterUnderfoot.grip_at(wader, p))
 			if i < went:   # a man added this tick was seen going as his own step left him

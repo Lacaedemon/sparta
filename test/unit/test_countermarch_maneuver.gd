@@ -1,10 +1,8 @@
 extends GutTest
 ## Countermarch (exelismos): reverses which end of the block faces the enemy by
-## marching files through each other -- built as a rear-move-style composite (about-face, then
-## reform_ranks() brings a full rank to the new front, then a march) so it reuses that exact,
-## already-tested machinery (see test_reform_ranks.gd / test_rear_move_conversio.gd). Isolated
-## per-unit tests: _think() plus SoldierBodies.step() driven tick by tick, no Battle scene --
-## see test_countermarch_battle.gd for the full-scene proof.
+## marching files through each other, each man after the man ahead of him in his file (Exelismos).
+## Isolated per-unit tests: _think() plus the soldier step driven tick by tick, no Battle scene --
+## see test_countermarch_battle.gd for the full-scene proof and test_exelismos.gd for the men.
 
 const TICK: float = 1.0 / 60.0
 
@@ -55,15 +53,12 @@ func _in_front_row(u: Unit, index: int) -> bool:
 ## same two layers Battle drives each physics tick. Mirrors test_reform_ranks.gd's helper.
 func _tick(u: Unit) -> void:
 	u._physics_process(TICK)
-	SoldierBodies.step(u, TICK)
+	u.step_sim_soldiers(TICK)
+	SoldierBodies.couple(u, TICK)
 
 
-## Run the whole countermarch composite to completion (current_order retires), or give up
-## after `budget` ticks. Generous budget: an about-face (~0.5s), a reform hold sized to the
-## unit's own depth/pace, and (for MACEDONIAN/LACONIAN) a real march at walk pace -- all
-## comfortably inside a few hundred ticks for this test's small unit. The 900 ticks were sized
-## at normal order's 18 wu pitch; open order's is 36 wu, twice it (36 = 2 x 18), and the reform
-## and march legs scale with the block's depth, so 2 x 900 = 1800.
+## Run the whole countermarch to its end (current_order retires), or give up after `budget` ticks:
+## eight ranks in open order go through one another in about 20 s, 1200 ticks.
 func _run_to_completion(u: Unit, budget: int = 1800) -> void:
 	for _i in range(budget):
 		if u.current_order == null:
@@ -92,21 +87,21 @@ func test_countermarch_noops_before_bodies_are_seeded() -> void:
 
 # --- pure target-point geometry, one per variant ----------------------------
 
-func test_countermarch_target_macedonian_advances_onto_the_new_facing_ground() -> void:
+func test_countermarch_target_macedonian_takes_the_ground_before_the_old_front() -> void:
 	var u := _make_partial_unit()
 	var depth: float = u._countermarch_march_distance()
 	assert_gt(depth, 0.0, "a multi-rank block has a real depth to march")
 	var target: Vector2 = u._countermarch_target(Unit.CountermarchVariant.MACEDONIAN)
-	assert_true(target.is_equal_approx(u.position - u.facing * depth),
-		"Macedonian marches onto the ground the NEW (post-about-face) facing points at")
+	assert_true(target.is_equal_approx(u.position + u.facing * depth),
+		"Macedonian: before the old front, away from a foe behind")
 
 
-func test_countermarch_target_laconian_withdraws_along_the_old_facing() -> void:
+func test_countermarch_target_laconian_takes_the_ground_behind_the_old_rear() -> void:
 	var u := _make_partial_unit()
 	var depth: float = u._countermarch_march_distance()
 	var target: Vector2 = u._countermarch_target(Unit.CountermarchVariant.LACONIAN)
-	assert_true(target.is_equal_approx(u.position + u.facing * depth),
-		"Laconian withdraws back along the OLD facing, away from the new-facing ground")
+	assert_true(target.is_equal_approx(u.position - u.facing * depth),
+		"Laconian: behind the old rear, toward a foe there")
 
 
 func test_countermarch_target_choral_stays_on_the_same_ground() -> void:
@@ -128,25 +123,25 @@ func test_countermarch_march_distance_is_zero_for_a_single_rank() -> void:
 
 # --- full arc, one per variant: about-face, reform, (maybe) march ----------
 
-func test_macedonian_countermarch_reverses_facing_reforms_and_advances() -> void:
+func test_macedonian_countermarch_reverses_facing_reforms_and_withdraws() -> void:
 	var u := _make_partial_unit()
 	var start_facing: Vector2 = u.facing
 	var start_pos: Vector2 = u.position
 	var depth: float = u._countermarch_march_distance()
 	u.countermarch(Unit.CountermarchVariant.MACEDONIAN)
-	assert_true(u.is_order_turning(), "the about-face phase armed first")
+	assert_eq(u.countermarch_variant(), Unit.CountermarchVariant.MACEDONIAN, "the order is taken")
 
 	_run_to_completion(u)
 	assert_null(u.current_order, "the whole composite retired within its budget")
 	assert_true(u.facing.is_equal_approx(-start_facing),
 		"the unit ended facing the reverse of its start heading")
-	assert_lt(u.position.distance_to(start_pos - start_facing * depth), 6.0,
-		"the whole regiment advanced roughly one file-depth onto the new-facing ground")
+	assert_lt(u.position.distance_to(start_pos + start_facing * depth), 6.0,
+		"the block gave up its own depth, with its new front near its old one")
 	assert_eq(_front_row_count(u), 8,
 		"a FULL rank fronts the new heading -- the reform brought it forward, not the 4-man partial")
 
 
-func test_laconian_countermarch_reverses_facing_reforms_and_withdraws() -> void:
+func test_laconian_countermarch_reverses_facing_reforms_and_advances() -> void:
 	var u := _make_partial_unit()
 	var start_facing: Vector2 = u.facing
 	var start_pos: Vector2 = u.position
@@ -157,8 +152,8 @@ func test_laconian_countermarch_reverses_facing_reforms_and_withdraws() -> void:
 	assert_null(u.current_order, "the whole composite retired within its budget")
 	assert_true(u.facing.is_equal_approx(-start_facing),
 		"the unit ended facing the reverse of its start heading")
-	assert_lt(u.position.distance_to(start_pos + start_facing * depth), 6.0,
-		"the whole regiment withdrew roughly one file-depth, away from the new-facing ground")
+	assert_lt(u.position.distance_to(start_pos - start_facing * depth), 6.0,
+		"the block gained its own depth, with its new rear near its old one")
 	assert_eq(_front_row_count(u), 8, "a FULL rank fronts the new heading here too")
 
 
@@ -200,31 +195,22 @@ func test_countermarch_reports_order_summary_with_the_variant_name() -> void:
 		"the HUD panel names the running variant, ahead of the generic about-facing text")
 
 
-func test_countermarch_march_leg_targets_the_variant_destination() -> void:
-	# Run just past the about-face + reform hold and confirm the parked march destination
-	# (rather than re-deriving it from the final position, which the full-arc tests above
-	# already cover) -- this pins down move_target directly, the same way
-	# test_rear_move_conversio.gd's test_rear_move_about_faces_then_marches does.
+## The files go through the intervals: nobody carries the block, so no march is parked on the order, and
+## the unit's facing turns only once its men have.
+func test_the_men_go_and_the_block_is_not_marched() -> void:
 	var u := _make_partial_unit()
-	var depth: float = u._countermarch_march_distance()
-	var expected: Vector2 = u.position - u.facing * depth   # Macedonian
 	u.countermarch(Unit.CountermarchVariant.MACEDONIAN)
-	var started := false
-	for _i in range(600):
-		if u.has_move_target:
-			started = true
-			break
+	for _i in range(200):
 		_tick(u)
-	assert_true(started, "the parked march commits once the about-face and reform complete")
-	assert_true(u.move_target.is_equal_approx(expected),
-		"it marches to the Macedonian variant's computed destination")
+		assert_false(u.has_move_target, "nobody is marched as a body")
+	assert_true(u.facing.is_equal_approx(Vector2.DOWN), "most of the men still face the old front")
+	assert_true(u._sim_soldier_facing[0].is_equal_approx(Vector2.UP), "the file leaders have faced about")
 
 
 # --- Battle.enqueue_countermarch: the recorded-order path -------------------
 
-## Unlike conversio/quarter-turn (visual-only, never recorded), a Macedonian/Laconian
-## countermarch moves the regiment, so Battle.enqueue_countermarch must respect the same
-## playback guard every other recorded order (enqueue_wheel, enqueue_order, ...) has.
+## A Macedonian/Laconian countermarch moves the regiment and is recorded, so
+## Battle.enqueue_countermarch must respect the same playback guard every other recorded order (enqueue_wheel, enqueue_order, ...) has.
 func test_enqueue_countermarch_noops_during_playback() -> void:
 	var b = load("res://scripts/Battle.gd").new()
 	autofree(b)

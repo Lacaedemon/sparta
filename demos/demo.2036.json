@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the tool that checks recorded clips changes: a drill is reported as stalled when its men have stopped, no longer while the last of them still walk. Nothing in the game or in any clip looks different."
+}

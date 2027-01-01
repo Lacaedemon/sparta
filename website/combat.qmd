@@ -228,6 +228,15 @@ The ranks behind the fifth of a phalanx pressed the men ahead of them forward wi
 Only a man running from the enemy, or a rider riding one down, runs on into the men in his way.
 A man who has fallen lies under the feet of the press rather than standing in it, so the men around him neither stop short of him nor are held off him.
 When he gets up under a comrade, the two step apart at walking pace rather than being thrown clear.
+A man is held fast one way by what stops him going that way: a face of rock that has just held him off it, or the edge of the ground he may be pushed about on where it has just held him back, each only while it still stops him.
+A tree trunk or a boulder that has just held him off it holds him fast the same way, from going into it, while he still stands against it.
+An enemy body against him holds him fast every way.
+A man who has fallen is held fast by nothing, and a fallen enemy holds nobody fast.
+A man whose own step bears on a man held fast is held fast the same way.
+A man pressing on a man held fast, the way that man cannot go, goes no faster that way than that man goes himself, and goes none that way if that man is coming back against him; across it he goes on as he was.
+Because of that cap, a file driven into men held fast stops down its whole length rather than closing up on its front, while a man passing along a rock face, or pressing a man along it, goes on.
+A man held fast the tick before who is stepping away from a man pressing him goes with the push rather than bracing his legs against it, so when bodies are shoved into a file by contact, as when a deep block drives a small one against a rock, the file's weight comes onto the men at its head; any other man holds to his own step, so a file stepping back out of a press keeps its order.
+A file walking into its own front man as he stands does not yet press him: it slows to his pace ([#2384](https://github.com/Lacaedemon/sparta/issues/2384)).
 Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.
 
 ::: {#fig-combat-push-back-press .demo}

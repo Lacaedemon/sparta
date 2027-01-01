@@ -44,6 +44,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Group-order mode | <kbd>X</kbd> cycles focused ↔ distributed (<kbd>Shift</kbd> + <kbd>X</kbd> cycles the other way) · or **control bar** --- spreads a multi-unit attack across nearby enemies, or a multi-unit relief across nearby engaged friendlies ([passage of lines](tactics.qmd#passage-of-lines)) |
 | Relieve a friendly | **Right-click** an engaged friendly outside the selection --- the fresh unit takes over the fight and the tired one falls back. With several fresh units selected and distributed mode on, each pairs with its own nearby engaged friendly instead of piling onto the one clicked |
 | Add waypoint | **Shift + Right-click** (chain several move points). A unit sent back the way it came [turns about first](tactics.qmd#fig-there-and-back) |
+| Order that waits for the signal | <kbd>Alt+G</kbd> makes the next order wait (press again, or <kbd>Esc</kbd>, to take that back) · <kbd>Alt+Shift+G</kbd> gives the signal to the selection, or to every unit that waits when none is selected. See [Tactics](tactics.qmd#on-the-signal) |
 | Order stance | <kbd>H</kbd> hold · <kbd>F</kbd> flank · <kbd>R</kbd> rear · <kbd>K</kbd> skirmish · <kbd>G</kbd> support · <kbd>J</kbd> cycle charge · <kbd>Esc</kbd> clear |
 | Set stance in place | <kbd>Ctrl</kbd> + a stance key writes that stance on the selection immediately --- no move/attack order needed |
 | Rank relief (discipline) | <kbd>I</kbd> toggles rank cycling for the selection (on by default; see [Tactics](tactics.qmd#rank-cycling-trained-units)) |
@@ -56,7 +57,7 @@ Selecting units and issuing move/attack orders during a battle.
 | File-doubling | <kbd>B</kbd> explicatio (broader + shallower) · <kbd>N</kbd> duplicatio (narrower + deeper) · <kbd>Shift+B</kbd> / <kbd>Ctrl+B</kbd> anchored explicatio (right / left flank held fixed) · <kbd>Alt+B</kbd> / <kbd>Alt+Shift+B</kbd> / <kbd>Alt+Ctrl+B</kbd> / <kbd>Alt+Ctrl+Shift+B</kbd> choose the explicatio's drill / side / ground / opening (each press steps to the next reading; the control bar shows the choice) · <kbd>Alt+N</kbd> choose how <kbd>N</kbd> marches the men back when it undoes an explicatio (walk / face about; the control bar shows it) · <kbd>Alt+Shift+N</kbd> choose what a drill does when ordered to a block in close order (open out first / refuse) |
 | Drill turn in place | <kbd>V</kbd> about-face (180°) · <kbd>Q</kbd> quarter-turn left · <kbd>E</kbd> quarter-turn right |
 | Turn and unfold (combo) | <kbd>Shift+Q</kbd> quarter-turn left then explicatio · <kbd>Shift+E</kbd> quarter-turn right then explicatio (the frontage doubles across the NEW facing) |
-| Countermarch (exelismos) | <kbd>Shift+V</kbd> Choral/Persian (same ground) · <kbd>Ctrl+V</kbd> Macedonian (advance) · <kbd>Ctrl+Shift+V</kbd> Laconian (withdraw) |
+| Countermarch (exelismos) | <kbd>Shift+V</kbd> Choral/Persian (same ground) · <kbd>Ctrl+V</kbd> Macedonian (withdraw) · <kbd>Ctrl+Shift+V</kbd> Laconian (advance) |
 | Wheel (hinge on a flank) | <kbd>Z</kbd> wheel left · <kbd>C</kbd> wheel right (swings 90° about the standing flank file) |
 | Nudge (small step, holds facing) | <kbd>←</kbd> side-step left · <kbd>→</kbd> side-step right · <kbd>↑</kbd> forward-step · <kbd>↓</kbd> back-step (a few metres each) |
 | Disengage and step back | <kbd>Ctrl</kbd> + <kbd>↓</kbd> on a unit currently in melee: breaks contact and steps back a short distance, holding facing |
@@ -776,22 +777,29 @@ stands, then marches --- visibly pausing where the cavalry never does.
 All three variants share the about-face's <kbd>V</kbd> key, the same way <kbd>Shift+O</kbd>
 shares <kbd>O</kbd> with the anti-cavalry square --- every plain letter hotkey is already
 claimed elsewhere. Unlike the conversio (every man turns in place, keeping his own spot) or
-the wheel (a hinge swing on one flank), a countermarch reverses which end of the line faces
-the enemy by marching **files** through and around each other: the files countermarch past
-their own file-mates so a genuine full-strength rank always ends up leading, instead of
-whichever partial or depleted rank happened to be trailing after a plain about-face. The
-three historical variants (Asclepiodotus, *Tactica* 10; Aelian, *Tactica Theoria* 27--28)
-differ only in where the whole regiment ends up:
+the wheel (a hinge swing on one flank), a countermarch turns each **file** round on itself:
+the file fronts the other way and its leader still leads it.
+The file leaders are the best men, so they still meet the enemy first.
+Each man does it by going past the men of his own file, through the interval beside it.
+Asclepiodotus (*Tactica* 10) and Aelian (*Tactica Theoria* 27--28) describe three kinds.
+They differ in who goes where:
 
 - <kbd>Shift+V</kbd> **Choral/Persian** --- reverses facing on the very ground the unit
   already stands on, the in-place counterpart to the conversio.
-- <kbd>Ctrl+V</kbd> **Macedonian** --- reverses facing *and* advances, roughly one file's
-  depth onto new ground. Use it to meet a fresh threat that has appeared behind the line.
-- <kbd>Ctrl+Shift+V</kbd> **Laconian** --- reverses facing *and* withdraws, roughly one
-  file's depth back. A controlled disengagement that cedes ground instead of gaining it.
+  The file leader goes down to where the last man stood, and the file follows him round.
+- <kbd>Ctrl+V</kbd> **Macedonian** --- reverses facing *and* gives ground, one file's depth.
+  The block ends before its old front, away from a foe who has come up behind it.
+  The file leader faces about where he stands.
+  Each man behind him goes past him and stands behind the man he followed before.
+  Aelian warns that it looks like flight.
+- <kbd>Ctrl+Shift+V</kbd> **Laconian** --- reverses facing *and* gains ground, one file's depth.
+  The block ends behind its old rear, nearer to the foe behind it, so it looks like a charge.
+  The file leader goes back past his whole file, and each man follows once he has gone by.
 
-A block in close order whose rear rank is short opens out to open order before it countermarches,
-so its files have room to pass each other.
+A block in close order opens out to open order before it countermarches,
+so that a man has room to pass between two files, and it stays in open order afterwards.
+In open order a block six men deep takes about 20 seconds.
+Horsemen, squares and foot whose men keep no files still countermarch as one body: they face about, reform and march.
 "Drills ordered in close order", under file-doubling, describes the opening and how to turn it off.
 
 All four drills fire from a standstill only: a unit that is marching, fighting, or
@@ -812,11 +820,11 @@ fresh order cancels the drill where it stands.
 </video>
 ```
 
-Countermarch (exelismos): three identical regiments, each commanded through a
-different variant. Left, Choral/Persian reverses facing on the same ground;
-middle, Macedonian reverses facing and advances; right, Laconian reverses
-facing and withdraws --- the same about-face, but three different outcomes for
-where the line ends up.
+Countermarch (exelismos): three regiments of spearmen in open order, each commanded through a
+different variant and each done man by man.
+Left, Choral/Persian: the file leader goes round to where the last man stood and the file follows him.
+Middle, Macedonian: the leader faces about where he stands and his file forms behind him, so the block withdraws.
+Right, Laconian: the leader goes back past his whole file and the men follow him, so the block advances.
 :::
 
 ::: {#fig-wheel .demo}
@@ -1189,6 +1197,27 @@ The ring is visible at a glance from the individual soldiers' own outward-facing
 marks around the block's perimeter --- no separate overlay drawn on top. The
 price is mobility (the ring crawls) and offence (it hits softer while hunkered), so
 square up *before* the horse arrives and drop back to Normal once the threat is gone.
+
+The men of a square end up body to body, so the last ones in cannot go round anybody.
+A man whose comrade stands in his way changes places with him, if both choose to (@fig-square-closes-up).
+A hundred foot take about seven seconds from the usual order, and three hundred about fourteen.
+Now and then a man or two stay wedged a step short of a place.
+No source we hold says how men sorted this out, so it is the game's own reading.
+
+::: {#fig-square-closes-up .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/square_closes_up.jpg">
+  <source src="media/square_closes_up.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A hundred foot form square from the line they deploy in.
+The last men in change places with comrades who stand in their way, and no hole is left.
+:::
+
 There are two variants of the ring, trading off differently:
 
 - **Orbis** --- the last-stand ring. Its offence and charge-bracing sit at the square's
@@ -1322,10 +1351,9 @@ With an even number of files both flanks step out by the same amount.
 With an odd number the middle file and the one on its left stand, the middle file counting with the right wing,
 so the right flank steps out one file further than the left:
 a block of 9 files widening to 18 moves its left flank out 4 files and its right flank 5.
-The drill is for a block standing still, whether or not its men have settled into place.
+A block does the drill standing still, whether or not its men have settled into place, or on the march (below).
 A block that has turned about does it from its new front: the men who are now in front lead the files.
 A block whose ranks are still coming round after a halt dresses first, and does the drill once they are square.
-A block on the march widens as it always has ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)).
 Each man is done once he stands on his place behind or beside the man he follows, and sees that man standing at rest.
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
 and goes on the moment nothing holds him; the men behind him dress on him where he stands.
@@ -1429,7 +1457,7 @@ bottoms out at one file.
 
 **Drills ordered in close order.**
 Three drills march men between files or through the block:
-the explicatio, the duplicatio that undoes it, and the countermarch of a block whose rear rank is short.
+the explicatio, the duplicatio that undoes it, and the countermarch.
 Bingham's note on Aelian 29.3 (*The Tactiks of Aelian*, 1616, p. 134) says the doubling "must be done in open order".
 In normal or tight order, a shield wall or a testudo, men have no room to pass between each other.
 So a block standing that close first opens out to loose order at its old width, and then does the drill.
@@ -1587,6 +1615,37 @@ within his own acceleration, rather than running on past it.
 The front rank ends within 2 mm of the line it stood on.
 No two men come closer than 1.49 m, centre to centre,
 where men in open order stand 1.8 m apart.
+:::
+
+**Doubling the files on the march.** {#explicatio-marching}
+Press <kbd>B</kbd> while a block of foot marches, and it unfolds as it goes (@fig-explicatio-marching).
+Xenophon has an officer bring his men back to quarters this way, from single file to double file and then to fours (*Cyropaedia* 2.3.21).
+
+- The guide, who leads the right-hand file, marches on, and the other files open out from him.
+  The block then bears back toward the line of its march.
+- The men who are to step up wait in their files until the interval beside them is open.
+  With **files first** chosen they wait until the whole front is open.
+  The sources do not say when they step out, so both are our inference.
+- A second press of <kbd>B</kbd> waits until the first doubling is done.
+- A block in close order opens out first, as it does when it stands.
+- The rear men have only a little speed to spare over the front, so a deep column takes longest.
+  Unfold it well before you meet the enemy.
+
+Horsemen, levies and other men who keep no files of their own widen on the march as they always have.
+So does a block told to double its files on the same ground.
+
+::: {#fig-explicatio-marching .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/explicatio_marching.jpg">
+  <source src="media/explicatio_marching.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A column of 36 spearmen, 3 files of 12, unfolds to 6 files and then to 12 without a halt.
 :::
 
 **Other readings of the explicatio.**
@@ -1838,6 +1897,26 @@ furthest, the unit nearest the left flank trails, and the middle regiment
 splits the difference --- a clean staggered diagonal.
 :::
 
+**Company columns** are one more split mode, off by default: turn it on in **☰ Menu → Form-up**.
+Each unit draws itself up deep and narrow, about three times as deep as it is wide.
+The two outermost stand at the ends of your dragged line, and the rest share out the ground between, so a longer drag makes wider gaps and not wider columns.
+See [tactics: company columns](tactics.qmd#company-columns) for when to go forward this way.
+
+::: {#fig-company-columns .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/company_columns.jpg">
+  <source src="media/company_columns.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Four companies of spearmen are dragged out in company columns toward a line with two outcrops of rock on the way.
+Each draws itself up six abreast and sixteen deep, the two middle ones each go round an outcrop by themselves, and all four come to the line with open ground between them.
+:::
+
 ### Deploy from the unit card tray
 
 The tray is not only an organizer -- with
@@ -1992,8 +2071,14 @@ The same rule holds from the receiving end:
 enemy archers whose side has not sighted your unit are not loosing at it,
 so it doesn't jog to get clear of that fire,
 or suffer the morale drain of missile fire it can't answer.
-One disclosed exception: an attack already under way is not re-checked
---- a unit that has already committed to an explicit attack order keeps closing on and fighting that same target's current live position even if your side's perception of it later lapses.
+A unit sent against an enemy that then slips out of your side's sight marches to where that enemy was last seen.
+If any of your units sees him on the way, it goes for him again.
+If it comes to the place and sees nobody, it halts there, or goes on with whatever you had told it to do next.
+Its panel reads "Looking for ..." while it is on the way.
+The enemy's units do the same with yours (@fig-where-he-was-last-seen).
+An enemy unit left with nobody in view and nothing to do also goes to look for a unit of yours that its side has lost sight of (@fig-one-goes-to-look).
+Only the nearest such unit goes, and a place found empty is not searched again until your unit is seen anew.
+A group you have handed over to its own officers (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>0</kbd>-<kbd>9</kbd>) does the same.
 A replay reproduces the initial fog state and every later toggle on playback, exactly as recorded,
 one made while the battle is paused before its first tick included.
 Hills block line of sight completely (terrain occlusion), while forests screen vision and attenuate effective sight range.
@@ -2019,6 +2104,38 @@ For tactical guidance on scouting screens, ghost staleness, and pursuit decision
 ```
 
 The enemy AI honors fog of war: a lone enemy unit issues no order while a player unit sits beyond its sight disc, then attacks on the first AI decision after the player marches that unit into view.
+:::
+
+::: {#fig-where-he-was-last-seen .demo}
+
+```{=html}
+<video controls loop muted playsinline preload="metadata"
+       poster="media/where_he_was_last_seen.jpg">
+  <source src="media/where_he_was_last_seen.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+```
+
+Losing sight of a foe under fog of war: the red foot go at the blue horse, who trot off out of their sight.
+The foot march to where they last saw the horse and halt there.
+When the horse ride back into view, the foot go at them again.
+
+:::
+
+::: {#fig-one-goes-to-look .demo}
+
+```{=html}
+<video controls loop muted playsinline preload="metadata"
+       poster="media/one_goes_to_look.jpg">
+  <source src="media/one_goes_to_look.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+```
+
+An enemy officer remembers a foe he has lost sight of: while the red archers shoot at two blue foot, the blue horse beyond them walk off out of sight.
+With the two foot down, the archers march to where the horse were last seen, find nobody and halt.
+Six more blue horse stand by at the bottom, beyond the archers' sight, so that you can watch.
+
 :::
 
 ::: {#fig-fog-terrain-occlusion .demo}

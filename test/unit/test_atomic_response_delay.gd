@@ -72,11 +72,11 @@ func test_countermarch_holds_for_the_response_beat() -> void:
 	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch begins at once
 	u.countermarch(Unit.CountermarchVariant.MACEDONIAN)
 	_tick(u, TICKS_INSIDE_BEAT)
-	assert_true(u.facing.is_equal_approx(Vector2.DOWN),
-		"the countermarch's opening about-face waits out the response beat")
+	assert_true(u._sim_soldier_facing[0].is_equal_approx(Vector2.DOWN),
+		"the file leader faces about only once he has heard the order")
 	_tick(u, TICKS_WELL_PAST_BEAT)
-	assert_false(u.facing.is_equal_approx(Vector2.DOWN),
-		"the about-face is under way once the beat expires")
+	assert_false(u._sim_soldier_facing[0].is_equal_approx(Vector2.DOWN),
+		"he turns once the beat expires")
 
 
 func test_zero_delay_keeps_the_drill_instant() -> void:

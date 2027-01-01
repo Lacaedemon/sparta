@@ -125,6 +125,7 @@ script under `demos/inputs/`:
     `shift` toggles the form-up ordering variant). Drags animate over a few ticks so the
     live preview renders.
 
+  - `cancel_order <index>` -- cancel an order of the first selected unit, as the cross in the unit panel does (0 is the one under way).
   - `time_scale <val>` / `slow_motion <val>` -- change the engine playback speed / slow motion
     at that tick (e.g. `{"tick": 60, "time_scale": 0.25}` or `{"tick": 60, "slow_motion": true}`).
 
@@ -148,7 +149,8 @@ script under `demos/inputs/`:
   recorded on a custom map carries it in its header, so playback reconstructs the same
   battlefield (`demos/inputs/custom-map-defile.json` is the worked example).
   Its `orders` block sets how orders travel: `carried_by` (`at_once`, `rider`, `trumpet`,
-  `flag`, `word_along_line` or `all_means`), and any setting in `OrderCarriage.DEFAULTS`
+  `trumpet_to_all`, `flag`, `word_along_line` or `all_means`),
+  and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
 
   - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
@@ -156,6 +158,10 @@ script under `demos/inputs/`:
     "fords": [{"from": 500, "to": 740, "depth_m": 0.7}]}]`.
     `rect` (the whole channel, banks included), `from` and `to` are in world units, every `_m` value is in metres, and the river runs along the axis `flow`.
     Each bank falls `bank_rise_m` from the field to the water's edge over a width of `bank_run_m`, and `shelf_m` is how far the bed takes to reach its full depth.
+    `"current_mps": 1.3` makes the water run at that speed, up the axis `flow`, or down it when negative.
+    Without it the water stands still, and a ford may give its own (`demos/inputs/foot-go-round-a-swift-ford-2341.json`).
+    `"water_c": 5` says how warm the water is, in degrees Celsius.
+    Cold water weakens the men who stand in it, and a river without this key chills nobody.
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
 
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
@@ -346,6 +352,11 @@ script under `demos/inputs/`:
 
   - `ammo` (optional) -- ammunition count override for the unit's missile profile
     (`-1` for unlimited, positive integer for finite capacity).
+
+  - `waded` (optional) -- a cold river the unit's men came through before the battle, as
+    `{"water_c": 5, "depth_m": 1.2, "minutes": 15, "minutes_since": 10}`.
+    They start as cold as that leaves them (`demos/inputs/out-of-a-cold-river-2342.json`).
+    `minutes_since` is the time they have had on dry land, 0 when left out.
 
   - `under_fire_morale_floor` (optional) -- lowest morale value
     (default 50.0 / `THRESHOLD_SHAKEN`)
@@ -541,6 +552,7 @@ by `uid`, so a unit keeps its row across the rout/rally group changes:
 | `current_speed` | Current movement speed (world units/s). |
 | `current_speed_mps` | The same speed in m/s (folding in `Battle.SPEED_SCALE`, so it reads back as the loadout's declared figure). |
 | `stamina_mean` | Mean per-soldier stamina (including zero-stamina values) for close tier, or the far tier's aggregate scalar once demoted. |
+| `cold_mean_c` | How many degrees of muscle warmth its men have lost in cold water, on the mean; absent when none is chilled. |
 | `order_mode` | Readable order stance (`Normal`, `Hold`, `Attack flank`, …). |
 | `rank_relief` | Whether the intra-unit rank-relief mode is on (rear ranks rotate forward to relieve their own fighting line; written by a stance order). |
 | `current_order` | The head of the unit's orders queue -- readable `Order.Type` name (`MOVE`, `ATTACK`, `RELIEF`, `WHEEL`, …), or `null` when idle. |
@@ -845,11 +857,14 @@ A drill stalled at the clip's end is also reported by its own verdict, `drill_st
 which never fails the clip but carries a warning (`WARN` in the analyzer's output,
 `drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
 whose worst is the number of men still following.
-It warns when men still follow, not one of them taking his place,
+It warns when men still follow, not one of them taking his place
+and no man of the block moving more than a twentieth of the grid pitch,
 over a run of samples that ends the clip and spans at least `DRILL_STALL_SECONDS` (one second).
 Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every clip where men still walk in a drill
 and every clip whose `misslotted` reading changed, only `explicatio-held-against-rock-1967`
 (men the rock holds short) was reported, on every seed run.
+On 2026-12-31, with the men required to stand still, seed run 0 over 19 clips of files doubled
+reported the two clips that stage men held by rock, that one and `explicatio-files-first-rock-2011`, and no other.
 A drill still under way, a drill begun at the last sample, a single sample,
 and final samples closer than that say nothing of a stall and are not reported.
 Whether a stall is meant (men held short against terrain) or a fault is the reader's to judge.
@@ -869,14 +884,16 @@ A dump taken before `relations` existed is not judged by the relational checks.
 Facing flutter is the small-amplitude counterpart of whipsaw: a facing that flips back and
 forth sample after sample, however small each swing, while marching out of contact.
 It fails on more than three reversals in a row, with the samples, and the turns themselves, at most four ticks apart.
-A period-2 flip only shows on per-tick samples, so it needs a per-tick dump to see that.
+A heading that changes each tick reads as steady when every second tick is sampled.
+So the close samples of `website/tools/dump-demo-states.sh` stand 1, 2, 1 and 3 ticks apart, over and over (`SPARTA_STATE_DENSE_STEP`).
+A search over every such list of up to five gaps found that this one sees nine kinds of flicker of 2 to 6 ticks, whichever tick it starts on.
 `snapped_round` reads how far each man's own body turns between two samples less than 30 ticks apart.
 It fails when any man turns faster than a man on foot can, 360 degrees a second, in a fight or a rout too.
 A clip whose samples lie farther apart is not judged by it, since a man can turn right about between them.
 Run it headless over a dump directory:
 
 ```sh
-"$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json]
+"$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json] [--script <input>] [--ignore-exemptions]
 ```
 
 Exit `0` = clean, `1` = at least one defect (the verdict lines name the unit, metric, worst
@@ -950,6 +967,13 @@ with its reason attached, and one whose metric has started passing on its own pr
 `STALE` so it gets deleted rather than outliving the problem it was written for. A stale
 exemption is reported, not failed -- failing it would redden the very PR that fixed the
 underlying defect.
+
+An excused fault counts as a pass, and the last line says how many there are.
+To measure whether an exemption is needed, or to compare its figure with another branch, add `--ignore-exemptions`:
+each verdict then passes or fails on its own figure.
+Take the dump with `SPARTA_DEMO_STATE_FULL=1`.
+Without the men's bodies only the `expect` entries are judged, and the analyzer says so.
+The PR comment on changed clips lists an excused fault that the base does not have as a new warning.
 
 CI runs this scan on every PR demo (the demo workflow's "Demo defect scan" step, with the
 script's own `expect` assertions included) and appends the verdict table to the posted

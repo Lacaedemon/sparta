@@ -28,17 +28,18 @@ const UnitRef = preload("res://scripts/Unit.gd")
 ## speeds by running fewer ticks a second (SimClock), so that it stays the same battle.
 const SLOWMO_PRESETS: Array[float] = [1.0, 0.5, 0.25, 0.1]
 
-# Stable ids for the Menu popup's items (independent of index / separators). The seven
-# MENU_FORMUP_EQUAL_*/MENU_FORMUP_CHECKERBOARD/MENU_FORMUP_ECHELON_* ids set the default
+# Stable ids for the Menu popup's items (independent of index / separators). The eight
+# MENU_FORMUP_EQUAL_*/_CHECKERBOARD/_ECHELON_*/_COMPANY_COLUMNS ids set the default
 # multi-unit form-up distribution (radio-checked); the matching MENU_FORMUP_CYCLE_* ids
 # toggle Y-key cycle membership (see _FORMUP_ENTRIES below).
 enum { MENU_RESTART, MENU_RESTART_REPLAY, MENU_LOAD, MENU_EDGE_SCROLL, MENU_SFX,
 		MENU_FORMUP_EQUAL_DEPTH_SPACE, MENU_FORMUP_EQUAL_DEPTH,
 		MENU_FORMUP_EQUAL_WIDTH, MENU_FORMUP_EQUAL_WIDTH_COUNT, MENU_FORMUP_CHECKERBOARD,
-		MENU_FORMUP_ECHELON_RIGHT, MENU_FORMUP_ECHELON_LEFT,
+		MENU_FORMUP_ECHELON_RIGHT, MENU_FORMUP_ECHELON_LEFT, MENU_FORMUP_COMPANY_COLUMNS,
 		MENU_FORMUP_CYCLE_DEPTH_SPACE, MENU_FORMUP_CYCLE_DEPTH,
 		MENU_FORMUP_CYCLE_WIDTH, MENU_FORMUP_CYCLE_WIDTH_COUNT, MENU_FORMUP_CYCLE_CHECKERBOARD,
 		MENU_FORMUP_CYCLE_ECHELON_RIGHT, MENU_FORMUP_CYCLE_ECHELON_LEFT,
+		MENU_FORMUP_CYCLE_COMPANY_COLUMNS,
 		MENU_DISTANCE_LEGEND, MENU_ORDER_DISTANCE,
 		MENU_UNIT_SPEED, MENU_SOLDIER_IDS, MENU_ENGAGED_HIGHLIGHT, MENU_POSITION_ANCHOR,
 		MENU_COMBAT_STATE_RINGS, MENU_SHOW_FPS,
@@ -173,6 +174,8 @@ const _FORMUP_ENTRIES := [
 		"default_id": MENU_FORMUP_ECHELON_RIGHT, "cycle_id": MENU_FORMUP_CYCLE_ECHELON_RIGHT},
 	{"mode": SelectionManagerRef.FormUpDist.ECHELON_LEFT, "label": "Echelon (left leads)",
 		"default_id": MENU_FORMUP_ECHELON_LEFT, "cycle_id": MENU_FORMUP_CYCLE_ECHELON_LEFT},
+	{"mode": SelectionManagerRef.FormUpDist.COMPANY_COLUMNS, "label": "Company columns",
+		"default_id": MENU_FORMUP_COMPANY_COLUMNS, "cycle_id": MENU_FORMUP_CYCLE_COMPANY_COLUMNS},
 ]
 
 # Which screen corner the frame-rate counter can render in, radio-picked from the
@@ -1045,6 +1048,10 @@ func show_unit(u, group_count: int) -> void:
 	lines.append("Formation: %s" % formation_caption(u, u.formation_mode))
 	lines.append("Width: %s" % UnitFormation.files_label_for_unit(u, UnitFormation.frontage(u)))
 	lines.append("Order: %s" % u.order_summary())
+	var battle: Node = get_parent()
+	var at_signal: String = battle.signal_words(u) if battle != null and battle.has_method("signal_words") else ""
+	if at_signal != "":
+		lines.append("At the signal: %s" % at_signal)
 	# The side's faction identity and its named historical doctrine, present only when this
 	# battle was told one -- absent entirely otherwise, matching the "Cohesion"/"Training"
 	# lines above that only appear when they apply. Faction.get_strategy_name is a display
@@ -1128,6 +1135,9 @@ func hud_state() -> Dictionary:
 	}
 
 
+## The cold a unit's men have to be in, in degrees of muscle warmth lost, before its panel says so: 1% of their strength.
+const COLD_SHOWN_C := 0.2
+
 # Selected-unit acceleration readout: the change per second of the shown unit's mean
 # soldier speed, sampled once per physics tick (so the derivative reads in sim time,
 # holding its last value while the game is paused). Keyed by unit uid so switching
@@ -1148,9 +1158,11 @@ var _accel_mps2: float = 0.0
 ## the player.
 func _dynamic_stats(u) -> String:
 	var profile: Dictionary = u.combat_profile()
-	var hp: Vector2 = UnitStats.mean_sd_positive(u._sim_soldier_hp)
+	# Far from every foe a unit has no men of its own to read, and goes at one pace.
+	var far: bool = u.tier == FormationTier.FAR
+	var hp: Vector2 = TierTransition.far_health(u) if far else UnitStats.mean_sd_positive(u._sim_soldier_hp)
 	var mean_mps: float = DistanceLegend.mps_for_world_speed(
-			UnitStats.mean_body_speed(u._sim_body_vel, u._sim_soldier_hp),
+			u.current_speed if far else UnitStats.mean_body_speed(u._sim_body_vel, u._sim_soldier_hp),
 			BattleRef.WORLD_UNITS_PER_METER, BattleRef.SPEED_SCALE)
 	_track_accel(u, mean_mps)
 	var gait: int = u.ordered_gait()
@@ -1164,11 +1176,14 @@ func _dynamic_stats(u) -> String:
 	# or the far tier's single aggregate scalar with no spread. Zero is a real stamina
 	# value, so mean_sd_living reads it while filtering dead bodies awaiting the reap.
 	var stamina: Vector2 = Vector2(u.mean_soldier_stamina(), 0.0) \
-			if u.tier == FormationTier.FAR else UnitStats.mean_sd_living(
+			if far else UnitStats.mean_sd_living(
 					u._sim_soldier_stamina, u._sim_soldier_hp)
-	if u.tier != FormationTier.FAR and u._sim_soldier_stamina.is_empty():
+	if not far and u._sim_soldier_stamina.is_empty():
 		stamina = Vector2(profile["max_stamina"], 0.0)   # bodies not seeded yet
-	return "\n".join([
+	var cold: float = ColdWater.mean(u)
+	var cold_line: Array = [] if cold < COLD_SHOWN_C \
+			else ["Cold: %d%% weaker" % roundi(100.0 * (1.0 - ColdWater.strength(cold)))]
+	return "\n".join(cold_line + [
 		"HP per man: %.0f ±%.0f of %.0f" % [hp.x, hp.y, profile["max_health"]],
 		"Stamina per man: %.0f ±%.0f of %.0f" % [stamina.x, stamina.y, profile["max_stamina"]],
 		"Gait: %s" % gait_text,

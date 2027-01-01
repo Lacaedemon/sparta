@@ -145,6 +145,10 @@ else
     "$(status_of '[{"metric":"misslotted","uid":0,"pass":false}]')"
   assert_eq "a passing verdict with a warning is listed, not clean" "drill_stalled (uid0) [warn]" \
     "$(status_of '[{"metric":"overlap","uid":0,"pass":true},{"metric":"drill_stalled","uid":0,"pass":true,"warn":true}]')"
+  EXCUSED='[{"metric":"blob","uid":0,"pass":true,"exempt":"why","stale_exempt":false},{"metric":"blob","uid":1,"pass":true,"exempt":"why","stale_exempt":true}]'
+  assert_eq "an excused fault reads as clean unless it is asked for" "clean" "$(status_of "$EXCUSED")"
+  assert_eq "asked for, it is a warning, and a stale exemption is not" "blob (uid0) [excused] [warn]" \
+    "$(export DEMO_DEFECT_SHOW_EXCUSED=1; status_of "$EXCUSED")"
   assert_eq "a failure lists before a warning" "misslotted (uid1), drill_stalled (uid0) [warn]" \
     "$(status_of '[{"metric":"drill_stalled","uid":0,"pass":true,"warn":true},{"metric":"misslotted","uid":1,"pass":false}]')"
   DELTA="$SCRIPT_DIR/../../ci/website-demo-defect-delta.sh"
@@ -220,13 +224,13 @@ else
   assert_eq "rows keep the order of the changed list, whichever clip ends first" "slow bad c d e" \
     "$(printf '%s\n' "$OUT" | sed -n 's/^| `\([a-z]*\)`.*/\1/p' | paste -sd ' ' -)"
   assert_eq "the cap goes to the first clips of the list" "slow bad c" \
-    "$(printf '%s\n' "$OUT" | sed -n 's/^| `\([a-z]*\)`.*2-tick samples.*/\1/p' | paste -sd ' ' -)"
+    "$(printf '%s\n' "$OUT" | sed -n 's/^| `\([a-z]*\)`.*ticks apart after it.*/\1/p' | paste -sd ' ' -)"
   assert_eq "the note counts the clips past the cap" "1" \
     "$(printf '%s\n' "$OUT" | grep -c 'so 3 changed clip(s) were re-dumped.* 2 more were past the limit (3 clips' || true)"
   assert_eq "the one clip that fails on the PR side alone is counted" "1" \
     "$(printf '%s\n' "$OUT" | grep -c '^\*\*1 candidate regression clip(s)\*\*' || true)"
   assert_eq "with room for all, every clip is read closely" "5" \
-    "$(run_delta | grep -c '2-tick samples after it' || true)"
+    "$(run_delta | grep -c 'samples 1/2/1/3 ticks apart after it' || true)"
   assert_eq "a spent budget leaves the rest on the coarse samples" "5" \
     "$(run_delta DEMO_DEFECT_DENSE_BUDGET_SEC=0 | grep -c 'densify time budget spent' || true)"
   assert_eq "a clip whose re-dump fails is judged on the coarse samples, and says so" "c" \

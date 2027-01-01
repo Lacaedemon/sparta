@@ -62,6 +62,31 @@ func river_depth_at(pos: Vector2) -> float:
 	return depth
 
 
+## Which way the river water at `pos` runs, and how fast: the fastest where rivers meet, zero on dry ground.
+func river_current_at(pos: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	for river in rivers:
+		var here: Vector2 = river.current_at(pos)
+		if here.length_squared() > out.length_squared():
+			out = here
+	return out
+
+
+## Whether any river here can chill a man (ColdWater).
+func has_cold_river() -> bool:
+	return rivers.any(func(river: River) -> bool: return river.colder > 0.0)
+
+
+## The river water at `pos` that can chill a man: how deep it is, and how many degrees colder than he. The coldest
+## where rivers meet, zero on dry ground and in water that chills nobody.
+func river_cold_at(pos: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	for river in rivers:
+		if river.colder > out.y and river.depth_at(pos) > 0.0:
+			out = Vector2(river.depth_at(pos), river.colder)
+	return out
+
+
 ## Which way the ground at `pos` climbs, as rise over run: the first river holding `pos` says.
 ## Zero everywhere else, the field being flat.
 func slope_at(pos: Vector2) -> Vector2:

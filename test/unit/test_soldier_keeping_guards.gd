@@ -243,6 +243,30 @@ func test_an_about_face_baked_into_the_files_relabels_the_guides_file() -> void:
 	assert_eq(u.keep_guide_file, u._file_assignment_files - 2, "the guide's file is counted from the other flank")
 
 
+func test_the_guides_file_is_relabelled_though_the_files_wait_to_be_filled_afresh() -> void:
+	var u := _unit(32, 4, 22)
+	u.keep_guide_file = 1
+	u._formation_mirror_x = true
+	u._sim_soldier_file.resize(31)   # a man lost whom no query has closed up yet
+	u._bake_formation_mirror()
+	assert_eq(u.keep_guide_file, u._file_assignment_files - 2, "the guide's file is counted from the other flank")
+
+
+func test_a_guide_stopped_on_his_mark_by_the_man_behind_him_is_not_sent_back() -> void:
+	var u := _unit(32, 4, 23)
+	var guide: int = _guide(u, 32)
+	var behind: int = SoldierKeeping.targets(u, 32)["followers"][guide]
+	var back: Vector2 = -u.facing
+	# He stands just clear of touching that man and backs onto a mark within the touch.
+	u._sim_soldier_pos[guide] = u._sim_soldier_pos[behind] \
+			- back * (SoldierBodies.standoff_min_sep(u) - 0.05)
+	u.guide_path = PackedVector2Array([u._sim_soldier_pos[guide] + back * 0.02])
+	u._sim_body_vel[guide] = back * 5.0
+	SoldierBodies.step(u, DT)
+	var kept: float = u._sim_body_vel[guide].dot(back)
+	assert_gt(kept, -0.01, "he stops, and is not thrown forward (%.3f wu/s)" % kept)
+
+
 func test_a_rank_array_longer_than_the_men_is_read_for_them() -> void:
 	var u := _unit(32, 4, 18)
 	var dealt: PackedInt32Array = SoldierKeepingPlan.ranks_in_index_order(u._sim_soldier_file)

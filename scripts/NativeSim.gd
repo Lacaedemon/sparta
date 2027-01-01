@@ -48,6 +48,6 @@ static func push_back() -> RefCounted:
 	return passes
 
 
-## The C++ passes of the men's own step (native/src/bodies.hpp), or null to run the script's own.
+## The men's own step's C++ passes (native/src/bodies.hpp), or null to run the script's own.
 static func bodies() -> RefCounted:
 	return ClassDB.instantiate(BODIES) if enabled and is_current() else null

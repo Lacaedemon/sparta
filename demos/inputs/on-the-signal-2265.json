@@ -1,0 +1,46 @@
+{
+  "_comment": "Three blocks of spearmen stand at three distances from their general, who is behind the middle of them. At tick 60 he orders all three to march, and to wait for his signal (Alt+G, then a right-click). Riders take the order out. The middle block has it first, at about tick 300, the left one within a second after and the right one by tick 440. Each then shows a scarlet pennant and a faint line to where it is to go, and stands. At tick 660 he gives the signal (Alt+Shift+G). Every man who waits is meant by it, so one trumpet call says it, and all three have it within a tenth of a second.",
+  "seed": "2265",
+  "drill": true,
+  "map": {"field": [2100, 2000], "terrain": [], "orders": {"carried_by": "all_means", "pass_down_s": 2.0}},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 420, "y": 420, "facing": [0, 1], "count": 64, "frontage_override": 16},
+    {"team": 0, "type": "Spearmen", "x": 930, "y": 640, "facing": [0, 1], "count": 64, "frontage_override": 16},
+    {"team": 0, "type": "Spearmen", "x": 1660, "y": 940, "facing": [0, 1], "count": 64, "frontage_override": 16}
+  ],
+  "camera": [
+    {"tick": 0, "x": 1030, "y": 690, "zoom": 0.72},
+    {"tick": 700, "x": 1030, "y": 690, "zoom": 0.72},
+    {"tick": 2000, "x": 1030, "y": 830, "zoom": 0.72}
+  ],
+  "steps": [
+    {"tick": 20, "box": {"from": [200, 200], "to": [1950, 1200]}},
+    {"tick": 50, "key": "G", "alt": true},
+    {"tick": 60, "rmb_click": [1003, 1060]},
+    {"tick": 90, "click": [1003, 200]},
+    {"tick": 660, "key": "G", "alt": true, "shift": true}
+  ],
+  "state": [8, 400, 640, 674, 1000, 1400, 2000],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [420, 420], "tol": 1},
+    {"tick": 8, "uid": 1, "field": "position", "value": [930, 640], "tol": 1},
+    {"tick": 8, "uid": 2, "field": "position", "value": [1660, 940], "tol": 1},
+    {"tick": 400, "uid": 0, "field": "at_signal", "value": "march"},
+    {"tick": 400, "uid": 1, "field": "at_signal", "value": "march"},
+    {"tick": 640, "uid": 0, "field": "at_signal", "value": "march"},
+    {"tick": 640, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 674, "uid": 0, "field": "current_order", "value": "MOVE"},
+    {"tick": 1000, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 640, "uid": 1, "field": "at_signal", "value": "march"},
+    {"tick": 640, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 674, "uid": 1, "field": "current_order", "value": "MOVE"},
+    {"tick": 1000, "uid": 1, "field": "state", "value": "MOVING"},
+    {"tick": 640, "uid": 2, "field": "at_signal", "value": "march"},
+    {"tick": 640, "uid": 2, "field": "state", "value": "IDLE"},
+    {"tick": 674, "uid": 2, "field": "current_order", "value": "MOVE"},
+    {"tick": 1000, "uid": 2, "field": "state", "value": "MOVING"},
+    {"tick": 2000, "uid": 0, "field": "position", "value": [420, 813], "tol": 20},
+    {"tick": 2000, "uid": 1, "field": "position", "value": [930, 1033], "tol": 20},
+    {"tick": 2000, "uid": 2, "field": "position", "value": [1660, 1333], "tol": 20}
+  ]
+}

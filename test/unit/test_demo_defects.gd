@@ -754,9 +754,11 @@ func test_a_sample_with_every_man_still_walking_holds_no_reading_and_the_walkers
 
 
 ## The drill_stalled verdict of a unit whose men still following number `following_men` at
-## samples `ticks` (DemoDefects.drill_stalled_verdict reads only those two series).
-func _stall(ticks: Array, following_men: Array) -> Dictionary:
-	return DemoDefects.drill_stalled_verdict(1, {"ticks": ticks, "following_men": following_men})
+## samples `ticks`, one man of the block walking `step` wu between samples.
+func _stall(ticks: Array, following_men: Array, step: float = 0.0, tps: float = 60.0) -> Dictionary:
+	var pos: Array = range(ticks.size()).map(func(k: int) -> Array: return [[0.0, 0.0], [9.0, step * k]])
+	return DemoDefects.drill_stalled_verdict(1, {"ticks": ticks, "following_men": following_men, "pos": pos},
+			SPACING * DemoDefects.DRILL_STILL_FRAC, tps)
 
 
 func test_a_drill_stalled_at_the_clips_end_is_reported_without_failing_it() -> void:
@@ -776,8 +778,31 @@ func test_a_drill_stalled_at_the_clips_end_is_reported_without_failing_it() -> v
 	var span: int = int(DemoDefects.DRILL_STALL_SECONDS * 60.0)
 	assert_true(bool(_stall([0, 30, 30 + span], [30, 24, 24])["warn"]),
 			"the same count across DRILL_STALL_SECONDS is a stall")
-	assert_false(bool(DemoDefects.drill_stalled_verdict(1, {"ticks": [0, 30, 30 + span],
-			"following_men": [30, 24, 24]}, 120.0)["warn"]), "at twice the tick rate the same ticks are half a second")
+	assert_false(bool(_stall([0, 30, 30 + span], [30, 24, 24], 0.0, 120.0)["warn"]),
+			"at twice the tick rate the same ticks are half a second")
+
+
+func test_the_last_man_of_a_drill_still_walking_up_is_no_stall() -> void:
+	assert_false(bool(_stall([0, 30, 60, 90], [1, 1, 1, 1], 15.0)["warn"]),
+			"the count holds only because he has not arrived")
+	assert_true(bool(_stall([0, 30, 60, 90], [1, 1, 1, 1], 0.1)["warn"]), "a man who sways has stopped")
+
+
+func test_a_rider_off_his_place_counts_as_no_man_still_following() -> void:
+	# He rides a runner down while his drill flag still stands: left out of the men walking, and so
+	# of the men a stall counts.
+	var slots: Array = _grid(6, 4, SPACING)
+	var flags: Array = []
+	for i in range(24):
+		flags.append(1 if i == 23 else 0)
+	var snaps: Array = [0, 30, 60, 90].map(
+			func(tick: int) -> Dictionary: return _drill_snap(tick, slots, slots, flags))
+	assert_true(bool(_verdict(DemoDefects.analyze(snaps), "drill_stalled")["warn"]), "precondition: one man still following")
+	for snap in snaps:
+		snap["units"][0]["soldiers_full"]["chasing"] = flags
+	var read: Dictionary = _verdict(DemoDefects.analyze(snaps), "drill_stalled")
+	assert_false(bool(read["warn"]))
+	assert_eq(int(read["worst"]), 0)
 
 
 func test_a_stalled_drill_in_a_transcript_carries_a_drill_stalled_warning() -> void:
@@ -1798,6 +1823,60 @@ func test_an_exemption_naming_an_absent_unit_forgives_nothing() -> void:
 	var out: Array = DemoDefects.apply_exemptions(
 			verdicts, {"path_crossing": {"uids": [7], "reason": "typo'd uid"}})
 	assert_false(bool(out[0]["pass"]), "a mistyped uid leaves the clip red, the safe direction")
+
+
+## Whether a heading that goes through `pattern` again and again (B is a degree off A), one letter a tick,
+## reads as fluttering when it is sampled `gaps` ticks apart, whichever letter the first sample meets.
+func _flicker_seen(pattern: String, gaps: Array) -> bool:
+	for start in range(pattern.length()):
+		var ticks: Array = []
+		var angles: Array = []
+		var tick: int = 0
+		while tick < 120:
+			ticks.append(tick)
+			angles.append(deg_to_rad(1.0) if pattern[(tick + start) % pattern.length()] == "B" else 0.0)
+			tick += int(gaps[ticks.size() % gaps.size() - 1])
+		if DemoDefects.longest_flutter_run(ticks, angles, deg_to_rad(DemoDefects.FLUTTER_MIN_SWING_DEG),
+				DemoDefects.FLUTTER_MAX_GAP_TICKS) <= DemoDefects.FLUTTER_MAX_RUN:
+			return false
+	return true
+
+
+func test_the_close_samples_see_a_heading_that_flickers_every_few_ticks() -> void:
+	var dumper: String = FileAccess.get_file_as_string("res://website/tools/dump-demo-states.sh")
+	var found: RegExMatch = RegEx.create_from_string("SPARTA_STATE_DENSE_STEP:-([0-9,]+)}").search(dumper)
+	assert_not_null(found, "the dumper names its close gaps")
+	if found == null:
+		return
+	var gaps: Array = Array(found.get_string(1).split(",")).map(func(gap: String) -> int: return int(gap))
+	for pattern in ["AB", "AAB", "ABB", "AABB", "AAAB", "ABBB", "AAABB", "AABBB", "AAABBB"]:
+		assert_true(_flicker_seen(pattern, gaps), "%s, sampled %s ticks apart" % [pattern, gaps])
+	assert_false(_flicker_seen("AB", [2]), "one gap in step with the flicker sees none of it")
+
+
+func test_with_exemptions_ignored_a_fault_they_cover_fails_and_says_so() -> void:
+	var verdicts: Array = [
+		{"uid": 0, "metric": "path_crossing", "pass": false, "worst": 0.4, "threshold": 0.15},
+		{"uid": 1, "metric": "path_crossing", "pass": true, "worst": 0.0, "threshold": 0.15},
+	]
+	var declared := {"path_crossing": {"uids": [0], "reason": "counter-march"}}
+	assert_eq(DemoDefects.excused(DemoDefects.apply_exemptions(verdicts, declared)), 1,
+			"in force, the exemption excuses the one fault")
+	var out: Array = DemoDefects.apply_exemptions(verdicts, declared, true)
+	assert_false(bool(out[0]["pass"]), "ignored, the fault it covers fails")
+	assert_eq(DemoDefects.excused(out), 0, "and nothing is excused")
+	assert_true(DemoDefects.verdict_line(out[0]).begins_with("FAIL"), "it prints as a failure")
+	assert_true(DemoDefects.verdict_line(out[0]).ends_with("exemption not applied: counter-march"),
+			"and names the exemption left out")
+	assert_false(out[1].has("exempt_ignored"), "a unit it does not name says nothing of it")
+
+
+func test_a_stale_exemption_excuses_nothing() -> void:
+	var verdicts: Array = [
+		{"uid": 0, "metric": "blob", "pass": true, "worst": 9.0, "threshold": 4.5}]
+	assert_eq(DemoDefects.excused(DemoDefects.apply_exemptions(
+			verdicts, {"blob": {"uids": [0], "reason": "old"}})), 0, "the unit passes by itself")
+
 
 func test_expect_ticks_collects_scalars_and_range_ends() -> void:
 	var expects: Array = [

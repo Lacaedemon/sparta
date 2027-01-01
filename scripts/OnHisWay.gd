@@ -48,11 +48,12 @@ static func draws_off(unit: Unit) -> bool:
 
 ## Who is on his way to his place (1): every man of a block that keeps its files (`by_file`) and
 ## walks to places dealt it, marches, or stands with nothing to do, and every rider of a troop that draws
-## off for its next charge (draws_off), whichever way it keeps its men. Nobody else of a square or a block
-## that keeps its ranks.
+## off for its next charge (draws_off), whichever way it keeps its men. So is every man of a square that
+## closes up, marches or stands: its men touch on every side, and none can go round another. Nobody else of
+## a block that keeps its ranks.
 ## Nor is the leader a rallied block forms on: he stands where he is.
 static func of(unit: Unit, by_file: bool) -> PackedByteArray:
-	if not by_file and not draws_off(unit):
+	if not by_file and not draws_off(unit) and not unit.in_square():
 		return PackedByteArray()
 	var out := PackedByteArray()
 	out.resize(unit.soldiers)

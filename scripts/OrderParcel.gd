@@ -16,11 +16,21 @@ static func is_carried(cmd: Dictionary) -> bool:
 	return not UNCARRIED.has(int(cmd["target"]))
 
 
-## Whether a call or a flag can say it: go in, or come away. Whom to go in at is
-## taken as arranged before, though the player picks him in the moment.
-static func can_signal(cmd: Dictionary, target: Unit, team: int) -> bool:
-	return int(cmd["target"]) == BattleRef.ORDER_DISENGAGE \
+## Whether a call or a flag can say it: go in, come away, halt, or do as you were told beforehand. Whom
+## to go in at is taken as arranged before, though the player picks him in the moment.
+static func can_signal(cmd: Dictionary, target: Unit, team: int, by_uid: Callable) -> bool:
+	return [BattleRef.ORDER_DISENGAGE, BattleRef.ORDER_ON_SIGNAL].has(int(cmd["target"])) \
+			or _halts(cmd, by_uid) \
 			or (target != null and target.team != team)
+
+
+## Whether `cmd` takes from its units the one thing each has to do, so that they stand.
+static func _halts(cmd: Dictionary, by_uid: Callable) -> bool:
+	if int(cmd["target"]) != BattleRef.ORDER_CANCEL_ONLY or int(cmd.get("frontage", 0)) != 0:
+		return false
+	return cmd["units"].all(func(uid) -> bool:
+		var u: Unit = by_uid.call(int(uid))
+		return u == null or u.orders.size() <= 1)
 
 
 ## The parcels of `cmd`: an Array of {"cmd": Dictionary, "to": Array of uids}, and in a merge or a relief

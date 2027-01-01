@@ -1,5 +1,5 @@
-// What the scripts call: SpartaBodies, the standoff between men of one unit
-// (SoldierBodies._separate_same_unit) and which men stand near rock, trees or boulders.
+// What the scripts call: SpartaBodies, the men's own step (SoldierBodies.step) and the standoff between
+// men of one unit (SoldierBodies._separate_same_unit).
 #pragma once
 
 #include "crowd.hpp"
@@ -9,10 +9,24 @@
 
 namespace sparta {
 
+// The rects of a script's array.
+std::vector<Rect2> plain_rects(const godot::TypedArray<Rect2> &rects);
+
 class SpartaBodies : public godot::RefCounted {
 	GDCLASS(SpartaBodies, godot::RefCounted)
 
 public:
+	// SoldierBodies.step's loop over the men, for a unit with none of the rare cases that are left to
+	// the script (scripts/NativeBodies.gd, which fills `given`). Returns {pos, vel, to_place, moved},
+	// or an empty dictionary if `given` does not fit together.
+	godot::Dictionary step(const godot::Dictionary &given);
+
+	// The first `n` men farther than sqrt(near_sq) from `slots`, broken men left out: those whose way
+	// SoldierBodies._corridor_to_slot has to work out.
+	godot::PackedInt32Array far_from_slot(const godot::PackedVector2Array &pos,
+			const godot::PackedVector2Array &slots, const godot::PackedByteArray &broken, int n,
+			double near_sq);
+
 	// The next three leave out the men who are dead, broken or engaged, as the script's own do.
 
 	// SoldierBodies._any_body_off_slot
@@ -46,8 +60,8 @@ public:
 	godot::PackedInt32Array within(const godot::PackedVector2Array &pos,
 			const godot::TypedArray<godot::Rect2> &rects, int n);
 
-	// How often each of these has run since the library was loaded, by name: a test's proof that the
-	// scripts call it.
+	// How often each of the six above has run since the library was loaded, by name: a test's proof that
+	// the scripts call it.
 	godot::Dictionary runs() const;
 
 protected:

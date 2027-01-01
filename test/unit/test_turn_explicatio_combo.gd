@@ -375,7 +375,7 @@ func test_an_absolute_frontage_step_applies_its_own_count() -> void:
 
 # --- Battle.enqueue_turn_explicatio: the recorded-order path ---------------------------
 
-## Unlike the plain quarter-turn (visual-only, never recorded), the combo reshapes the block,
+## The combo turns the men and reshapes the block, and it is recorded,
 ## so Battle.enqueue_turn_explicatio must respect the same playback guard every other
 ## recorded order (enqueue_file_double, enqueue_countermarch, ...) has.
 func test_enqueue_turn_explicatio_noops_during_playback() -> void:

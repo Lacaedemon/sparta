@@ -47,6 +47,7 @@ static func _feel(c: Crowd) -> void:
 
 ## The velocity `want` of a man who felt `press` last tick (_feel): he goes the way he was pressed
 ## at least as fast as the man who pressed him came on.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _yield_to(want: Vector2, press: Vector2) -> Vector2:
 	var pace: float = press.length()
 	if pace <= 0.0:

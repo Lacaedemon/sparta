@@ -64,6 +64,9 @@ static func count_from_new_front(unit: Unit, files: int, anchor_offset: float) -
 ## lapses when the block has turned to something else.
 static func step(unit: Unit) -> void:
 	var then: Dictionary = unit._widens_when_square
+	if then.has("marching"):
+		MarchingExplicatio.step(unit)
+		return
 	if then.is_empty() or (under_way(unit) and holds(unit)):
 		return
 	unit._widens_when_square = {}

@@ -1,6 +1,6 @@
 extends GutTest
-## The C++ library keeps the men of a unit apart, and off trees and rock, as SoldierBodies.step's own
-## script does, bit for bit (native/README.md): the same made-up block, stepped with each, ends the same. Where the library is not
+## The C++ library steps the men of a unit as SoldierBodies.step's own loop does, bit for bit
+## (native/README.md): the same made-up block, stepped by each, ends the same. Where the library is not
 ## built there is nothing to compare, and these tests are pending; the "C++ library" workflow runs them.
 
 const DT := 1.0 / 60.0
@@ -169,6 +169,7 @@ func test_the_library_steps_every_block_as_the_script_does() -> void:
 	if not NativeSim.is_built():
 		pending("the C++ library is not built here")
 		return
+	var began: int = NativeBodies.stepped
 	var runs: Dictionary = {}
 	for seed_value in range(BLOCKS):
 		var ours: Dictionary = _stepped(seed_value, false)
@@ -183,6 +184,7 @@ func test_the_library_steps_every_block_as_the_script_does() -> void:
 	assert_eq(runs.size(), 6)
 	for pass_name: String in runs:
 		assert_gt(runs[pass_name], 0, "the script had the library do its %s" % pass_name)
+	assert_eq(NativeBodies.stepped - began, BLOCKS * TICKS, "every block was stepped in C++")
 
 
 ## Were the made-up blocks all of men who stand still, or all about the same thing, the test above would
@@ -199,6 +201,58 @@ func test_the_blocks_move_and_each_does_its_own_thing() -> void:
 	for k in range(does.size()):
 		assert_gt(does[k], 2, ["keep on their men", "go in", "give ground", "in square",
 				"walk to places dealt them"][k])
+
+
+## A block whose guide goes at a pace that hangs on where the first man stands, and notes where that is.
+class GuidedByTheFirst extends Unit:
+	var saw := PackedVector2Array()
+
+	func guide_speed() -> float:
+		saw.append(_sim_soldier_pos[0])
+		return 10.0 + absf(_sim_soldier_pos[0].x - position.x)
+
+
+## The guide's pace is asked when his turn comes, once the men before him in the count have stepped.
+func test_the_guides_pace_is_asked_when_his_turn_comes() -> void:
+	if not NativeSim.is_built():
+		pending("the C++ library is not built here")
+		return
+	var runs: Array = []
+	for native: bool in [false, true]:
+		NativeSim.enabled = native
+		var u := GuidedByTheFirst.new()
+		u.max_soldiers = 24
+		u.relational_keeping = true
+		add_child_autofree(u)
+		u.position = AT
+		u.seed_sim_soldiers()
+		u.guide_path = PackedVector2Array([AT + u.facing * 200.0])
+		u._sim_soldier_pos[0] -= u.facing * 15.0
+		assert_gt(SoldierKeepingGuide.guide_of(u), 0, "precondition: a man steps before the guide")
+		for _tick in range(TICKS):
+			var before: Vector2 = u._sim_soldier_pos[0]
+			SoldierBodies.step(u, DT)
+			assert_ne(u.saw[-1], before, "the first man had stepped")
+		runs.append([u.saw, u._sim_soldier_pos])
+	assert_eq(runs[1], runs[0])
+
+
+func test_men_who_follow_another_man_are_left_to_the_script() -> void:
+	if not NativeSim.is_built():
+		pending("the C++ library is not built here")
+		return
+	NativeSim.enabled = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	_lay_ground(rng)
+	var u: Unit = _block(rng)
+	# As a drill that opens the block out leaves it, this tick.
+	u._explicatio_follow_frame = Engine.get_physics_frames()
+	u._explicatio_follow_count = u.soldiers
+	u._explicatio_places.resize(u.soldiers)
+	var began: int = NativeBodies.stepped
+	SoldierBodies.step(u, DT)
+	assert_eq(NativeBodies.stepped, began)
 
 
 func test_the_ground_a_trunk_can_be_seen_from() -> void:

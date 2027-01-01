@@ -3,7 +3,9 @@ extends RefCounted
 ## Reads and writes a map's `rivers` list (BattleMap): each river a `rect` in world units
 ## holding the whole channel, banks included, the axis it flows along (`flow`, "x" or "y"),
 ## and its `depth_m`, `bank_rise_m`, `bank_run_m` and `shelf_m` in metres (see River). Its
-## `fords` each run `from`..`to` along the flow axis, in world units, at their own `depth_m`.
+## `fords` each run `from`..`to` along the flow axis, in world units, at their own `depth_m`. `current_mps`, 0 when
+## left out, is how fast the water runs, in metres a second: below 0 it runs down the axis, toward smaller
+## coordinates. A ford can give its own. `water_c` is how warm the water is, in degrees Celsius; left out, it chills nobody.
 
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 
@@ -34,15 +36,24 @@ static func parse(raw) -> Dictionary:
 		river.bank_rise = WorldScaleRef.m_to_wu(float(r["bank_rise_m"]))
 		river.bank_run = WorldScaleRef.m_to_wu(float(r["bank_run_m"]))
 		river.shelf = WorldScaleRef.m_to_wu(float(r["shelf_m"]))
+		if not _numbers([r.get("current_mps", 0.0)], 1):
+			return {"error": "a river's current_mps must be a number"}
+		river.current = WorldScaleRef.m_to_wu(float(r.get("current_mps", 0.0)))
+		if r.has("water_c"):
+			if not _numbers([r["water_c"]], 1) or float(r["water_c"]) < 0.0:
+				return {"error": "a river's water_c must be a number, 0 or more"}
+			river.colder = maxf(0.0, float(ColdTable.shipped()["warm_c"]) - float(r["water_c"]))
 		var fords = r.get("fords", [])
 		if not (fords is Array):
 			return {"error": "a river's fords must be an array"}
 		for f in fords:
-			if not (f is Dictionary) or not _numbers([f.get("from"), f.get("to"), f.get("depth_m")], 3) \
+			if not (f is Dictionary) or not _numbers([f.get("from"), f.get("to"), f.get("depth_m"),
+					f.get("current_mps", 0.0)], 4) \
 					or float(f["to"]) <= float(f["from"]) or float(f["depth_m"]) < 0.0:
-				return {"error": "a ford needs from, to (from first) and depth_m"}
+				return {"error": "a ford needs from, to (from first) and depth_m, and a number for any current_mps"}
 			river.fords.append({"from": float(f["from"]), "to": float(f["to"]),
-					"depth": WorldScaleRef.m_to_wu(float(f["depth_m"]))})
+					"depth": WorldScaleRef.m_to_wu(float(f["depth_m"])),
+					"current": WorldScaleRef.m_to_wu(float(f.get("current_mps", r.get("current_mps", 0.0))))})
 		if _shape_error(river) != "":
 			return {"error": _shape_error(river)}
 		rivers.append(river)

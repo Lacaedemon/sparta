@@ -62,10 +62,12 @@ enum Maneuver {
 
 ## The three historical exelismos (countermarch) variants Unit.countermarch() can run --
 ## Asclepiodotus Ch.10 / Aelian Ch.27-28. All three reverse which end of the block faces the
-## enemy by marching files through each other (see countermarch()'s own doc); they differ only
+## enemy, each file going round on itself (see countermarch()'s own doc); they differ only
 ## in the ground the whole regiment ends up on:
-##   MACEDONIAN -- advances onto new ground (toward the direction it now faces).
-##   LACONIAN   -- withdraws onto new ground (away from the direction it now faces).
+##   MACEDONIAN -- onto the ground before its old front, away from a foe who came up behind it: the
+##                 file leaders keep their ground, and it looks like flight.
+##   LACONIAN   -- onto the ground behind its old rear, toward such a foe: the file closers keep
+##                 their ground, and it looks like a charge.
 ##   CHORAL     -- reverses on the very ground it already stands on (aka Persian/Cretan).
 enum CountermarchVariant { MACEDONIAN, LACONIAN, CHORAL }
 
@@ -355,6 +357,9 @@ var fatigue: float = 0.0   # 0 fresh .. 100 exhausted; rotated out by relief
 # close-tier one does instead of arriving rested. Negative means "never demoted", and a
 # promotion then reads full stamina, matching a unit that spawned close-tier.
 var far_stamina: float = -1.0
+# How many degrees its men's muscles have lost in cold water, as a whole: what men who step out of the far tier, or
+# on to the field, start with (ColdWater).
+var far_cold: float = 0.0
 var cohesion: float = 1.0   # 1.0 gelled; drops on a merge, then ramps back
 var state: int = State.IDLE
 var facing: Vector2 = Vector2.DOWN
@@ -2109,14 +2114,14 @@ var _cycle_recharging: bool = false
 # whose contact is read off the men. With no run noted, set as the men first meet (_met_back).
 # Cleared (_forget_cycle_charge) when the pull-back ends, and with the rest of the loop's state
 # wherever that is forgotten; and on a tick out of contact whose run is not toward the foe's men, so
-# each run notes its own. Against another foe it is turned clear of both foes' men when it leads
-# toward that foe's (_cycle_back_clear_of).
+# each run notes its own. Against another foe it is turned clear of the men of every foe about
+# the riders when it leads toward one's (_cycle_back_clear_of).
 var _cycle_back: Vector2 = Vector2.ZERO
 # The uid of the foe last fought under the cycle charge, -1 for none held: none taken yet, or the
 # loop forgotten (_forget_cycle_charge), and the next foe fought is then adopted as he stands. When
-# _cycle_charge_tick runs against any other foe it turns the way back (_cycle_back) clear of both
-# foes' men if it leads toward that foe's (_cycle_back_clear_of), so a way back off one foe never
-# leads the riders into the next. A pull-back goes on against the other foe while the last one
+# _cycle_charge_tick runs against any other foe it turns the way back (_cycle_back) clear of
+# every foe about them (_cycle_back_clear_of), so a way back off one foe never leads the riders into
+# the next. A pull-back goes on against the other foe while the last one
 # lives; with him dead or gone, the top of _think has ended it. The uid, not the node, so a
 # snapshot carries it.
 var _cycle_foe_uid: int = -1
@@ -2771,7 +2776,7 @@ func cancel_order_at(index: int) -> void:
 	if index < 0 or index >= orders.size():
 		return
 	if index == 0:
-		_interrupt_current_order()
+		_interrupt_current_order(orders.size() > 1)
 		# Drop the in-flight execution state. This lives here rather than in
 		# _interrupt_current_order() because that function is also reached from
 		# set_current_order(), where a replacing order has just had its own target_enemy /
@@ -2809,7 +2814,9 @@ func cancel_order_at(index: int) -> void:
 ## and facing are consistent, so no settle step is needed). A parked rear-move march and its
 ## reform choice live on the dropped order, so they die with it -- an interrupting attack
 ## can no longer leave a stale rear destination behind to resurrect after the fight.
-func _interrupt_current_order() -> void:
+##
+## `followed` is whether another order takes its place.
+func _interrupt_current_order(followed: bool = true) -> void:
 	# A fighting-withdrawal peel is execution state of the outgoing order, like the
 	# turn/wheel state settled below: whatever replaces or cancels the order the peel
 	# marches under must not inherit a peel phase armed for a march that no longer
@@ -2820,14 +2827,19 @@ func _interrupt_current_order() -> void:
 	clear_turn_start_slots()
 	if current_order == null:
 		return
-	# A cycle charge's pull-back is the outgoing order's work: what replaces or cancels it drives
-	# in afresh. An idle unit's instantaneous writes (a weapon, formation or frontage) pass through
-	# here with no order in flight and leave the loop running.
-	_forget_cycle_charge()
+	# What takes the order's place drives in afresh, with no pull-back under way. With nothing to
+	# follow, the riders are still on cycle charge and amid the foe: they draw off to their runway
+	# before they charge again, or they would strike with no run behind them. An idle unit's
+	# instantaneous writes (a weapon, formation or frontage) pass through here with no order in
+	# flight and leave the loop running.
+	if followed:
+		_forget_cycle_charge()
 	if is_order_turning():
 		_settle_order_turn()
 	elif is_wheeling():
 		active_leaf().turn_target = Vector2.ZERO
+	elif not _exelismos.is_empty():
+		_end_explicatio_drill()
 	# Execution state (has_move_target / move_target / target_enemy / support_target) is
 	# deliberately NOT cleared here. This function is shared with set_current_order(), where the
 	# incoming order REPLACES the old one -- and Battle._apply_order_cmd writes target_enemy /
@@ -2949,8 +2961,8 @@ func about_face_goal() -> Vector2:
 ## 1. A frontage change this EXACT tick (FILE_DOUBLE_DEEPEN/WIDEN) -- Order.Type.FRONTAGE
 ##    retires the same tick it's applied, so this is the only place that in-progress state
 ##    could be read; report it first since it's rare and easy to miss otherwise.
-## 2. A countermarch composite (COUNTERMARCH) -- reported for the composite's WHOLE
-##    turn/reform/march duration (current_order.countermarch_variant stays set throughout),
+## 2. A countermarch (COUNTERMARCH) -- reported for its WHOLE duration, man by man or as
+##    one body's turn, reform and march (current_order.countermarch_variant stays set throughout),
 ##    and while a close block opens out for one first (countermarch_variant()),
 ##    ahead of the plain about-face check below: a countermarch's opening phase IS an
 ##    Order.Type.ABOUT_FACE leaf, so about_face_goal() alone can't tell it apart from a bare
@@ -3025,7 +3037,7 @@ func _update_current_order() -> void:
 			# order): settle any in-place turn the outgoing order had running, and drop the
 			# march state, so nothing resurrects a stale move_target once the promoted order
 			# takes over -- the same cleanup a fresh player order performs at the apply site.
-			_interrupt_current_order()
+			_interrupt_current_order(orders.size() > 1)
 			has_move_target = false
 			retire_current_order()
 			return
@@ -3044,7 +3056,7 @@ func _update_current_order() -> void:
 			# The drills and the wheel retire at their execution sites the moment they
 			# complete or are interrupted; this is a defensive sweep in case one is ever
 			# observed with its turn already settled.
-			if current_order.turn_target == Vector2.ZERO:
+			if current_order.turn_target == Vector2.ZERO and _exelismos.is_empty():
 				retire_current_order()
 		Order.Type.ATTACK:
 			if target_enemy == null:
@@ -3475,8 +3487,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   commitment once it lands in target_enemy.
 ## - _think()'s ORDER_ROLL_THE_LINE acquisition: the fresh pick is filtered by the ranking
 ##   predicate, for the same reason as SWEEP_ROUTERS just above. An already-committed live
-##   target_enemy is returned unfiltered and KEPT after perception of it lapses -- the same
-##   disclosed exception as the chase branch's committed half below.
+##   target_enemy is returned unfiltered and KEPT:
+##   what becomes of one its side has lost sight of is SoughtFoe's to settle.
 ## - _start_promoted_attack's target_enemy commit (a just-promoted, unresolved ATTACK order
 ##   resolving to whatever current_target() returns) -- reachable from _think() via
 ##   retire_current_order(). Passes fresh_pick_allowed as the ranking predicate (own doc
@@ -3484,8 +3496,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   MELEE CONTACT (the intended "advance until contact" case this promotion exists for);
 ##   gated otherwise.
 ## - _think()'s chase-an-explicit-attack-order branch's OWN `chasing` half (see below --
-##   this one call expression covers only the auto-acquired-quarry case, not the
-##   already-committed-target_enemy case, which stays the disclosed exception it always was).
+##   this one call expression covers only the auto-acquired-quarry case; SoughtFoe.tend has
+##   settled what becomes of an already committed target_enemy before the branch is reached).
 ## - _support_tick's ranged-fire branch (a SUPPORT-stance unit firing on its ward's threat).
 ##   Runs for BOTH teams -- SUPPORT is a player-selectable order stance (HUD), not AI-only.
 ## - _support_tick's chase branch (closing on that threat to melee). Runs for BOTH teams, same
@@ -3493,9 +3505,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ## - _target_routing(), the pace ladder's test for a routed quarry (_move_to, reached from
 ##   _think()): a horse canters after a routing quarry only once its own side perceives it.
 ##   Like the ranged-fire branches, and unlike the acquisition commits above, this gates a
-##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
-##   not reach it: the horse still closes on the committed target, but its pace does not shift
-##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
+##   COMMITTED target_enemy too: the pace of the horse does not shift from the trot to the canter
+##   on the tick an unseen quarry breaks. Runs for BOTH teams.
 ## - RunnerAhead.mark, for the same reason: the leader of a troop rides on after a runner
 ##   (leader_rides_on) only once his side has seen the quarry break. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)
@@ -3525,17 +3536,11 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ## contact distance -- exempt nonetheless, since rallying asks whether the fight is still
 ## physically pressing, not whether to engage a not-yet-perceived target.
 ##
-## Also deliberately not a caller, but for a different reason -- a disclosed exception, not
-## an in-scope combat-resolution branch: _think()'s chase-an-explicit-attack-order branch's
-## `target_enemy != null` half closes on a target's CURRENT position every tick once that
-## target has already been committed to, with no re-check of whether it is still perceived.
-## That commitment WAS made through a perception-gated decision at the time (an explicit
-## attack order, player- or AI-issued, or SWEEP_ROUTERS/ROLL_THE_LINE's own now-gated
-## fresh-pick commits above); this half just doesn't re-verify it every tick afterward. See
-## that branch's own comment for why (a genuine design question about whether an order
-## should self-cancel on lost perception, not an oversight). The branch's OTHER half
-## (`chasing and ...`) has no such prior commitment behind it and IS a caller -- see the
-## list above.
+## Not a caller either, since it needs no gate: _think()'s chase branch's `target_enemy != null` half,
+## which closes on a target already committed to. A target the unit's side has lost sight of never gets
+## that far: SoughtFoe.tend, run first, sends the unit to where that foe was last seen instead. The
+## branch's OTHER half (`chasing and ...`) has no commitment behind it and IS a caller -- see the list
+## above.
 ##
 ## Sweep any NEW not-yet-engaged targeting decision added to this file against this same
 ## list -- and add it here -- rather than assuming _enemy_is_perceived's existence alone
@@ -3758,6 +3763,7 @@ func _think(delta: float) -> void:
 	_loosing = false
 	_refresh_enemy_contact()
 
+	SoughtFoe.tend(self)
 	_update_current_order()
 	if not has_move_target and not FordPassage.chasing_over(self):
 		GapPassage.tend_clear(self)
@@ -3846,6 +3852,16 @@ func _think(delta: float) -> void:
 						_reface(reform_dir)
 				return
 			_commit_pending_reform()
+
+	# A countermarch by its men (ExelismosStep): the block marches nowhere as a body, and a fight or a
+	# march breaks it off.
+	if not _exelismos.is_empty():
+		if state == State.FIGHTING or has_move_target:
+			_end_explicatio_drill()
+			retire_current_order()
+		else:
+			state = State.IDLE
+			return
 
 	# In-place order turns (a rear MOVE's about-face phase, the standalone about-face /
 	# quarter-turn drills): every soldier turns where they stand, the block does not advance
@@ -3986,8 +4002,7 @@ func _think(delta: float) -> void:
 	# already filters every fresh pick, so there is no second check here: the only other
 	# thing roll_the_line_target returns is an already-live, non-routing committed
 	# target_enemy (unfiltered -- see its own doc comment), and a committed target is kept
-	# after perception of it lapses, the same disclosed exception the chase branch below
-	# makes for its committed half.
+	# here: SoughtFoe.tend has already dropped one this unit's side has lost sight of.
 	var enemy: Unit
 	if order_mode == ORDER_ROLL_THE_LINE:
 		enemy = UnitTargeting.roll_the_line_target(self, Callable(self, "_enemy_is_perceived"))
@@ -4004,6 +4019,8 @@ func _think(delta: float) -> void:
 	# order's response beat or reform hold, an order's turn or wheel, a support tick) holds the loop
 	# as it stands, as it holds the rest of the unit, save a pull-back from a foe now dead or gone,
 	# which the top of _think ends first.
+	if enemy == null and _draws_off_from_the_last_foe(delta):
+		return
 	var cycle_charging: bool = enemy != null and not is_ranged \
 			and order_mode == ORDER_CYCLE_CHARGE and (target_enemy != null or not has_move_target)
 	if not cycle_charging:
@@ -4208,31 +4225,11 @@ func _think(delta: float) -> void:
 			# contact: chase past any move target. A flank/rear stance closes on the
 			# enemy's side or back instead of head-on, so the strike on arrival lands with
 			# the flank/rear bonus.
-			# The `target_enemy != null` half is a DISCLOSED, deliberately-not-gated
-			# exception to _enemy_is_perceived's own invariant: target_enemy was already
-			# set one of three ways -- an explicit attack order (player- or AI-issued) or
-			# SWEEP_ROUTERS/ROLL_THE_LINE's own now-gated fresh-pick commits above, both
-			# perception-gated at the time, or this same function's own melee-contact branch
-			# above (target_enemy = enemy, set when in contact outside HOLD/MARCH_TO_CONTACT/
-			# BRACE, on some earlier tick), which is deliberately NOT a caller of
-			# _enemy_is_perceived: contact-exempt rather than perception-gated, benign because
-			# melee contact means the enemy's front rank is within weapon reach of this unit's,
-			# however far apart two deep blocks' centres stand. Either way, this
-			# branch then keeps closing on that same target's CURRENT live position every
-			# tick with no re-check -- so a unit can keep chasing a target that has since
-			# dropped out of its side's own current perception (it slipped behind occluding
-			# terrain, or the ally that was granting sight died or moved off). Gating this
-			# half naively would also break off a player's own already-issued attack order
-			# the moment perception lapses, which is a genuine design question (does a
-			# commander recall an order already given, or trust the last position reported?)
-			# rather than a bug to silently patch here -- it wants the same last-known-contact
-			# memory model this code's own perception layer does not yet have.
-			# The `chasing and ...` half has NO such prior gated commitment behind it --
-			# ORDER_CHASE alone can reach this branch with target_enemy still null (a purely
-			# auto-acquired quarry, from current_target's own bare, unfogged fallback above),
-			# so it gets its own _enemy_is_perceived(enemy) check rather than inheriting the
-			# exemption the `target_enemy != null` half earned through an actual gated
-			# commitment.
+			# Under fog, a target_enemy this unit's side has lost sight of is not here any more:
+			# SoughtFoe.tend has sent the unit to where he was last seen. The `chasing and ...`
+			# half has no commitment behind it -- ORDER_CHASE alone can reach this branch with
+			# target_enemy still null (a purely auto-acquired quarry, from current_target's own
+			# bare, unfogged fallback above) -- so it asks _enemy_is_perceived(enemy) itself.
 			# If the enemy broke contact mid-turn, settle the re-face first — the unit is
 			# marching after it now, so the frozen arrival must release (the turn resumes on
 			# the next contact when _face_for_action runs again).
@@ -4441,10 +4438,9 @@ func _think(delta: float) -> void:
 ## geometry plus the shared strike cadence, so live play and replay stay in lockstep.
 func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# The way back was taken against one foe: against another (the last one fell out of sight or
-	# out of play, or another now stands nearest) it is kept unless it leads toward this foe's men,
-	# and then turned clear of the men of this foe and of the last one fought while he is still in
-	# play (_cycle_back_clear_of), so the riders ride back into neither of those two. Only the last
-	# foe is kept (_cycle_foe_uid), so a foe fought before him is not checked.
+	# out of play, or another now stands nearest) it is kept unless it leads toward a foe's men, and
+	# then turned clear of the men of this foe, of the last one fought while he is still in play, and
+	# of any other in reach (_cycle_back_clear_of), so the riders ride back into none of them.
 	# A pull-back under way goes on against another foe only while the last one lives: the riders
 	# still need their runway. A last foe dead or gone has ended it at the top of _think, so a way
 	# back still held against him here is one noted before any strike, which the next strike keeps.
@@ -4559,6 +4555,16 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	return false
 
 
+## Whether riders on cycle charge with no foe picked this tick ride on to their runway from the one they
+## struck last. Their attack ended behind them (_interrupt_current_order) and he is now too far off to
+## be picked afresh, but a horse that stops short has no run for the next charge.
+func _draws_off_from_the_last_foe(delta: float) -> bool:
+	if not _cycle_recharging or order_mode != ORDER_CYCLE_CHARGE or has_move_target:
+		return false
+	var struck: Unit = _live_foe_by_uid(_cycle_foe_uid)
+	return struck != null and _cycle_charge_tick(struck, false, delta)
+
+
 ## Restart the cycle charge in its charging phase: no pull-back under way, no way back noted and
 ## no foe held, so the riders drive in and note their way back off their own next run. The loop's
 ## life has one owner, the cycle-charge gate in _think: a tick that reaches it with the loop not
@@ -4567,7 +4573,8 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 ## before the gate keeps it. A pull-back is from one foe's men, so any tick, held or not, that
 ## finds that foe dead or gone forgets it first (the top of _think). Forgotten at once besides
 ## wherever the next tick could still run the loop against a foe: the pull-back opening out; an
-## order in flight replaced, cancelled, cleared or retired by its guard (_interrupt_current_order);
+## order in flight replaced or cleared, or cancelled or retired by its guard with another queued
+## behind it (_interrupt_current_order);
 ## one of the five standalone drills, a turn, quarter-turn, wheel, countermarch or combo,
 ## installed (_start_atomic_response); a fresh order or a cycle-charge stance issued
 ## (Battle._apply_order_cmd); and a rout, which a router's ticks never reach. Every formation and
@@ -4595,63 +4602,19 @@ func cycle_charge_runway_wu() -> float:
 
 
 ## The way back (_cycle_back) for riders now fighting `enemy`, who last fought the foe of uid
-## `last_uid`. Kept as it stands unless it leads toward this foe's nearest man, the test the run
-## noted while closing passes (_cycle_charge_tick). Leading toward him, it makes the smallest turn
-## that leads toward neither his nearest man nor the last foe's, while that foe still lives and has
-## men read this tick (clear_of_both): square to this foe's man where that already leads away from
-## the last foe's (where the two men stand opposite, the way square to this foe's man is square to
-## both); else square to one man and away from the other, whichever of those two lies nearer the
-## old way. The bearings are the nearest men's, read to decide the turn and how far it goes; the
-## old way is turned no further than clearing them needs, not replaced by the way straight back
-## off this foe's man (_met_back), which riders held among a foe's ranks can have pointing into
-## this foe or the last. Clear of both men, the way back passes the same test when the nearest foe
-## flips back, so an A, B, A flip settles in one turn and does not whipsaw. With no way back
-## noted, or this pair not read off this tick's men (_reads_pair_off_men), there is nothing to
-## test it against and it is forgotten, as a strike then notes it afresh.
+## `last_uid`. Kept as it stands where it leads toward none of the foes about them: this one, the last
+## while he lives, and any other whose men stand in reach of theirs (WayOffFoes.bearings, off the
+## nearest man of each). Else it makes the smallest turn that leads toward none (WayOffFoes.clear_of).
+## The old way is turned no further than clearing them needs, not replaced by the way straight back
+## off this foe's man (_met_back), which riders held among a foe's ranks can have pointing into one of
+## the others. Clear of every man, the way back passes the same test when the nearest foe flips back,
+## so an A, B, C, A flip settles and does not whipsaw. With no way back noted, or this pair not read
+## off this tick's men (_reads_pair_off_men), there is nothing to test it against and it is forgotten,
+## as a strike then notes it afresh.
 func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
 	if _cycle_back == Vector2.ZERO or not _reads_pair_off_men(enemy):
 		return Vector2.ZERO
-	var to_new: Vector2 = _toward_nearest_man(enemy)
-	if _cycle_back.dot(to_new) <= 0.0:
-		return _cycle_back
-	return clear_of_both(_cycle_back, to_new, _toward_nearest_man(_live_foe_by_uid(last_uid)))
-
-
-## The way nearest `way` that leads toward neither of two bearings (unit vectors, or ZERO for
-## none), for a `way` that leads along `to_b`, as the caller has found it does: `way` with its part
-## along `to_b` taken out, so square to `to_b`; and when that still leads along `to_a`, the nearer
-## to `way` of the two ways square to one bearing and leading away from the other (`off_b` or
-## `off_a`). Where a side's lead on the other bearing computes to exactly 0 (as it does for the
-## same vector or exact opposites), neither side leads away from it, and the one taken is on the
-## side `way` leans to; any other lead, however small, picks the side by its sign. A `way` pointing
-## straight along `to_b` turns square to it, away from `to_a`, else to `to_b`'s left
-## (Vector2.orthogonal). With no `to_b`, `to_a` takes its place: `way` is kept, normalized, unless
-## it leads along `to_a`, and is then turned square to it. Returns a unit vector, except ZERO for a
-## ZERO `way` with no `to_b`. _cycle_back_clear_of never passes a ZERO `to_b` (it keeps the way
-## back before calling); the branch keeps the helper whole for any other caller.
-static func clear_of_both(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2:
-	if to_b == Vector2.ZERO:
-		if way.dot(to_a) <= 0.0:
-			return way.normalized()
-		return clear_of_both(way, to_a, Vector2.ZERO)
-	var square: Vector2 = way - to_b * way.dot(to_b)
-	if square.length_squared() < 0.000001:
-		square = to_b.orthogonal()
-		if square.dot(to_a) > 0.0:
-			square = -square
-	if square.dot(to_a) <= 0.0:
-		return square.normalized()
-	# Each side square to one bearing is the one leading away from the other bearing; where that
-	# lead computes to exactly 0, neither side leads away, and the side is the one `way` leans to.
-	var off_b: Vector2 = to_b.orthogonal()
-	var off_b_lead: float = off_b.dot(to_a)
-	if off_b_lead > 0.0 or (off_b_lead == 0.0 and off_b.dot(way) < 0.0):
-		off_b = -off_b
-	var off_a: Vector2 = to_a.orthogonal()
-	var off_a_lead: float = off_a.dot(to_b)
-	if off_a_lead > 0.0 or (off_a_lead == 0.0 and off_a.dot(way) < 0.0):
-		off_a = -off_a
-	return off_b if off_b.dot(way) >= off_a.dot(way) else off_a
+	return WayOffFoes.clear_of(_cycle_back, WayOffFoes.bearings(self, enemy, last_uid))
 
 
 ## The foe of uid `foe_uid` while he lives, standing or routing, else null.
@@ -7303,6 +7266,19 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 	var old_files: int = UnitFormation.frontage(self)
 	FilesFallBack.forget(self)   # the front the order gives is the block's now
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
+	var marching: bool = explicatio_drill != UnitFormation.ExplicatioDrill.NONE \
+			and MarchingExplicatio.can(self, old_files, target_files, explicatio_ground)
+	if marching and not MarchingExplicatio.is_ready(self):
+		if close_order == CloseOrderDrill.Reading.REFUSE and in_close_order(formation_mode):
+			drill_refused.emit(CloseOrderDrill.refusal("explicatio"))
+		else:
+			MarchingExplicatio.form_first(self, {"kind": "frontage", "from": old_files,
+					"files": files, "anchor_offset": anchor_offset, "pitch": file_pitch_wu(),
+					"drill": explicatio_drill, "held": held_flank, "side": explicatio_side,
+					"ground": explicatio_ground, "march": duplicatio_march,
+					"opening": explicatio_opening, "close_order": close_order})
+		return
+	IntervalsOpen.all_step_in(self)
 	_widens_when_square = {}
 	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and target_files > old_files \
 			and _stands_to_deal_explicatio(old_files, target_files):
@@ -7404,7 +7380,12 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		_explicatio_held = held_flank
 	if not back.is_empty():
 		_begin_duplicatio(back, target_files, _explicatio_held, duplicatio_march)
-	if frontage_override != old_files and dealt.is_empty() and back.is_empty():
+	if marching:
+		MarchingExplicatio.begin(self, old_files, split, explicatio_drill, inward,
+				explicatio_opening)
+		_explicatio_ground = explicatio_ground
+		_explicatio_held = held_flank
+	elif frontage_override != old_files and dealt.is_empty() and back.is_empty():
 		send_to_new_places(_reshape_timeout(old_files))
 	note_front_depth()   # a narrower frontage deepens the block
 
@@ -7867,10 +7848,11 @@ func _explicatio_rest(count: int) -> PackedByteArray:
 	return rest
 
 
-## Whether an explicatio drill is under way, or the block opens out before one (_begin_opening):
-## the men follow each other, not the slot grid.
+## Whether an explicatio drill or a countermarch by its men (Exelismos) is under way, or the block
+## opens out before one (_begin_opening): the men follow each other, not the slot grid.
 func explicatio_drill_active() -> bool:
-	return _explicatio_drill != UnitFormation.ExplicatioDrill.NONE or _drill_opening
+	return _explicatio_drill != UnitFormation.ExplicatioDrill.NONE or _drill_opening \
+			or not _exelismos.is_empty()
 
 
 ## Read this physics tick's follow plan of the explicatio under way into the caches
@@ -7906,6 +7888,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	_explicatio_follow_count = count
 	_duplicatio_steer = PackedVector2Array()
 	_duplicatio_fronts = PackedVector2Array()
+	if not _exelismos.is_empty():
+		return Exelismos.refresh(self, count)
 	if (_explicatio_reverse or _drill_opening) and explicatio_drill_active():
 		return _refresh_duplicatio_follow(count)
 	if not explicatio_drill_active() or _sim_soldier_pos.size() < count \
@@ -8530,7 +8514,7 @@ func _advance_explicatio_drill() -> void:
 ## dealt, and one following flag for each man. Otherwise the advance ends it, and nothing reads its
 ## plan first (ExplicatioTouch.read_all), so a block about to end its drill takes up no new guide.
 func explicatio_drill_holds() -> bool:
-	return explicatio_drill_active() and state == State.IDLE and not has_move_target \
+	return explicatio_drill_active() and _exelismos.is_empty() and state == State.IDLE and not has_move_target \
 			and not is_engaged() and not in_square() and _effective_file_major_reform() \
 			and soldiers > 0 and _file_assignment_files == formation_files(soldiers) \
 			and _explicatio_following.size() == soldiers
@@ -8542,6 +8526,8 @@ func _end_explicatio_drill() -> void:
 	if not explicatio_drill_active():
 		return
 	_explicatio_drill = UnitFormation.ExplicatioDrill.NONE
+	if not _exelismos.is_empty():
+		ExelismosStep.end(self)
 	_explicatio_reverse = false
 	_drill_opening = false
 	_opening_then = {}   # an opening cut short drops the order it opened for
@@ -8600,31 +8586,6 @@ func _apply_explicatio_places(slots: PackedVector2Array, count: int) -> PackedVe
 	if _duplicatio_steer.size() == count:
 		return to_slot_frame(_duplicatio_steer)   # the reverse: the point he heads for this tick
 	return to_slot_frame(_explicatio_places)
-
-
-## Every field of the explicatio or duplicatio drill (each named _explicatio_* or _duplicatio_*),
-## by name: whatever a read of the plan (_refresh_explicatio_follow) writes is among them.
-## A reader with no battle tick (a demo dump) takes them before it reads and puts them back after
-## (put_back_explicatio_drill), so it moves no drill on and the next tick reads the plan itself.
-## The arrays are kept as they are, not copied, so the very
-## arrays the tick left come back, shared as it left them (the tick keeps _explicatio_waiting as
-## _explicatio_waited, one array): a plan read replaces them with new ones and writes into none
-## it did not make, which the tests of a dump hold it to by comparing deep copies. Every cache a
-## plan read writes must carry one of the two prefixes, or this list and the dump miss it; a test
-## diffs every script variable around a read to hold the code to that.
-func explicatio_drill_fields() -> Dictionary:
-	var out: Dictionary = {}
-	for p in get_property_list():
-		var field: String = p["name"]
-		if field.begins_with("_explicatio_") or field.begins_with("_duplicatio_"):
-			out[field] = get(field)
-	return out
-
-
-## Put back the drill fields explicatio_drill_fields took.
-func put_back_explicatio_drill(kept: Dictionary) -> void:
-	for field in kept:
-		set(field, kept[field])
 
 
 ## Multiplier applied to incoming ranged damage. Shielded stances raise shields to
@@ -9050,6 +9011,8 @@ var _sim_attack_cd: PackedFloat32Array = PackedFloat32Array()
 # _sim_soldier_pos.
 # Saved in a snapshot, so a restored battle's readouts match the run it rewinds.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
+# Per soldier, 1 if held fast as the last push-back ended (SoldierPressStop); kept as _sim_compression.
+var _sim_held_fast: PackedByteArray = PackedByteArray()
 
 # Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
 # soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
@@ -9143,6 +9106,9 @@ var _strike_easing_active: bool = false
 # per second in SoldierBodies.step). Low stamina reduces both offence and active
 # defence through SoldierCombat.stamina_factor (g(sigma)).
 var _sim_soldier_stamina: PackedFloat32Array = PackedFloat32Array()
+# How many degrees each man's muscles have lost in cold water (ColdWater), index-aligned with
+# _sim_soldier_pos. Empty while no man of the unit has been chilled.
+var _sim_soldier_cold: PackedFloat32Array = PackedFloat32Array()
 
 # Per-soldier "broken from the shield-lock" flag (1 = broken, 0 = holding), index-aligned
 # with _sim_soldier_pos: recomputed every tick by SoldierEncirclement.accumulate for a
@@ -9215,9 +9181,13 @@ var _explicatio_reverse: bool = false
 var _drill_opening: bool = false
 var _opening_then: Dictionary = {}
 # The drilled widen that waits for the block's ranks to come square (SquaresFirst), as _opening_then
-# holds one, with the files the block stood on when it was given ("from"); {} when none waits.
+# holds one, with the files the block stood on when it was given ("from"); {} when none waits. On the
+# march ("marching", MarchingExplicatio) it waits for the block to form in open order, or holds the files
+# whose men wait for their intervals ("shut") with the drill, the opening and the widen after it ("next").
 var _widens_when_square: Dictionary = {}
 var _duplicatio_returning: PackedByteArray = PackedByteArray()
+# The countermarch its men are at (Exelismos), empty when they are at none.
+var _exelismos: Dictionary = {}
 var _duplicatio_steer: PackedVector2Array = PackedVector2Array()
 # This tick's front each man steers by under FACE_ABOUT (follow_front); empty otherwise.
 var _duplicatio_fronts: PackedVector2Array = PackedVector2Array()
@@ -9814,7 +9784,8 @@ func to_slot_frame(points: PackedVector2Array) -> PackedVector2Array:
 ## the interleaved assignment (install_file_assignment) -- and the render-only progress
 ## arrays resize lazily on the next draw, as they do after a reap.
 func append_soldier_bodies(other: Unit) -> void:
-	_sim_attack_cd.resize(_sim_soldier_pos.size())
+	var own: int = _sim_soldier_pos.size()
+	_sim_attack_cd.resize(own)
 	_sim_attack_cd.append_array(other._sim_attack_cd)
 	_sim_soldier_pos.append_array(other._sim_soldier_pos)
 	_sim_body_vel.append_array(other._sim_body_vel)
@@ -9822,6 +9793,10 @@ func append_soldier_bodies(other: Unit) -> void:
 	_sim_soldier_hp.append_array(other._sim_soldier_hp)
 	_sim_prone.append_array(other._sim_prone)
 	_sim_soldier_stamina.append_array(other._sim_soldier_stamina)
+	if not (_sim_soldier_cold.is_empty() and other._sim_soldier_cold.is_empty()):
+		_sim_soldier_cold.resize(own)   # a man with no entry is warm
+		_sim_soldier_cold.append_array(other._sim_soldier_cold)
+		_sim_soldier_cold.resize(_sim_soldier_pos.size())
 	_sim_soldier_broken.append_array(other._sim_soldier_broken)
 	_sim_soldier_weapon_id.append_array(other._sim_soldier_weapon_id)
 	_sim_soldier_shield_id.append_array(other._sim_soldier_shield_id)
@@ -9840,6 +9815,7 @@ func append_soldier_bodies(other: Unit) -> void:
 	# those readings as long as the men again, so their size cannot tell the old men's from none.
 	_sim_felt = []
 	_sim_compression = PackedFloat32Array()
+	_sim_held_fast = PackedByteArray()
 	_sim_to_place = PackedVector2Array()
 
 
@@ -10260,10 +10236,8 @@ func release_soldier_facing() -> void:
 
 ## True when the unit can arm a standalone drill (about-face / quarter-turn / wheel) right
 ## now: standing idle -- not fighting, bodies seeded, no march or attack/support duty in
-## flight, not parked in a reform hold, and no other maneuver already running. The drills
-## are unrecorded gestures, so refusing them while any live behaviour runs keeps them from
-## clobbering the order that behaviour runs off (and keeps the live queue no further from
-## its replay than the old drill flags did).
+## flight, not parked in a reform hold, and no other maneuver already running. Refusing
+## a drill while any live behaviour runs keeps it from clobbering the order that behaviour runs off.
 func _can_drill() -> bool:
 	return DrillRefusal.why(self) == ""
 
@@ -10288,7 +10262,7 @@ func _can_start(what: String) -> bool:
 ## _formation_angle -- the same mechanism the quarter-turn and engage-turn use -- so
 ## soldier_world_slots reproduces each body's own pre-turn slot under the new facing,
 ## instead of the front/rear ranks trading slots. The standalone drill is a queue entry
-## (an ABOUT_FACE order created here, unrecorded); it no-ops unless the unit stands idle.
+## (an ABOUT_FACE order created here); it no-ops unless the unit stands idle.
 func conversio() -> void:
 	if not _can_start("face about"):
 		return
@@ -10304,7 +10278,7 @@ func conversio() -> void:
 ## each man just turns where they stand. facing rotates toward the target with the arrival frozen so
 ## the bodies hold their ground; on arrival _formation_angle absorbs the rotation so
 ## soldier_world_slots reproduces the men's positions (no transpose, no relabel). A queue
-## entry like the about-face drill (a QUARTER_TURN order, unrecorded); it no-ops unless the
+## entry like the about-face drill (a QUARTER_TURN order); it no-ops unless the
 ## unit stands idle -- re-arming mid-turn would reset the start heading and corrupt the
 ## settled offset.
 func quarter_turn(dir: int) -> void:
@@ -10376,8 +10350,8 @@ func begin_combo(steps: Array[Order]) -> bool:
 ## depth (the old frontage) halves. A column marching by files quarter-turns to bring its
 ## long side to the front and then unfolds into line; the one gesture historically combines
 ## the two evolutions. Recorded (Battle.enqueue_turn_explicatio / ORDER_TURN_EXPLICATIO):
-## unlike the visual-only quarter-turn drill, the explicatio reshapes the block, which the
-## sim reads, so it must replay -- the same reasoning as a countermarch or a file-double.
+## it turns the men and reshapes the block, which the sim reads, so it must replay, like the
+## quarter-turn alone, a countermarch or a file-double.
 ## `close_order` (CloseOrderDrill.Reading) is what the widen does if the turned block stands in
 ## close order: opens out first, or is refused (_apply_file_double_step).
 func quarter_turn_explicatio(dir: int,
@@ -10650,33 +10624,24 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 			maxf(0.0, move_speed - _current_speed), _wheel_outer_radius(hinge))
 
 
-## Countermarch (exelismos, Asclepiodotus Ch.10 / Aelian Ch.27-28): reverse which end of the
-## block faces the enemy by marching FILES through and around each other, rather than the
-## whole block pivoting in place (that's conversio, above) or on a flank (a wheel). Built as a
-## rear-move-style composite -- an about-face, then reform_ranks() brings a full rank to the
-## new front (see reform_ranks()'s own doc: "a real countermarch... a body keeps its own flank
-## and only trades its rank"), then a march -- so every step reuses that exact, already-tested
-## machinery; `variant` (CountermarchVariant) only changes how far, and which way, the march
-## leg carries the whole regiment. Always reforms BEFORE marching (order.reform = true) so the
-## full rank leads the whole way for every variant, historical timing nuances aside -- a
-## reasonable, stated simplification for this prototype (see the PR description for the design
-## note). A standalone drill queue entry like conversio/quarter_turn/wheel: no-ops (per
-## _can_drill()) unless the unit stands idle. UNLIKE the visual-only conversio/quarter-turn
-## drills, a Macedonian/Laconian countermarch moves the regiment (position, not just facing),
-## which the sim reads -- so, like a wheel, it is issued through the recorded order path
-## (Battle.enqueue_countermarch / ORDER_COUNTERMARCH), not called directly by the input layer.
-## Its men cross the block (the reform marches the short rear rank's files through to the new
-## front, and arms the mirror) only when its rear rank is short: a full block's half-turn already
-## fronts a full rank, and nobody crosses (reform_ranks). Bodies do not pass through each other,
-## so from close order (in_close_order) such a block cannot cross, and `close_order`
-## (CloseOrderDrill.Reading) says what it does: opens out to open order first (_begin_opening,
-## the file in the middle standing, or the one beside rock or a friend, OpensAway) and then countermarches, or
-## refuses, said out loud.
+## Countermarch (exelismos): the block comes to front the way its back was, with each file still
+## in its own line and its leader still leading it, in one of three ways (CountermarchVariant).
+## A block whose men keep files does it man by man (Exelismos, ExelismosPlan): each man goes by the
+## man ahead of him in his file, through the interval beside it. That needs open order, so a block
+## in close order (in_close_order) does what `close_order` says (CloseOrderDrill.Reading): opens
+## out first (_begin_opening, the file in the middle standing, or the one beside rock or a friend,
+## OpensAway) and then countermarches, or refuses, said out loud.
+## Any other block (ranks that keep no files, horse, a square, a single rank) goes as one body:
+## an about-face, then reform_ranks(), then the march of `variant`.
+## A standalone drill like conversio, quarter_turn and wheel: it does nothing unless the unit
+## stands idle (_can_drill). Like every drill it is issued through the recorded order path
+## (Battle.enqueue_countermarch), never by the input layer.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if not _can_start("countermarch"):
 		return
-	if in_close_order(formation_mode) and countermarch_crosses():
+	var by_men: bool = Exelismos.can(self, file_pitch * LOOSE_SPACING_SCALE)
+	if in_close_order(formation_mode) and by_men:
 		if close_order == CloseOrderDrill.Reading.REFUSE:
 			# A refusal the player chose: expected, said through the signal, not an error.
 			drill_refused.emit(CloseOrderDrill.refusal("countermarch"))
@@ -10686,12 +10651,20 @@ func countermarch(variant: int,
 				OpensAway.held(self, files, UnitFormation.Anchor.CENTRE)),
 				{"kind": "countermarch", "variant": variant, "close_order": close_order}):
 			return
+	if by_men:
+		var drill := Order.new_about_face()
+		drill.countermarch_variant = variant
+		set_current_order(drill)
+		_end_explicatio_drill()   # a new order supersedes a drill still under way
+		_exelismos = {"variant": variant}
+		_start_atomic_response()
+		return
 	var order := Order.new_move(_countermarch_target(variant))
 	order.reform = true
 	order.countermarch_variant = variant
 	# Hold the post-about-face heading through the reform hold and the march -- an ordinary
 	# move's centre-pivot (or the reform hold's own "face the parked destination" fallback)
-	# would otherwise re-aim the block toward wherever it's marching, which for LACONIAN
+	# would otherwise re-aim the block toward wherever it's marching, which for MACEDONIAN
 	# points BEHIND the new facing and would rotate the about-face right back open. Cleared
 	# automatically on arrival, the same as a side-step's held facing (see _think's arrival
 	# handler). Set before set_current_order/begin_about_face, matching the order Battle.gd's
@@ -10705,27 +10678,19 @@ func countermarch(variant: int,
 	_start_atomic_response()
 
 
-## Whether a countermarch of this block marches men through it (countermarch): a file-major line,
-## not a square, more than one rank deep, whose rear rank is short.
-func countermarch_crosses() -> bool:
-	var files: int = maxi(1, formation_files(soldiers))
-	return not in_square() and _effective_file_major_reform() \
-			and UnitFormation.ranks_for(soldiers, files) > 1 and soldiers % files != 0
-
-
 ## The countermarch's march destination for `variant`, computed from the CURRENT facing/
 ## position before the about-face turns it -- the about-face always reverses facing exactly,
-## so "the direction the unit is about to face" is simply -facing here. MACEDONIAN advances
-## onto that new-facing ground; LACONIAN withdraws back along the OLD facing instead;
+## so "the direction the unit is about to face" is simply -facing here. LACONIAN advances
+## onto that new-facing ground; MACEDONIAN gives ground, back along the OLD facing, instead;
 ## CHORAL/PERSIAN stays put (a zero-length "march" resolves as an immediate arrival --
 ## _think's arrival check is a plain distance-to-target test, so it needs no special case).
 func _countermarch_target(variant: int) -> Vector2:
 	var depth: float = _countermarch_march_distance()
 	match variant:
 		CountermarchVariant.MACEDONIAN:
-			return position - facing * depth
-		CountermarchVariant.LACONIAN:
 			return position + facing * depth
+		CountermarchVariant.LACONIAN:
+			return position - facing * depth
 		_:
 			return position
 
@@ -11151,9 +11116,11 @@ func _bake_formation_mirror() -> void:
 	if _file_assignment_files > 0 and _sim_soldier_file.size() == count:
 		for i in range(count):
 			_sim_soldier_file[i] = _file_assignment_files - 1 - _sim_soldier_file[i]
-		if keep_guide_file >= 0:   # the guide's file is relabelled with him
-			keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 		note_file_assignment_changed()
+	# The guide's file is relabelled with him, also where the files are filled afresh, mirrored, on
+	# the next query (_fallback_mirror_x).
+	if _file_assignment_files > 0 and keep_guide_file >= 0:
+		keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 	# Relabelled by its own length, like the row pairing below: a pairing a regiment-path loss
 	# has left longer than the headcount is closed up from its cells on the next query
 	# (_ensure_square_slot_assignment), so it has to be in the baked frame by then.
@@ -12037,7 +12004,10 @@ func seed_sim_soldiers() -> void:
 ## bounded force and hold displacement; the unengaged bulk tracks its moving slots).
 func step_sim_soldiers(delta: float) -> void:
 	SquaresFirst.step(self)
-	_advance_explicatio_drill()
+	if _exelismos.is_empty():
+		_advance_explicatio_drill()
+	else:
+		ExelismosStep.step(self, delta)
 	_turn_men_to_their_fronts(delta)
 	SoldierBodies.step(self, delta)
 	BodyTurn.step(self, delta)
@@ -12055,9 +12025,10 @@ func _turn_men_to_their_fronts(delta: float) -> void:
 		_duplicatio_facing_owned = false   # another hand took the facings back
 		return
 	var n: int = _sim_soldier_facing.size()
-	var all_front: bool = true
+	var all_front: bool = _exelismos.is_empty()   # a countermarch holds them until it ends
+	var turned: PackedByteArray = ExelismosStep.turned(self)
 	for i in range(n):
-		var about: bool = i < _duplicatio_returning.size() and i < _explicatio_following.size() \
+		var about: bool = turned[i] == 1 if turned.size() == n else i < _duplicatio_returning.size() and i < _explicatio_following.size() \
 				and DuplicatioMarch.faces_about(_duplicatio_march, _duplicatio_returning[i] == 1,
 				_explicatio_following[i] == 1)
 		var wanted: Vector2 = -facing if about else facing
@@ -12863,6 +12834,7 @@ func _tick_far_stamina(delta: float) -> void:
 		return
 	var pool: float = far_stamina if far_stamina >= 0.0 else max_stamina
 	far_stamina = StaminaFlow.apply(pool, stamina_flow_per_s(), delta, max_stamina)
+	ColdWater.step_far(self, delta)
 
 
 ## The lethality of the weapon soldier `i` carries: the per-soldier weapon id
@@ -12943,6 +12915,8 @@ func order_summary() -> String:
 		# names the drill it opens for rather than "Holding position".
 		if _drill_opening:
 			return "Opening order (%s)" % opening_for()
+		if _widens_when_square.has("marching"):
+			return "Opening out (explicatio)"
 		if not _widens_when_square.is_empty():
 			return "Dressing ranks (explicatio)"
 		# A maneuver in flight reads straight off the queue (phase 2): the drills and the
@@ -12975,7 +12949,7 @@ func order_summary() -> String:
 			# The distance is to the current leg's end; queued legs follow as a count.
 			var travel: String = DistanceLegend.travel_label(move_target - position)
 			var legs: int = queued_move_points().size()
-			var dest: String = "Moving %s" % travel
+			var dest: String = SoughtFoe.told_as(self, travel)
 			if travel.is_empty():
 				# A route rolls through a corner at pace only when the very next order is
 				# another MOVE (_has_queued_move_leg, the same test the arrival brake reads);
@@ -14825,7 +14799,7 @@ func to_snapshot_dict() -> Dictionary:
 		"formation_mode": formation_mode, "squared_up_from": squared_up_from,
 		"rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
-		"engage_reshape_mode": engage_reshape_mode, "tier": tier, "far_stamina": far_stamina,
+		"engage_reshape_mode": engage_reshape_mode, "tier": tier, "far_stamina": far_stamina, "far_cold": far_cold,
 		"frontage_override": frontage_override,
 		"frontage_anchor_offset": frontage_anchor_offset,
 		"last_reshape_tick": _last_reshape_tick,
@@ -14885,7 +14859,8 @@ func to_snapshot_dict() -> Dictionary:
 		"explicatio_reverse": _explicatio_reverse,
 		"drill_opening": _drill_opening,
 		"opening_then": _opening_then.duplicate(),
-		"widens_when_square": _widens_when_square.duplicate(),
+		"exelismos": _exelismos.duplicate(true),
+		"widens_when_square": _widens_when_square.duplicate(true),
 		"duplicatio_returning": _duplicatio_returning.duplicate(),
 		"duplicatio_march": _duplicatio_march,
 		"duplicatio_facing_owned": _duplicatio_facing_owned,
@@ -15025,12 +15000,14 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_prone": _sim_prone.duplicate(),
 		"sim_attack_cd": _sim_attack_cd.duplicate(),
 		"sim_compression": _sim_compression.duplicate(),
+		"sim_held_fast": _sim_held_fast.duplicate(),
 		"sim_to_place": _sim_to_place.duplicate(),
 		"sim_dresses_on": _sim_dresses_on.duplicate(),
 		"sim_pressed": _sim_pressed.duplicate(),
 		"sim_felt": _sim_felt.duplicate(true),
 		"sim_shut_out": _sim_shut_out.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
+		"sim_soldier_cold": _sim_soldier_cold.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
 		"sim_body_facing": _sim_body_facing.duplicate(),
 		"sim_soldier_file": _sim_soldier_file.duplicate(),
@@ -15203,6 +15180,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	# Absent from snapshots written before the far tier carried stamina: read as "never
 	# demoted", the same value a fresh unit starts with.
 	far_stamina = float(d.get("far_stamina", -1.0))
+	far_cold = float(d.get("far_cold", 0.0))
 	frontage_override = int(d["frontage_override"])
 	frontage_anchor_offset = float(d["frontage_anchor_offset"])
 	_last_reshape_tick = int(d["last_reshape_tick"])
@@ -15416,6 +15394,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_prone = (d["sim_prone"] as PackedFloat32Array).duplicate()
 	_sim_attack_cd = PackedFloat32Array(d.get("sim_attack_cd", PackedFloat32Array()))
 	_sim_compression = PackedFloat32Array(d.get("sim_compression", PackedFloat32Array()))
+	_sim_held_fast = PackedByteArray(d.get("sim_held_fast", PackedByteArray()))
 	_sim_to_place = PackedVector2Array(d.get("sim_to_place", PackedVector2Array()))
 	_sim_dresses_on = PackedInt32Array(d.get("sim_dresses_on", PackedInt32Array()))
 	_sim_pressed = PackedVector2Array(d.get("sim_pressed", PackedVector2Array()))
@@ -15424,6 +15403,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 		_sim_felt.append(PackedInt32Array(felt))
 	_sim_shut_out = PackedFloat32Array(d.get("sim_shut_out", PackedFloat32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
+	_sim_soldier_cold = PackedFloat32Array(d.get("sim_soldier_cold", PackedFloat32Array()))
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
 	_sim_body_facing = PackedVector2Array(d.get("sim_body_facing", _sim_soldier_facing))
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()
@@ -15443,7 +15423,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_explicatio_reverse = bool(d.get("explicatio_reverse", false))
 	_drill_opening = bool(d.get("drill_opening", false))
 	_opening_then = (d.get("opening_then", {}) as Dictionary).duplicate()
-	_widens_when_square = (d.get("widens_when_square", {}) as Dictionary).duplicate()
+	_exelismos = (d.get("exelismos", {}) as Dictionary).duplicate(true)
+	_widens_when_square = (d.get("widens_when_square", {}) as Dictionary).duplicate(true)
 	_duplicatio_returning = (d.get("duplicatio_returning", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_duplicatio_march = int(d.get("duplicatio_march", DuplicatioMarch.Reading.WALK))
