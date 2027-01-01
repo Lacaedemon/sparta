@@ -1992,8 +1992,14 @@ The same rule holds from the receiving end:
 enemy archers whose side has not sighted your unit are not loosing at it,
 so it doesn't jog to get clear of that fire,
 or suffer the morale drain of missile fire it can't answer.
-One disclosed exception: an attack already under way is not re-checked
---- a unit that has already committed to an explicit attack order keeps closing on and fighting that same target's current live position even if your side's perception of it later lapses.
+A unit sent against an enemy that then slips out of your side's sight marches to where that enemy was last seen.
+If any of your units sees him on the way, it goes for him again.
+If it comes to the place and sees nobody, it halts there, or goes on with whatever you had told it to do next.
+Its panel reads "Looking for ..." while it is on the way.
+The enemy's units do the same with yours (@fig-where-he-was-last-seen).
+An enemy unit left with nobody in view and nothing to do also goes to look for a unit of yours that its side has lost sight of (@fig-one-goes-to-look).
+Only the nearest such unit goes, and a place found empty is not searched again until your unit is seen anew.
+A group you have handed over to its own officers (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>0</kbd>-<kbd>9</kbd>) does the same.
 A replay reproduces the initial fog state and every later toggle on playback, exactly as recorded,
 one made while the battle is paused before its first tick included.
 Hills block line of sight completely (terrain occlusion), while forests screen vision and attenuate effective sight range.
@@ -2019,6 +2025,38 @@ For tactical guidance on scouting screens, ghost staleness, and pursuit decision
 ```
 
 The enemy AI honors fog of war: a lone enemy unit issues no order while a player unit sits beyond its sight disc, then attacks on the first AI decision after the player marches that unit into view.
+:::
+
+::: {#fig-where-he-was-last-seen .demo}
+
+```{=html}
+<video controls loop muted playsinline preload="metadata"
+       poster="media/where_he_was_last_seen.jpg">
+  <source src="media/where_he_was_last_seen.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+```
+
+Losing sight of a foe under fog of war: the red foot go at the blue horse, who trot off out of their sight.
+The foot march to where they last saw the horse and halt there.
+When the horse ride back into view, the foot go at them again.
+
+:::
+
+::: {#fig-one-goes-to-look .demo}
+
+```{=html}
+<video controls loop muted playsinline preload="metadata"
+       poster="media/one_goes_to_look.jpg">
+  <source src="media/one_goes_to_look.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+```
+
+An enemy officer remembers a foe he has lost sight of: while the red archers shoot at two blue foot, the blue horse beyond them walk off out of sight.
+With the two foot down, the archers march to where the horse were last seen, find nobody and halt.
+Six more blue horse stand by at the bottom, beyond the archers' sight, so that you can watch.
+
 :::
 
 ::: {#fig-fog-terrain-occlusion .demo}

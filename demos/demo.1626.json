@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/where-he-was-last-seen-1626.json",
+  "caption": "Fog of war is on. The red foot go at the blue horse, who trot off until the foot can no longer see them. The foot march to where they last saw the horse, find nobody and halt. When the horse ride back into their sight, the foot go at them again. Before, the foot knew where the unseen horse had gone and followed them.",
+  "fixed_fps": 30,
+  "max_frames": 880,
+  "fps": 15,
+  "width": 720
+}

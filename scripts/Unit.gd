@@ -3480,8 +3480,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   commitment once it lands in target_enemy.
 ## - _think()'s ORDER_ROLL_THE_LINE acquisition: the fresh pick is filtered by the ranking
 ##   predicate, for the same reason as SWEEP_ROUTERS just above. An already-committed live
-##   target_enemy is returned unfiltered and KEPT after perception of it lapses -- the same
-##   disclosed exception as the chase branch's committed half below.
+##   target_enemy is returned unfiltered and KEPT:
+##   what becomes of one its side has lost sight of is SoughtFoe's to settle.
 ## - _start_promoted_attack's target_enemy commit (a just-promoted, unresolved ATTACK order
 ##   resolving to whatever current_target() returns) -- reachable from _think() via
 ##   retire_current_order(). Passes fresh_pick_allowed as the ranking predicate (own doc
@@ -3489,8 +3489,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   MELEE CONTACT (the intended "advance until contact" case this promotion exists for);
 ##   gated otherwise.
 ## - _think()'s chase-an-explicit-attack-order branch's OWN `chasing` half (see below --
-##   this one call expression covers only the auto-acquired-quarry case, not the
-##   already-committed-target_enemy case, which stays the disclosed exception it always was).
+##   this one call expression covers only the auto-acquired-quarry case; SoughtFoe.tend has
+##   settled what becomes of an already committed target_enemy before the branch is reached).
 ## - _support_tick's ranged-fire branch (a SUPPORT-stance unit firing on its ward's threat).
 ##   Runs for BOTH teams -- SUPPORT is a player-selectable order stance (HUD), not AI-only.
 ## - _support_tick's chase branch (closing on that threat to melee). Runs for BOTH teams, same
@@ -3498,9 +3498,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ## - _target_routing(), the pace ladder's test for a routed quarry (_move_to, reached from
 ##   _think()): a horse canters after a routing quarry only once its own side perceives it.
 ##   Like the ranged-fire branches, and unlike the acquisition commits above, this gates a
-##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
-##   not reach it: the horse still closes on the committed target, but its pace does not shift
-##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
+##   COMMITTED target_enemy too: the pace of the horse does not shift from the trot to the canter
+##   on the tick an unseen quarry breaks. Runs for BOTH teams.
 ## - RunnerAhead.mark, for the same reason: the leader of a troop rides on after a runner
 ##   (leader_rides_on) only once his side has seen the quarry break. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)
@@ -3530,17 +3529,11 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ## contact distance -- exempt nonetheless, since rallying asks whether the fight is still
 ## physically pressing, not whether to engage a not-yet-perceived target.
 ##
-## Also deliberately not a caller, but for a different reason -- a disclosed exception, not
-## an in-scope combat-resolution branch: _think()'s chase-an-explicit-attack-order branch's
-## `target_enemy != null` half closes on a target's CURRENT position every tick once that
-## target has already been committed to, with no re-check of whether it is still perceived.
-## That commitment WAS made through a perception-gated decision at the time (an explicit
-## attack order, player- or AI-issued, or SWEEP_ROUTERS/ROLL_THE_LINE's own now-gated
-## fresh-pick commits above); this half just doesn't re-verify it every tick afterward. See
-## that branch's own comment for why (a genuine design question about whether an order
-## should self-cancel on lost perception, not an oversight). The branch's OTHER half
-## (`chasing and ...`) has no such prior commitment behind it and IS a caller -- see the
-## list above.
+## Not a caller either, since it needs no gate: _think()'s chase branch's `target_enemy != null` half,
+## which closes on a target already committed to. A target the unit's side has lost sight of never gets
+## that far: SoughtFoe.tend, run first, sends the unit to where that foe was last seen instead. The
+## branch's OTHER half (`chasing and ...`) has no commitment behind it and IS a caller -- see the list
+## above.
 ##
 ## Sweep any NEW not-yet-engaged targeting decision added to this file against this same
 ## list -- and add it here -- rather than assuming _enemy_is_perceived's existence alone
@@ -3763,6 +3756,7 @@ func _think(delta: float) -> void:
 	_loosing = false
 	_refresh_enemy_contact()
 
+	SoughtFoe.tend(self)
 	_update_current_order()
 	if not has_move_target and not FordPassage.chasing_over(self):
 		GapPassage.tend_clear(self)
@@ -3991,8 +3985,7 @@ func _think(delta: float) -> void:
 	# already filters every fresh pick, so there is no second check here: the only other
 	# thing roll_the_line_target returns is an already-live, non-routing committed
 	# target_enemy (unfiltered -- see its own doc comment), and a committed target is kept
-	# after perception of it lapses, the same disclosed exception the chase branch below
-	# makes for its committed half.
+	# here: SoughtFoe.tend has already dropped one this unit's side has lost sight of.
 	var enemy: Unit
 	if order_mode == ORDER_ROLL_THE_LINE:
 		enemy = UnitTargeting.roll_the_line_target(self, Callable(self, "_enemy_is_perceived"))
@@ -4215,31 +4208,11 @@ func _think(delta: float) -> void:
 			# contact: chase past any move target. A flank/rear stance closes on the
 			# enemy's side or back instead of head-on, so the strike on arrival lands with
 			# the flank/rear bonus.
-			# The `target_enemy != null` half is a DISCLOSED, deliberately-not-gated
-			# exception to _enemy_is_perceived's own invariant: target_enemy was already
-			# set one of three ways -- an explicit attack order (player- or AI-issued) or
-			# SWEEP_ROUTERS/ROLL_THE_LINE's own now-gated fresh-pick commits above, both
-			# perception-gated at the time, or this same function's own melee-contact branch
-			# above (target_enemy = enemy, set when in contact outside HOLD/MARCH_TO_CONTACT/
-			# BRACE, on some earlier tick), which is deliberately NOT a caller of
-			# _enemy_is_perceived: contact-exempt rather than perception-gated, benign because
-			# melee contact means the enemy's front rank is within weapon reach of this unit's,
-			# however far apart two deep blocks' centres stand. Either way, this
-			# branch then keeps closing on that same target's CURRENT live position every
-			# tick with no re-check -- so a unit can keep chasing a target that has since
-			# dropped out of its side's own current perception (it slipped behind occluding
-			# terrain, or the ally that was granting sight died or moved off). Gating this
-			# half naively would also break off a player's own already-issued attack order
-			# the moment perception lapses, which is a genuine design question (does a
-			# commander recall an order already given, or trust the last position reported?)
-			# rather than a bug to silently patch here -- it wants the same last-known-contact
-			# memory model this code's own perception layer does not yet have.
-			# The `chasing and ...` half has NO such prior gated commitment behind it --
-			# ORDER_CHASE alone can reach this branch with target_enemy still null (a purely
-			# auto-acquired quarry, from current_target's own bare, unfogged fallback above),
-			# so it gets its own _enemy_is_perceived(enemy) check rather than inheriting the
-			# exemption the `target_enemy != null` half earned through an actual gated
-			# commitment.
+			# Under fog, a target_enemy this unit's side has lost sight of is not here any more:
+			# SoughtFoe.tend has sent the unit to where he was last seen. The `chasing and ...`
+			# half has no commitment behind it -- ORDER_CHASE alone can reach this branch with
+			# target_enemy still null (a purely auto-acquired quarry, from current_target's own
+			# bare, unfogged fallback above) -- so it asks _enemy_is_perceived(enemy) itself.
 			# If the enemy broke contact mid-turn, settle the re-face first — the unit is
 			# marching after it now, so the frozen arrival must release (the turn resumes on
 			# the next contact when _face_for_action runs again).
@@ -12926,7 +12899,7 @@ func order_summary() -> String:
 			# The distance is to the current leg's end; queued legs follow as a count.
 			var travel: String = DistanceLegend.travel_label(move_target - position)
 			var legs: int = queued_move_points().size()
-			var dest: String = "Moving %s" % travel
+			var dest: String = SoughtFoe.told_as(self, travel)
 			if travel.is_empty():
 				# A route rolls through a corner at pace only when the very next order is
 				# another MOVE (_has_queued_move_leg, the same test the arrival brake reads);
