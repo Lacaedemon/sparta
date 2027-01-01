@@ -194,6 +194,7 @@ DEMOS=(
   "explicatio_keys|demos/inputs/explicatio-keys-1969.json|30|540|720|input"
   "duplicatio_reverse|demos/inputs/duplicatio-reverse-1966.json|30|850|720|input"
   "duplicatio_face_about|demos/inputs/duplicatio-face-about-1985.json|30|720|720|input"
+  "two_countermarches|demos/inputs/two-countermarches-1987.json|30|1285|720|input"
   "turn_explicatio_deep|demos/inputs/turn-explicatio-deep-1967.json|30|720|720|input"
   "explicatio_files_first|demos/inputs/explicatio-files-first-1967.json|30|950|720|input"
   "own_ground|demos/inputs/each-man-on-his-ground-2130.json|30|690|720|input"
