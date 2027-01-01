@@ -9025,6 +9025,8 @@ var _sim_attack_cd: PackedFloat32Array = PackedFloat32Array()
 # _sim_soldier_pos.
 # Saved in a snapshot, so a restored battle's readouts match the run it rewinds.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
+# Per soldier, 1 if held fast as the last push-back ended (SoldierPressStop); kept as _sim_compression.
+var _sim_held_fast: PackedByteArray = PackedByteArray()
 
 # Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
 # soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
@@ -9815,6 +9817,7 @@ func append_soldier_bodies(other: Unit) -> void:
 	# those readings as long as the men again, so their size cannot tell the old men's from none.
 	_sim_felt = []
 	_sim_compression = PackedFloat32Array()
+	_sim_held_fast = PackedByteArray()
 	_sim_to_place = PackedVector2Array()
 
 
@@ -15000,6 +15003,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_prone": _sim_prone.duplicate(),
 		"sim_attack_cd": _sim_attack_cd.duplicate(),
 		"sim_compression": _sim_compression.duplicate(),
+		"sim_held_fast": _sim_held_fast.duplicate(),
 		"sim_to_place": _sim_to_place.duplicate(),
 		"sim_dresses_on": _sim_dresses_on.duplicate(),
 		"sim_pressed": _sim_pressed.duplicate(),
@@ -15391,6 +15395,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_prone = (d["sim_prone"] as PackedFloat32Array).duplicate()
 	_sim_attack_cd = PackedFloat32Array(d.get("sim_attack_cd", PackedFloat32Array()))
 	_sim_compression = PackedFloat32Array(d.get("sim_compression", PackedFloat32Array()))
+	_sim_held_fast = PackedByteArray(d.get("sim_held_fast", PackedByteArray()))
 	_sim_to_place = PackedVector2Array(d.get("sim_to_place", PackedVector2Array()))
 	_sim_dresses_on = PackedInt32Array(d.get("sim_dresses_on", PackedInt32Array()))
 	_sim_pressed = PackedVector2Array(d.get("sim_pressed", PackedVector2Array()))

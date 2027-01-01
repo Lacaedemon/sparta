@@ -16,6 +16,7 @@ static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
 		var routed: bool = u.state == Unit.State.ROUTING
 		var has_vel: bool = u._sim_body_vel.size() == n
 		u._sim_compression.resize(n)
+		u._sim_held_fast.resize(n if c.held_fast.size() == c.pos.size() else 0)
 		u._sim_pressed.resize(n if u._sim_dresses_on.size() == n else 0)
 		var dressed: bool = not u._sim_pressed.is_empty()
 		for i in range(n):
@@ -28,6 +29,8 @@ static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
 					SoldierFlightStep.face_run(u, i, c.vel[k])
 				u._sim_body_vel[i] = c.vel[k]
 			u._sim_compression[i] = c.compression[k]
+			if not u._sim_held_fast.is_empty():
+				u._sim_held_fast[i] = c.held_fast[k]
 			if dressed:
 				u._sim_pressed[i] = c.felt[k]
 			k += 1
