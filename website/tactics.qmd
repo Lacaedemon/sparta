@@ -3560,7 +3560,7 @@ before any stance bonus enters:
 - **Never let archery reach a turned flank or an exposed back.**
   The shields point the wrong way, so the volley lands nearly in full.
   As many arrows come as from the front, and that alone makes the loss:
-  foot with the scutum lose some four times as many men to archers behind them as to archers before them.
+  foot with the scutum lose some four times as many men to archers behind them as to archers before them (@fig-arrows-from-three-sides).
 - **Shields do not help everyone equally.**
   Cavalry carry a small shield that stops little, so they lose about as many men whichever way they face.
   Your own archers carry none, so they are as exposed facing the enemy as they are running from them.
@@ -3597,6 +3597,23 @@ The left block faces the arrows and its shields cover them, while the right bloc
 is turned east and its flank is bare.
 Watch the two soldier counts diverge:
 the facing block loses 5 to 14 of its 60 men, and the turned one 19 to 28.
+:::
+
+::: {#fig-arrows-from-three-sides .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/arrows_from_three_sides.jpg">
+  <source src="media/arrows_from_three_sides.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Archers in front, to the side and behind.
+Three blocks of 60 foot stand still, each shot at by 72 archers of its own.
+The left block faces them, the middle one has its right side to them and the right one its back.
+In 15 seconds the left block loses 2 to 8 men, the middle one 9 to 17 and the right one 17 to 24.
 :::
 
 ## Group attack distribution

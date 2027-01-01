@@ -156,6 +156,7 @@ DEMOS=(
   "spearmen_weapon_switch|demos/inputs/demo-spearmen-weapon-switch.json|30|240|640|input"
   "flanking_maneuver|demos/inputs/flanking-maneuver.json|30|300|640|input"
   "shield_arc_block|demos/inputs/shield-arc-block.json|30|330|720|input"
+  "arrows_from_three_sides|demos/inputs/arrows-from-three-sides-2527.json|30|450|720|input"
   "archers_stand_off|demos/inputs/archers-stand-off-2242.json|30|360|720|input"
   "bowmen_turn_in_place|demos/inputs/bowmen-turn-in-place-1881.json|30|450|720|input"
   "skirmisher_screen|demos/inputs/skirmisher-screen.json|30|850|720|input"
