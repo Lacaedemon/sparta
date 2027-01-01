@@ -87,9 +87,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-f1620455ee3469612bd983a81cc55867.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-8ec148bd8e38fde13cd2a17110e8e31b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -529,7 +529,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Sparta is a <strong>Godot 4.7</strong> project. It needs no environment variables, no build step, and — crucially — <strong>no downloaded art</strong>: units draw themselves as colored placeholder tokens, so the battle is playable the moment you press play.</p>
 <section id="just-want-to-play-download-a-build" class="level2">
 <h2 class="anchored" data-anchor-id="just-want-to-play-download-a-build">Just want to play? Download a build</h2>
-<p>Pre-built binaries for <strong>Windows, macOS, and Linux</strong> are attached to each <a href="https://github.com/Lacaedemon/sparta/releases">GitHub Release</a>. Grab the zip for your platform, unzip it, and run — no Godot install needed.</p>
+<p>Pre-built binaries for <strong>Windows, macOS, and Linux</strong> are attached to each <a href="https://github.com/Lacaedemon/sparta/releases">GitHub Release</a>. Grab the zip for your platform, unzip it, and run — no Godot install needed. Keep the files of the zip together: the C++ library in it, <code>sparta_native</code>, makes big battles run faster. Without it the game plays the same, only slower.</p>
 <p>The builds are <strong>unsigned</strong>, so the first launch needs one extra step:</p>
 <ul>
 <li><strong>macOS</strong> (universal — Apple Silicon and Intel): right-click <code>Sparta.app</code> → <strong>Open</strong>, then confirm. (Or clear the quarantine flag: <code>xattr -dr com.apple.quarantine Sparta.app</code>.)</li>

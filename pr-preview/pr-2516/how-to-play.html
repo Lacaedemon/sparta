@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-f1620455ee3469612bd983a81cc55867.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-8ec148bd8e38fde13cd2a17110e8e31b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -758,6 +758,21 @@ Figure&nbsp;2: One unit is bound as group 2 and two more as group 3; selecting e
 </div>
 <p><strong>Pace modes (AUTO by default).</strong> Units walk on approach, jog when a ranged enemy is within range (under missile fire), and accelerate to full sprint speed once their leading men are within about 10 m of the nearest foe and the files behind them are in order — preserving stamina on the approach walk and spending it only on the terminal charge (or when jogging under fire or pursuing). Check <strong>Walk advance</strong> in the unit settings panel to lock the selection to walk pace throughout; this is required for formed stances like shield wall or pike phalanx that break if the unit breaks into a run. Each unit type has its own default — spearmen start with it on, everyone else off — and the setting persists per unit until you (or a replayed order) change it again.</p>
 <p><strong>Move order sequence.</strong> When you right-click a destination, the regiment turns to face it and marches there in good order: it <strong>pivots about its centre</strong> onto the new heading — turning in place before it advances on a sharp turn — then marches, and settles back into formation on arrival. While it marches, the info panel reports how far it is to the destination it is heading for, and in which direction — “Moving 45 m north-east”, with north at the top of the screen — followed by how many queued waypoints come after it, such as “(+2 waypoints)”. It reads “Arriving” in the last half metre of the final leg. The next two sections cover the special cases: a small sideways shift (<strong>side-step</strong>) and a larger turn (<strong>centre pivot</strong>).</p>
+<p><strong>When a unit cannot do what you order.</strong> A regiment sent onto rock, or off the field, halts short of it and says so near the top of the screen. When you order several at once, those with the same answer share a line, such as “Infantry 1, Spearmen 1 and Archers 1: halting short of impassable ground”. A line names up to three regiments and counts the rest. A regiment ordered to drill while it is busy says what keeps it from drilling, such as “cannot wheel on the march”.</p>
+<div id="fig-units-answer-together" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-units-answer-together-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video class="demo-video" controls="" muted="" loop="" playsinline="" preload="metadata" poster="media/units_answer_together.jpg">
+  <source src="media/units_answer_together.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-units-answer-together-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Three regiments sent together onto rock answer that they halt short of it. On the march they are ordered to wheel, and answer that they cannot.
+</figcaption>
+</figure>
+</div>
 <p><strong>Disciplined vs.&nbsp;undisciplined units.</strong> The centre-pivot march above is what a <strong>disciplined</strong> (trained, professional) unit executes. An <strong>undisciplined</strong> unit — a levy or mob — skips it: it turns to face its destination immediately and walks there directly, re-forming as its soldiers arrive rather than turning as one formed body. A disciplined unit given an <strong>in-haste</strong> order — a triple- or quadruple-click move, i.e.&nbsp;run or sprint pace — marches the same undisciplined way for that order: there’s no time to execute a formed turn at a dead run.</p>
 <div id="fig-disciplined-march" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -769,11 +784,11 @@ Figure&nbsp;2: One unit is bound as group 2 and two more as group 3; selecting e
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-disciplined-march-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3: Disciplined vs.&nbsp;undisciplined: two regiments get the same quarter-turn move order. The left (disciplined) one pivots gradually onto its new heading before marching; the right (undisciplined) one snaps its facing immediately and walks there directly.
+Figure&nbsp;4: Disciplined vs.&nbsp;undisciplined: two regiments get the same quarter-turn move order. The left (disciplined) one pivots gradually onto its new heading before marching; the right (undisciplined) one snaps its facing immediately and walks there directly.
 </figcaption>
 </figure>
 </div>
-<p><strong>Reform before move (default on for most types).</strong> By default, a fresh move order makes a unit hold its position briefly (~0.8 s) while its ranks settle into formation before it steps off. The unit spends this hold <strong>pivoting in place</strong> toward the destination — no faster than its corner man can run, so the ranks hold their dressing — and its ranks are already coming onto the new heading before the first step. For a unit already on the march, the hold is also the <strong>brake leg</strong> of a sharp turn: a fresh order that roughly continues the current travel carries the column’s momentum straight through, while one that turns it sharply back bleeds that speed off during the hold, so the block comes about from a stand instead of carrying its pace into the turn (<a href="#fig-reversal-march" class="quarto-xref">Figure&nbsp;6</a>). Men still walking to their places when the block steps off on a move order (yours, or one the AI gives) or a withdrawal out of a fight keep closing on them while the march changes: whenever the block speeds up, or swings its heading without slowing, each man well off his place may change his own speed and direction at his usual rate plus the rate the march is changing at (that extra is capped at his usual rate). The extra keeps him level with his moving place and his usual rate still closes on it, so he gains on his place instead of only keeping pace with it, though he still walks onto it no faster than his usual jog. A march that slows gives none. Only those orderly marches give that extra acceleration. A combat approach — the march of an attack or support order, a charge or a pursuit — gives none, and neither does an <strong>in-haste</strong> move order (a triple- or quadruple-click). A routed man has no place to keep up with, so he needs no such extra: he runs on his own at his own rate (<a href="./tactics.html#morale-routing">Tactics</a>), and a man whose run meets a wall or a hill veers along it and goes round (<a href="#fig-router-bends-round-wall" class="quarto-xref">Figure&nbsp;4</a>).</p>
+<p><strong>Reform before move (default on for most types).</strong> By default, a fresh move order makes a unit hold its position briefly (~0.8 s) while its ranks settle into formation before it steps off. The unit spends this hold <strong>pivoting in place</strong> toward the destination — no faster than its corner man can run, so the ranks hold their dressing — and its ranks are already coming onto the new heading before the first step. For a unit already on the march, the hold is also the <strong>brake leg</strong> of a sharp turn: a fresh order that roughly continues the current travel carries the column’s momentum straight through, while one that turns it sharply back bleeds that speed off during the hold, so the block comes about from a stand instead of carrying its pace into the turn (<a href="#fig-reversal-march" class="quarto-xref">Figure&nbsp;7</a>). Men still walking to their places when the block steps off on a move order (yours, or one the AI gives) or a withdrawal out of a fight keep closing on them while the march changes: whenever the block speeds up, or swings its heading without slowing, each man well off his place may change his own speed and direction at his usual rate plus the rate the march is changing at (that extra is capped at his usual rate). The extra keeps him level with his moving place and his usual rate still closes on it, so he gains on his place instead of only keeping pace with it, though he still walks onto it no faster than his usual jog. A march that slows gives none. Only those orderly marches give that extra acceleration. A combat approach — the march of an attack or support order, a charge or a pursuit — gives none, and neither does an <strong>in-haste</strong> move order (a triple- or quadruple-click). A routed man has no place to keep up with, so he needs no such extra: he runs on his own at his own rate (<a href="./tactics.html#morale-routing">Tactics</a>), and a man whose run meets a wall or a hill veers along it and goes round (<a href="#fig-router-bends-round-wall" class="quarto-xref">Figure&nbsp;5</a>).</p>
 <div id="fig-router-bends-round-wall" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-router-bends-round-wall-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -784,12 +799,12 @@ Figure&nbsp;3: Disciplined vs.&nbsp;undisciplined: two regiments get the same qu
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-router-bends-round-wall-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4: A broken block of 64 Cavalry flees north toward a long wall across its whole line of flight. Each rider sees the wall in his way and runs the open way nearest the one he wants, so the western files bear off round its west end and the eastern files round its east end before they reach it.
+Figure&nbsp;5: A broken block of 64 Cavalry flees north toward a long wall across its whole line of flight. Each rider sees the wall in his way and runs the open way nearest the one he wants, so the western files bear off round its west end and the eastern files round its east end before they reach it.
 </figcaption>
 </figure>
 </div>
-<p>On every march, the way a man walks onto his place changes over gradually as the block gets under way rather than all at once on its first step (<a href="#fig-march-start-catch-up" class="quarto-xref">Figure&nbsp;7</a>). A block that halts in a fight and marches off straight from it takes the change-over up where it left off, so its men, thrown about by the fight, go back to their places as they did before the block halted. Once that change-over is complete, a man within about four and a half file widths of his place walks straight to it; while the block is still getting under way, his way there is a blend of that straight walk and the way he would take if the block stood still, which can lead round the outside of the block. One farther off whose way back crosses both the block’s files and its ranks may still be sent round the outside of the block, as on any march. To make a unit move immediately without the reform hold, uncheck <strong>Reform before move</strong> in its unit settings panel, or click <strong>Reform</strong> in the control bar — either applies to every currently selected unit. Cavalry starts with the setting off (immediate responsiveness matters more to a mounted regiment than settling ranks); every other type starts with it on. The setting is a persistent property of each unit, and any mid-battle toggle is itself recorded, so replays reproduce whichever mode was active at the moment you issued each order.</p>
-<p>A foe who comes up while the men are still forming is fought at once, and the march waits. When he is beaten or gone, they finish forming on the ground the fight left them on, do not follow him, and set off (<a href="#fig-ridden-at-while-forming" class="quarto-xref">Figure&nbsp;5</a>). A unit you order away while it is already fighting breaks off instead, and does not stop to form.</p>
+<p>On every march, the way a man walks onto his place changes over gradually as the block gets under way rather than all at once on its first step (<a href="#fig-march-start-catch-up" class="quarto-xref">Figure&nbsp;8</a>). A block that halts in a fight and marches off straight from it takes the change-over up where it left off, so its men, thrown about by the fight, go back to their places as they did before the block halted. Once that change-over is complete, a man within about four and a half file widths of his place walks straight to it; while the block is still getting under way, his way there is a blend of that straight walk and the way he would take if the block stood still, which can lead round the outside of the block. One farther off whose way back crosses both the block’s files and its ranks may still be sent round the outside of the block, as on any march. To make a unit move immediately without the reform hold, uncheck <strong>Reform before move</strong> in its unit settings panel, or click <strong>Reform</strong> in the control bar — either applies to every currently selected unit. Cavalry starts with the setting off (immediate responsiveness matters more to a mounted regiment than settling ranks); every other type starts with it on. The setting is a persistent property of each unit, and any mid-battle toggle is itself recorded, so replays reproduce whichever mode was active at the moment you issued each order.</p>
+<p>A foe who comes up while the men are still forming is fought at once, and the march waits. When he is beaten or gone, they finish forming on the ground the fight left them on, do not follow him, and set off (<a href="#fig-ridden-at-while-forming" class="quarto-xref">Figure&nbsp;6</a>). A unit you order away while it is already fighting breaks off instead, and does not stop to form.</p>
 <div id="fig-ridden-at-while-forming" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ridden-at-while-forming-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -800,7 +815,7 @@ Figure&nbsp;4: A broken block of 64 Cavalry flees north toward a long wall acros
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ridden-at-while-forming-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;5: Ninety infantry halt to widen their front before a march, and 14 horse ride at them before they are done. They fight the horse off, finish forming, and march.
+Figure&nbsp;6: Ninety infantry halt to widen their front before a march, and 14 horse ride at them before they are done. They fight the horse off, finish forming, and march.
 </figcaption>
 </figure>
 </div>
@@ -814,7 +829,7 @@ Figure&nbsp;5: Ninety infantry halt to widen their front before a march, and 14 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-reversal-march-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;6: A marching column ordered sharply back the way it came: it brakes during its reform hold, comes about no faster than its corner man can run, and steps off on the new heading in good order.
+Figure&nbsp;7: A marching column ordered sharply back the way it came: it brakes during its reform hold, comes about no faster than its corner man can run, and steps off on the new heading in good order.
 </figcaption>
 </figure>
 </div>
@@ -828,7 +843,7 @@ Figure&nbsp;6: A marching column ordered sharply back the way it came: it brakes
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-march-start-catch-up-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;7: A 96-man block loosens its spacing and is ordered south while its men are still walking out to their new places. It steps off with them far from their places, and the rear and flank men close on them as the block gathers pace.
+Figure&nbsp;8: A 96-man block loosens its spacing and is ordered south while its men are still walking out to their new places. It steps off with them far from their places, and the rear and flank men close on them as the block gathers pace.
 </figcaption>
 </figure>
 </div>
@@ -843,7 +858,7 @@ Figure&nbsp;7: A 96-man block loosens its spacing and is ordered south while its
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sidestep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;8: Side-step: a short lateral move shuffles the regiment sideways while it holds its facing, rather than pivoting.
+Figure&nbsp;9: Side-step: a short lateral move shuffles the regiment sideways while it holds its facing, rather than pivoting.
 </figcaption>
 </figure>
 </div>
@@ -858,7 +873,7 @@ Figure&nbsp;8: Side-step: a short lateral move shuffles the regiment sideways wh
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-back-step-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;9: Back-step: a short move behind the unit shuffles it backward while it holds its facing, rather than about-facing.
+Figure&nbsp;10: Back-step: a short move behind the unit shuffles it backward while it holds its facing, rather than about-facing.
 </figcaption>
 </figure>
 </div>
@@ -873,7 +888,7 @@ Figure&nbsp;9: Back-step: a short move behind the unit shuffles it backward whil
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-arrow-nudge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;10: Arrow-key nudges: the selected regiment side-steps left, then right, then back-steps, then forward-steps — each a small step that holds its facing.
+Figure&nbsp;11: Arrow-key nudges: the selected regiment side-steps left, then right, then back-steps, then forward-steps — each a small step that holds its facing.
 </figcaption>
 </figure>
 </div>
@@ -888,7 +903,7 @@ Figure&nbsp;10: Arrow-key nudges: the selected regiment side-steps left, then ri
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-disengage-step-back-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;11: Disengage and step back: a player regiment locked in melee is ordered to disengage — it breaks contact and steps back holding facing, while the still-committed enemy keeps pressing after it.
+Figure&nbsp;12: Disengage and step back: a player regiment locked in melee is ordered to disengage — it breaks contact and steps back holding facing, while the still-committed enemy keeps pressing after it.
 </figcaption>
 </figure>
 </div>
@@ -906,7 +921,7 @@ Figure&nbsp;11: Disengage and step back: a player regiment locked in melee is or
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-about-face-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;12: Move to the rear: ordered to a point behind it, the regiment about-faces in place (each soldier reversing 180°), reforms so a full rank fronts the new heading — holding ground while the men re-square without marching through the block — and then marches off facing the destination.
+Figure&nbsp;13: Move to the rear: ordered to a point behind it, the regiment about-faces in place (each soldier reversing 180°), reforms so a full rank fronts the new heading — holding ground while the men re-square without marching through the block — and then marches off facing the destination.
 </figcaption>
 </figure>
 </div>
@@ -921,7 +936,7 @@ Figure&nbsp;12: Move to the rear: ordered to a point behind it, the regiment abo
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-wheel-turn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;13: Oblique move to the rear: the regiment about-faces in place, flank-pivots (wheels) the rest of the way onto the destination’s bearing, then marches off already lined up on it.
+Figure&nbsp;14: Oblique move to the rear: the regiment about-faces in place, flank-pivots (wheels) the rest of the way onto the destination’s bearing, then marches off already lined up on it.
 </figcaption>
 </figure>
 </div>
@@ -936,11 +951,11 @@ Figure&nbsp;13: Oblique move to the rear: the regiment about-faces in place, fla
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-lateral-pivot-flank-march-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;14: Lateral pivot: ordered far to its own side, the regiment quarter-turns toward the destination in place, marches straight there without reforming (the wide line stays wide, moving sideways relative to its own printed shape), then quarter-turns back to its original facing on arrival.
+Figure&nbsp;15: Lateral pivot: ordered far to its own side, the regiment quarter-turns toward the destination in place, marches straight there without reforming (the wide line stays wide, moving sideways relative to its own printed shape), then quarter-turns back to its original facing on arrival.
 </figcaption>
 </figure>
 </div>
-<p>A <strong>new move order</strong> can reach a regiment while it is still marching this way. Each man then turns where he stands, to whichever side of the block is nearest the new mark (<a href="#fig-flank-march-turned-back" class="quarto-xref">Figure&nbsp;15</a>). Toward one of the block’s flanks, the regiment goes on by the flank and turns to its original facing on arrival; toward its front or its rear, it goes off in line and faces the way it marched.</p>
+<p>A <strong>new move order</strong> can reach a regiment while it is still marching this way. Each man then turns where he stands, to whichever side of the block is nearest the new mark (<a href="#fig-flank-march-turned-back" class="quarto-xref">Figure&nbsp;16</a>). Toward one of the block’s flanks, the regiment goes on by the flank and turns to its original facing on arrival; toward its front or its rear, it goes off in line and faces the way it marched.</p>
 <div id="fig-flank-march-turned-back" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-flank-march-turned-back-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -951,7 +966,7 @@ Figure&nbsp;14: Lateral pivot: ordered far to its own side, the regiment quarter
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-flank-march-turned-back-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;15: A flank march turned back: a troop of cavalry riding to its left is ordered back the way it came. Each rider turns about where he stands, the troop rides back in the same order, and at its mark it turns to its original facing.
+Figure&nbsp;16: A flank march turned back: a troop of cavalry riding to its left is ordered back the way it came. Each rider turns about where he stands, the troop rides back in the same order, and at its mark it turns to its original facing.
 </figcaption>
 </figure>
 </div>
@@ -967,7 +982,7 @@ Figure&nbsp;15: A flank march turned back: a troop of cavalry riding to its left
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-about-face-residue-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;16: An about-face made on a block that was not square: a levy snaps round onto a move order and back onto a queued waypoint, which leaves its grid skewed a little off its heading. It halts, about-faces with <kbd>V</kbd>, and is ordered on the way it now faces. The men square away only the small skew as the block marches off, each keeping his own flank.
+Figure&nbsp;17: An about-face made on a block that was not square: a levy snaps round onto a move order and back onto a queued waypoint, which leaves its grid skewed a little off its heading. It halts, about-faces with <kbd>V</kbd>, and is ordered on the way it now faces. The men square away only the small skew as the block marches off, each keeping his own flank.
 </figcaption>
 </figure>
 </div>
@@ -983,7 +998,7 @@ Figure&nbsp;16: An about-face made on a block that was not square: a levy snaps 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-goes-as-turned-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;17: Drilled foot march off as they turned: the infantry turn to their right and march, then turn about and march back, and no man changes his neighbours.
+Figure&nbsp;18: Drilled foot march off as they turned: the infantry turn to their right and march, then turn about and march back, and no man changes his neighbours.
 </figcaption>
 </figure>
 </div>
@@ -997,7 +1012,7 @@ Figure&nbsp;17: Drilled foot march off as they turned: the infantry turn to thei
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-quarter-turn-resquare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;18: A quarter-turned levy takes a move order: the spearmen quarter-turn to face east, then are ordered east, and the block squares to its new heading with each man stepping into the nearest new place rather than marching across the block.
+Figure&nbsp;19: A quarter-turned levy takes a move order: the spearmen quarter-turn to face east, then are ordered east, and the block squares to its new heading with each man stepping into the nearest new place rather than marching across the block.
 </figcaption>
 </figure>
 </div>
@@ -1011,7 +1026,7 @@ Figure&nbsp;18: A quarter-turned levy takes a move order: the spearmen quarter-t
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-quarter-turn-residue-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;19: A quarter-turn made on a block that was not square: a levy snaps round onto a move order, leaving its grid skewed. It halts, quarter-turns with <kbd>E</kbd>, and is ordered north, and each man still steps into the nearest new place as the block squares to its heading.
+Figure&nbsp;20: A quarter-turn made on a block that was not square: a levy snaps round onto a move order, leaving its grid skewed. It halts, quarter-turns with <kbd>E</kbd>, and is ordered north, and each man still steps into the nearest new place as the block squares to its heading.
 </figcaption>
 </figure>
 </div>
@@ -1026,7 +1041,7 @@ Figure&nbsp;19: A quarter-turn made on a block that was not square: a levy snaps
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-turn-explicatio-combo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;20: Turn and unfold (Shift+Q): a column in open order, 5 files wide and 8 deep, quarter-turns left in place, then unfolds into a 16-wide, 3-deep line across its new facing.
+Figure&nbsp;21: Turn and unfold (Shift+Q): a column in open order, 5 files wide and 8 deep, quarter-turns left in place, then unfolds into a 16-wide, 3-deep line across its new facing.
 </figcaption>
 </figure>
 </div>
@@ -1040,7 +1055,7 @@ Figure&nbsp;20: Turn and unfold (Shift+Q): a column in open order, 5 files wide 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-turn-explicatio-deep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;21: Turn and unfold on a deep block: 140 spearmen in open order, 9 files of 16, quarter-turn left to present 16 files, then double them to 32 files of 5 as the explicatio drill. The front the turn brought round keeps its line while each man follows a man he can see.
+Figure&nbsp;22: Turn and unfold on a deep block: 140 spearmen in open order, 9 files of 16, quarter-turn left to present 16 files, then double them to 32 files of 5 as the explicatio drill. The front the turn brought round keeps its line while each man follows a man he can see.
 </figcaption>
 </figure>
 </div>
@@ -1056,7 +1071,7 @@ Figure&nbsp;21: Turn and unfold on a deep block: 140 spearmen in open order, 9 f
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-moving-wheel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;22: Moving wheel vs.&nbsp;the standing route: a cavalry line two ranks deep (left) and an infantry regiment (right) are each marching south, then each is sent to a mark 70° off its heading, the cavalry to the west and the infantry to the east. The shallow cavalry line wheels round its near flank in one continuous swing without stopping, ending nearer its mark; the infantry halts, quarter-turns where it stands, then marches — visibly pausing where the cavalry never does.
+Figure&nbsp;23: Moving wheel vs.&nbsp;the standing route: a cavalry line two ranks deep (left) and an infantry regiment (right) are each marching south, then each is sent to a mark 70° off its heading, the cavalry to the west and the infantry to the east. The shallow cavalry line wheels round its near flank in one continuous swing without stopping, ending nearer its mark; the infantry halts, quarter-turns where it stands, then marches — visibly pausing where the cavalry never does.
 </figcaption>
 </figure>
 </div>
@@ -1067,7 +1082,7 @@ Figure&nbsp;22: Moving wheel vs.&nbsp;the standing route: a cavalry line two ran
 <li><kbd>Ctrl+Shift+V</kbd> <strong>Laconian</strong> — reverses facing <em>and</em> withdraws, roughly one file’s depth back. A controlled disengagement that cedes ground instead of gaining it.</li>
 </ul>
 <p>A block in close order whose rear rank is short opens out to open order before it countermarches, so its files have room to pass each other. “Drills ordered in close order”, under file-doubling, describes the opening and how to turn it off.</p>
-<p>All four drills fire from a standstill only: a unit that is marching, fighting, or already mid-maneuver ignores the key press. While one runs, the info panel reports it (“About-facing”, “Quarter-turning”, “Wheeling”, “Countermarching (Macedonian)”), and any fresh order cancels the drill where it stands.</p>
+<p>All four drills fire from a standstill only: a unit that is marching, fighting, or already mid-maneuver carries on, and tells you why it does not drill. A unit with no foe within about 30 m does not drill either. While one runs, the info panel reports it (“About-facing”, “Quarter-turning”, “Wheeling”, “Countermarching (Macedonian)”), and any fresh order cancels the drill where it stands.</p>
 <div id="fig-countermarch" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-countermarch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1078,7 +1093,7 @@ Figure&nbsp;22: Moving wheel vs.&nbsp;the standing route: a cavalry line two ran
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-countermarch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;23: Countermarch (exelismos): three identical regiments, each commanded through a different variant. Left, Choral/Persian reverses facing on the same ground; middle, Macedonian reverses facing and advances; right, Laconian reverses facing and withdraws — the same about-face, but three different outcomes for where the line ends up.
+Figure&nbsp;24: Countermarch (exelismos): three identical regiments, each commanded through a different variant. Left, Choral/Persian reverses facing on the same ground; middle, Macedonian reverses facing and advances; right, Laconian reverses facing and withdraws — the same about-face, but three different outcomes for where the line ends up.
 </figcaption>
 </figure>
 </div>
@@ -1092,7 +1107,7 @@ Figure&nbsp;23: Countermarch (exelismos): three identical regiments, each comman
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-wheel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;24: Wheel (circumductio): the line swings 90° about its standing flank file — the near flank holds while the far flank marches a wide arc — reorienting the whole block without breaking its ranks. Wheeled right (C), then back left (Z).
+Figure&nbsp;25: Wheel (circumductio): the line swings 90° about its standing flank file — the near flank holds while the far flank marches a wide arc — reorienting the whole block without breaking its ranks. Wheeled right (C), then back left (Z).
 </figcaption>
 </figure>
 </div>
@@ -1124,7 +1139,7 @@ Figure&nbsp;24: Wheel (circumductio): the line swings 90° about its standing fl
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-stance-order-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;25: Setting a stance in place with <kbd>Ctrl</kbd>+<kbd>H</kbd>, then toggling rank relief off with <kbd>I</kbd> — both confirmed by a flash toast.
+Figure&nbsp;26: Setting a stance in place with <kbd>Ctrl</kbd>+<kbd>H</kbd>, then toggling rank relief off with <kbd>I</kbd> — both confirmed by a flash toast.
 </figcaption>
 </figure>
 </div>
@@ -1138,7 +1153,7 @@ Figure&nbsp;25: Setting a stance in place with <kbd>Ctrl</kbd>+<kbd>H</kbd>, the
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-support-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;26: Support stance: infantry comes up beside the archers it guards and halts there, then goes for the enemy unit that closes on them.
+Figure&nbsp;27: Support stance: infantry comes up beside the archers it guards and halts there, then goes for the enemy unit that closes on them.
 </figcaption>
 </figure>
 </div>
@@ -1152,7 +1167,7 @@ Figure&nbsp;26: Support stance: infantry comes up beside the archers it guards a
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cycle-charge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;27: Cycle charge stance: sixty cavalry charge a body of infantry told to hold its place, land the impact hit, draw off to a standoff and form up, then charge again.
+Figure&nbsp;28: Cycle charge stance: sixty cavalry charge a body of infantry told to hold its place, land the impact hit, draw off to a standoff and form up, then charge again.
 </figcaption>
 </figure>
 </div>
@@ -1166,7 +1181,7 @@ Figure&nbsp;27: Cycle charge stance: sixty cavalry charge a body of infantry tol
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sweep-routers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;28: Sweep routers stance: eight horse ride at the nearer enemy company, and meanwhile the farther one breaks. When its runners come within their sight, the horse turn away from the nearer foe, who still fights, and ride them down.
+Figure&nbsp;29: Sweep routers stance: eight horse ride at the nearer enemy company, and meanwhile the farther one breaks. When its runners come within their sight, the horse turn away from the nearer foe, who still fights, and ride them down.
 </figcaption>
 </figure>
 </div>
@@ -1180,7 +1195,7 @@ Figure&nbsp;28: Sweep routers stance: eight horse ride at the nearer enemy compa
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-roll-the-line-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;29: Roll the line stance: a single attack order carries the unit through three enemies in a row, one after another, as each breaks and routs.
+Figure&nbsp;30: Roll the line stance: a single attack order carries the unit through three enemies in a row, one after another, as each breaks and routs.
 </figcaption>
 </figure>
 </div>
@@ -1194,7 +1209,7 @@ Figure&nbsp;29: Roll the line stance: a single attack order carries the unit thr
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pin-down-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;30: Pin down stance: a defensive stall in a head-on clash — fewer swings, each one briefly more exposed on the follow-through.
+Figure&nbsp;31: Pin down stance: a defensive stall in a head-on clash — fewer swings, each one briefly more exposed on the follow-through.
 </figcaption>
 </figure>
 </div>
@@ -1208,7 +1223,7 @@ Figure&nbsp;30: Pin down stance: a defensive stall in a head-on clash — fewer 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-all-out-attack-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;31: All-out attack stance: two matched regiments clash, and the one fighting all-out both deals and takes more casualties than a fair fight would.
+Figure&nbsp;32: All-out attack stance: two matched regiments clash, and the one fighting all-out both deals and takes more casualties than a fair fight would.
 </figcaption>
 </figure>
 </div>
@@ -1222,7 +1237,7 @@ Figure&nbsp;31: All-out attack stance: two matched regiments clash, and the one 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-chase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;32: Chase stance: once the enemy breaks and routs, the cavalry keeps pressing the same fleeing target instead of disengaging.
+Figure&nbsp;33: Chase stance: once the enemy breaks and routs, the cavalry keeps pressing the same fleeing target instead of disengaging.
 </figcaption>
 </figure>
 </div>
@@ -1236,7 +1251,7 @@ Figure&nbsp;32: Chase stance: once the enemy breaks and routs, the cavalry keeps
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-wedge-charge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;33: Wedge charge stance: two matched regiments given the same move order, one wedge-charging — it visibly pulls ahead and reaches the enemy line first.
+Figure&nbsp;34: Wedge charge stance: two matched regiments given the same move order, one wedge-charging — it visibly pulls ahead and reaches the enemy line first.
 </figcaption>
 </figure>
 </div>
@@ -1250,7 +1265,7 @@ Figure&nbsp;33: Wedge charge stance: two matched regiments given the same move o
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-knockback-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;34: Knockback focus stance: a unit switches mid-fight and starts hitting softer while visibly shoving the enemy line back harder with every blow.
+Figure&nbsp;35: Knockback focus stance: a unit switches mid-fight and starts hitting softer while visibly shoving the enemy line back harder with every blow.
 </figcaption>
 </figure>
 </div>
@@ -1265,7 +1280,7 @@ Figure&nbsp;34: Knockback focus stance: a unit switches mid-fight and starts hit
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-line-relief-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;35: Line relief: a fresh unit passes through its tired ally and takes over the fight; the relieved unit falls back to the rear.
+Figure&nbsp;36: Line relief: a fresh unit passes through its tired ally and takes over the fight; the relieved unit falls back to the rear.
 </figcaption>
 </figure>
 </div>
@@ -1280,7 +1295,7 @@ Figure&nbsp;35: Line relief: a fresh unit passes through its tired ally and take
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-passage-of-lines-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;36: Passage of lines: three fresh units, ordered with the group-order mode set to Distributed, each relieve a different tired unit in one order instead of all three swapping with the single unit clicked.
+Figure&nbsp;37: Passage of lines: three fresh units, ordered with the group-order mode set to Distributed, each relieve a different tired unit in one order instead of all three swapping with the single unit clicked.
 </figcaption>
 </figure>
 </div>
@@ -1297,7 +1312,7 @@ Figure&nbsp;36: Passage of lines: three fresh units, ordered with the group-orde
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cavalry-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;37: An 80-horse Cavalry regiment (right) on its own grid pitch beside a 120-man Infantry block (left) at foot Normal (0.9 m): the mounted block stands both wider and far deeper, and marches as one body on that roomier grid.
+Figure&nbsp;38: An 80-horse Cavalry regiment (right) on its own grid pitch beside a 120-man Infantry block (left) at foot Normal (0.9 m): the mounted block stands both wider and far deeper, and marches as one body on that roomier grid.
 </figcaption>
 </figure>
 </div>
@@ -1311,7 +1326,7 @@ Figure&nbsp;37: An 80-horse Cavalry regiment (right) on its own grid pitch besid
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-interval-labels-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;38: Same spacing identity, different pitches: a foot block starts at 0.9 m pyknosis beside a cavalry squadron at 2 m files × 6 m ranks. <kbd>T</kbd> packs the foot block to 0.45 m locked, then opens 1.8 m; the horse walks Tight 1 × 3 m locked, then Loose 4 × 12 m — same 1x / 2x / 4x ratios, not a second metric.
+Figure&nbsp;39: Same spacing identity, different pitches: a foot block starts at 0.9 m pyknosis beside a cavalry squadron at 2 m files × 6 m ranks. <kbd>T</kbd> packs the foot block to 0.45 m locked, then opens 1.8 m; the horse walks Tight 1 × 3 m locked, then Loose 4 × 12 m — same 1x / 2x / 4x ratios, not a second metric.
 </figcaption>
 </figure>
 </div>
@@ -1336,7 +1351,7 @@ Figure&nbsp;38: Same spacing identity, different pitches: a foot block starts at
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-shielded-stances-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;39: Shielded-stance visuals: a shield wall (left) packs into a tight edge-to-edge line, and a testudo (right) packs into a dense block — each stance reads at a glance from the soldiers’ own positions.
+Figure&nbsp;40: Shielded-stance visuals: a shield wall (left) packs into a tight edge-to-edge line, and a testudo (right) packs into a dense block — each stance reads at a glance from the soldiers’ own positions.
 </figcaption>
 </figure>
 </div>
@@ -1352,7 +1367,7 @@ Figure&nbsp;39: Shielded-stance visuals: a shield wall (left) packs into a tight
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-file-major-reform-contrast-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;40: Two identical Spearmen-vs-Infantry standoffs. The left Spearmen keeps file-major reform on: its rear ends up jagged, some files deeper than others. The right Spearmen has it off: its rear reflows and re-centres uniformly instead.
+Figure&nbsp;41: Two identical Spearmen-vs-Infantry standoffs. The left Spearmen keeps file-major reform on: its rear ends up jagged, some files deeper than others. The right Spearmen has it off: its rear reflows and re-centres uniformly instead.
 </figcaption>
 </figure>
 </div>
@@ -1366,7 +1381,7 @@ Figure&nbsp;40: Two identical Spearmen-vs-Infantry standoffs. The left Spearmen 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-resize-anchor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;41: Flank-anchored drag-resize: pulling the east grip outward extends the line east only, the west flank’s edge holding its ground while the new files form up.
+Figure&nbsp;42: Flank-anchored drag-resize: pulling the east grip outward extends the line east only, the west flank’s edge holding its ground while the new files form up.
 </figcaption>
 </figure>
 </div>
@@ -1381,7 +1396,7 @@ Figure&nbsp;41: Flank-anchored drag-resize: pulling the east grip outward extend
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-explicatio-held-by-terrain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;42: A block of 140 spearmen in open order widens between two hills, the second off to the left, so it has no open side to grow into. The two files nearest the rock have no room to open, so their men stay in them.
+Figure&nbsp;43: A block of 140 spearmen in open order widens between two hills, the second off to the left, so it has no open side to grow into. The two files nearest the rock have no room to open, so their men stay in them.
 </figcaption>
 </figure>
 </div>
@@ -1395,7 +1410,7 @@ Figure&nbsp;42: A block of 140 spearmen in open order widens between two hills, 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-explicatio-held-against-rock-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;43: The same block widened right against the first hill: four files have no room to open and stay as deep as they were, and the block stays in the drill rather than walking back.
+Figure&nbsp;44: The same block widened right against the first hill: four files have no room to open and stay as deep as they were, and the block stays in the drill rather than walking back.
 </figcaption>
 </figure>
 </div>
@@ -1409,7 +1424,7 @@ Figure&nbsp;43: The same block widened right against the first hill: four files 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-turned-block-widens-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;44: Spearmen turn about where they stand and then widen their line: the men who are now in front hold their ground, and the rear half of each file comes up between the files.
+Figure&nbsp;45: Spearmen turn about where they stand and then widen their line: the men who are now in front hold their ground, and the rear half of each file comes up between the files.
 </figcaption>
 </figure>
 </div>
@@ -1423,7 +1438,7 @@ Figure&nbsp;44: Spearmen turn about where they stand and then widen their line: 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-files-leave-room-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;45: A block of 96 infantry in close order, close beside one of two ridges, is told to double its files. It opens out away from that ridge, and the rear halves of its files step up between them. The three files by the far ridge have no room between them, so their men stay behind their leaders.
+Figure&nbsp;46: A block of 96 infantry in close order, close beside one of two ridges, is told to double its files. It opens out away from that ridge, and the rear halves of its files step up between them. The three files by the far ridge have no room between them, so their men stay behind their leaders.
 </figcaption>
 </figure>
 </div>
@@ -1438,12 +1453,12 @@ Figure&nbsp;45: A block of 96 infantry in close order, close beside one of two r
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-widen-between-friends-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;46: 63 archers between two friendly units are told to double their files. The middle files double, and the outer ones stay as deep as they were. Then the spearmen on their right march off, and the men on that side step up.
+Figure&nbsp;47: 63 archers between two friendly units are told to double their files. The middle files double, and the outer ones stay as deep as they were. Then the spearmen on their right march off, and the men on that side step up.
 </figcaption>
 </figure>
 </div>
 <p>Press <kbd>N</kbd> for <strong>duplicatio</strong>: alternate files tuck in behind their neighbours, so the frontage halves and the depth doubles — a wide line folds into a deep, narrow column, good for punching through or squeezing down a lane. Nobody teleports: in a duplicatio the soldiers walk to their new slots, and in an explicatio each follows the man he can see, so either reshape takes a moment to settle. Explicatio can’t widen past a single rank, and duplicatio bottoms out at one file.</p>
-<p><strong>Drills ordered in close order.</strong> Three drills march men between files or through the block: the explicatio, the duplicatio that undoes it, and the countermarch of a block whose rear rank is short. Bingham’s note on Aelian 29.3 (<em>The Tactiks of Aelian</em>, 1616, p.&nbsp;134) says the doubling “must be done in open order”. In normal or tight order, a shield wall or a testudo, men have no room to pass between each other. So a block standing that close first opens out to loose order at its old width, and then does the drill. A block that widened on the same ground and still stands in normal order is the exception: undoing that widen takes the inserted men back out of the gaps, which opens the block by itself. With rock in the way of one wing only, the file beside the rock stands, and the block opens and widens away from it (<a href="#fig-open-away-from-rock" class="quarto-xref">Figure&nbsp;47</a>). Every man keeps his place in his file as it opens, behind the man ahead of him, and the info panel reads “Opening order” with the drill’s name. A march, a fight or another order, a change of formation included, cancels the opening and the drill with it. No source says what a commander does with a closer block, so this is the game’s own reading. Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill and says why. Each press steps between the two, and a message names the choice.</p>
+<p><strong>Drills ordered in close order.</strong> Three drills march men between files or through the block: the explicatio, the duplicatio that undoes it, and the countermarch of a block whose rear rank is short. Bingham’s note on Aelian 29.3 (<em>The Tactiks of Aelian</em>, 1616, p.&nbsp;134) says the doubling “must be done in open order”. In normal or tight order, a shield wall or a testudo, men have no room to pass between each other. So a block standing that close first opens out to loose order at its old width, and then does the drill. A block that widened on the same ground and still stands in normal order is the exception: undoing that widen takes the inserted men back out of the gaps, which opens the block by itself. With rock in the way of one wing only, the file beside the rock stands, and the block opens and widens away from it (<a href="#fig-open-away-from-rock" class="quarto-xref">Figure&nbsp;48</a>). Every man keeps his place in his file as it opens, behind the man ahead of him, and the info panel reads “Opening order” with the drill’s name. A march, a fight or another order, a change of formation included, cancels the opening and the drill with it. No source says what a commander does with a closer block, so this is the game’s own reading. Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill and says why. Each press steps between the two, and a message names the choice.</p>
 <div id="fig-open-away-from-rock" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-open-away-from-rock-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1454,12 +1469,12 @@ Figure&nbsp;46: 63 archers between two friendly units are told to double their f
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-open-away-from-rock-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;47: Swordsmen in close order, their left beside a hill, double their front. The file beside the rock stands, the rest open out away from it, and then the rear men step up between the files.
+Figure&nbsp;48: Swordsmen in close order, their left beside a hill, double their front. The file beside the rock stands, the rest open out away from it, and then the rear men step up between the files.
 </figcaption>
 </figure>
 </div>
 <p>A right-drag that gives a block another number of files re-forms it where it stands, in any order, while <strong>Reform before move</strong> is on. Each man is given his new place with the order. In drilled foot no two men are sent opposite ways past each other, though their ways may still cross at a slant. Cavalry and levies are not sorted this way. The men of a block of more than 500 stand fast while the places are worked out, as a long line waits for a word passed down it. That is under a second for 2,000 men, and about thirteen seconds for 8,000. Two men who still block each other may change places, if both choose to and each felt the other against him a moment before. With <strong>Reform before move</strong> off, they may do the same as the block marches. So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank. Drilled foot that stand with nothing to do sort themselves out the same way after a fight, or as they close up into a shield wall: a man left among the wrong ranks may change places with any comrade next to him, so within some seconds everyone is in a place. So do levies that wait their turn at a ford. No source says how men sorted this out, so it is the game’s own reading.</p>
-<p>At locked shields the men stand body to body, and nobody can pass between two others. So in drilled foot, a man who finds a comrade on his place, held up or pressed against him, presses in for a moment and then stands a step clear to let that comrade go on. If the comrade is still there some seconds later, he presses in again. And a man beside an empty place steps up into it, leaving his own to a man who cannot get by him. These too are the game’s own reading (<a href="#fig-locked-shields-files" class="quarto-xref">Figure&nbsp;48</a>).</p>
+<p>At locked shields the men stand body to body, and nobody can pass between two others. So in drilled foot, a man who finds a comrade on his place, held up or pressed against him, presses in for a moment and then stands a step clear to let that comrade go on. If the comrade is still there some seconds later, he presses in again. And a man beside an empty place steps up into it, leaving his own to a man who cannot get by him. These too are the game’s own reading (<a href="#fig-locked-shields-files" class="quarto-xref">Figure&nbsp;49</a>).</p>
 <div id="fig-locked-shields-files" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-locked-shields-files-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1470,7 +1485,7 @@ Figure&nbsp;47: Swordsmen in close order, their left beside a hill, double their
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-locked-shields-files-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;48: Fewer files at locked shields: 100 infantry go from 10 files to 7 where they stand, then march. Men stand clear for the comrades on their places, and the last gaps close as the men beside them step up.
+Figure&nbsp;49: Fewer files at locked shields: 100 infantry go from 10 files to 7 where they stand, then march. Men stand clear for the comrades on their places, and the last gaps close as the men beside them step up.
 </figcaption>
 </figure>
 </div>
@@ -1485,7 +1500,7 @@ Figure&nbsp;48: Fewer files at locked shields: 100 infantry go from 10 files to 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-duplicatio-reverse-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;49: The duplicatio in reverse: a block of 48 Spearmen in open order unfolds from 6 files to 12 (B), then folds back (N). Each rear half-file falls back down its interval and steps in behind its own file. The front rank keeps its line throughout.
+Figure&nbsp;50: The duplicatio in reverse: a block of 48 Spearmen in open order unfolds from 6 files to 12 (B), then folds back (N). Each rear half-file falls back down its interval and steps in behind its own file. The front rank keeps its line throughout.
 </figcaption>
 </figure>
 </div>
@@ -1500,7 +1515,7 @@ Figure&nbsp;49: The duplicatio in reverse: a block of 48 Spearmen in open order 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-duplicatio-face-about-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;50: The face-about reading: a block of 48 Spearmen in open order unfolds from 6 files to 12 (B); Alt+N chooses the reading, and N folds it back. The 24 men of the intervals face about, march back down them, and face front again on their stations.
+Figure&nbsp;51: The face-about reading: a block of 48 Spearmen in open order unfolds from 6 files to 12 (B); Alt+N chooses the reading, and N folds it back. The 24 men of the intervals face about, march back down them, and face front again on their stations.
 </figcaption>
 </figure>
 </div>
@@ -1514,7 +1529,7 @@ Figure&nbsp;50: The face-about reading: a block of 48 Spearmen in open order unf
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-file-doubling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;51: File-doubling in open order: duplicatio (N) folds the line into a deep column; explicatio (B) unfolds it back into a broad line.
+Figure&nbsp;52: File-doubling in open order: duplicatio (N) folds the line into a deep column; explicatio (B) unfolds it back into a broad line.
 </figcaption>
 </figure>
 </div>
@@ -1528,7 +1543,7 @@ Figure&nbsp;51: File-doubling in open order: duplicatio (N) folds the line into 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-explicatio-half-file-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;52: A block of 96 spearmen in open order, 6 files of 16, doubles its frontage to 12 files of 8, each man following a man he can see. The two middle files stand and each wing opens outward. The rear half of each file steps sideways into the interval on its outer side, then comes up it in column behind its half-file leader once the interval has opened where he is. The half-file leader slows his sideways step as he nears his new file’s line, within his own acceleration, rather than running on past it. The front rank ends within 2 mm of the line it stood on. No two men come closer than 1.49 m, centre to centre, where men in open order stand 1.8 m apart.
+Figure&nbsp;53: A block of 96 spearmen in open order, 6 files of 16, doubles its frontage to 12 files of 8, each man following a man he can see. The two middle files stand and each wing opens outward. The rear half of each file steps sideways into the interval on its outer side, then comes up it in column behind its half-file leader once the interval has opened where he is. The half-file leader slows his sideways step as he nears his new file’s line, within his own acceleration, rather than running on past it. The front rank ends within 2 mm of the line it stood on. No two men come closer than 1.49 m, centre to centre, where men in open order stand 1.8 m apart.
 </figcaption>
 </figure>
 </div>
@@ -1543,7 +1558,7 @@ Figure&nbsp;52: A block of 96 spearmen in open order, 6 files of 16, doubles its
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-explicatio-keys-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;53: Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to the alternate rank, <kbd>Alt+Shift+B</kbd> steps the side three times to the shield side, and <kbd>B</kbd> deals it on a block of 96 spearmen in open order.
+Figure&nbsp;54: Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to the alternate rank, <kbd>Alt+Shift+B</kbd> steps the side three times to the shield side, and <kbd>B</kbd> deals it on a block of 96 spearmen in open order.
 </figcaption>
 </figure>
 </div>
@@ -1566,7 +1581,7 @@ Figure&nbsp;53: Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> step
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-explicatio-files-first-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;54: Files first: 72 spearmen in open order, 9 files of 8, double to 18 files of 4 by every second man. Alt+B chooses the drill, Alt+Ctrl+Shift+B the opening, and B deals it. Each file opens out from the middle with all its men in it before its every second man steps in beside the man ahead of him.
+Figure&nbsp;55: Files first: 72 spearmen in open order, 9 files of 8, double to 18 files of 4 by every second man. Alt+B chooses the drill, Alt+Ctrl+Shift+B the opening, and B deals it. Each file opens out from the middle with all its men in it before its every second man steps in beside the man ahead of him.
 </figcaption>
 </figure>
 </div>
@@ -1580,7 +1595,7 @@ Figure&nbsp;54: Files first: 72 spearmen in open order, 9 files of 8, double to 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-explicatio-inward-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;55: The inward reading: a block of 64 infantry in open order, 8 files of 8, doubles to 16 files of 4. Each wing’s rear half-files step toward the middle into their intervals. Only the right-hand middle file stands, so the left flank steps out 5 files and the right 3, and the front rank keeps the line it stood on.
+Figure&nbsp;56: The inward reading: a block of 64 infantry in open order, 8 files of 8, doubles to 16 files of 4. Each wing’s rear half-files step toward the middle into their intervals. Only the right-hand middle file stands, so the left flank steps out 5 files and the right 3, and the front rank keeps the line it stood on.
 </figcaption>
 </figure>
 </div>
@@ -1594,7 +1609,7 @@ Figure&nbsp;55: The inward reading: a block of 64 infantry in open order, 8 file
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-explicatio-same-ground-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;56: On the same ground: a block of 48 infantry in loose order, 6 files of 8, doubles to 12 files of 4 and closes into normal order as each rear half-file comes up in the gap on the right of its own file. Every file leader keeps the ground he stood on, and the line keeps its length but for half a file’s old spacing on the right flank.
+Figure&nbsp;57: On the same ground: a block of 48 infantry in loose order, 6 files of 8, doubles to 12 files of 4 and closes into normal order as each rear half-file comes up in the gap on the right of its own file. Every file leader keeps the ground he stood on, and the line keeps its length but for half a file’s old spacing on the right flank.
 </figcaption>
 </figure>
 </div>
@@ -1609,7 +1624,7 @@ Figure&nbsp;56: On the same ground: a block of 48 infantry in loose order, 6 fil
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-file-doubling-asymmetric-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;57: Anchored explicatio (Shift+B) of a block in open order: the right flank stays fixed while the whole widen lands on the left.
+Figure&nbsp;58: Anchored explicatio (Shift+B) of a block in open order: the right flank stays fixed while the whole widen lands on the left.
 </figcaption>
 </figure>
 </div>
@@ -1632,7 +1647,7 @@ Figure&nbsp;57: Anchored explicatio (Shift+B) of a block in open order: the righ
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-form-up-modes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;58: Three regiments of different size — Spearmen (Tight, 0.45 m), Infantry (Normal, 0.9 m), Archers (Loose, 1.8 m) — box-selected and dragged into a flank line under the default equal-depth (space) split: each forms up to the same physical depth. The three densities now occupy genuinely different frontage, so the split is density-driven for all three, not only the Archers.
+Figure&nbsp;59: Three regiments of different size — Spearmen (Tight, 0.45 m), Infantry (Normal, 0.9 m), Archers (Loose, 1.8 m) — box-selected and dragged into a flank line under the default equal-depth (space) split: each forms up to the same physical depth. The three densities now occupy genuinely different frontage, so the split is density-driven for all three, not only the Archers.
 </figcaption>
 </figure>
 </div>
@@ -1647,7 +1662,7 @@ Figure&nbsp;58: Three regiments of different size — Spearmen (Tight, 0.45 m), 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-checkerboard-form-up-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;59: Four Infantry regiments, box-selected and dragged into a line under the checkerboard split: the 2nd and 4th land on the front row, the 1st and 3rd land behind them, each centred on a front-row gap.
+Figure&nbsp;60: Four Infantry regiments, box-selected and dragged into a line under the checkerboard split: the 2nd and 4th land on the front row, the 1st and 3rd land behind them, each centred on a front-row gap.
 </figcaption>
 </figure>
 </div>
@@ -1662,7 +1677,7 @@ Figure&nbsp;59: Four Infantry regiments, box-selected and dragged into a line un
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-echelon-form-up-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;60: Three Spearmen regiments, box-selected and dragged into a line under the echelon (right leads) split: the unit nearest the right flank advances furthest, the unit nearest the left flank trails, and the middle regiment splits the difference — a clean staggered diagonal.
+Figure&nbsp;61: Three Spearmen regiments, box-selected and dragged into a line under the echelon (right leads) split: the unit nearest the right flank advances furthest, the unit nearest the left flank trails, and the middle regiment splits the difference — a clean staggered diagonal.
 </figcaption>
 </figure>
 </div>
@@ -1680,7 +1695,7 @@ Figure&nbsp;60: Three Spearmen regiments, box-selected and dragged into a line u
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tray-formation-deploy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;61: Three Infantry regiments laid out in the tray as a quincunx (Line 1: unit, gap, unit; Line 2: gap, unit, gap), then box-selected and drag-deployed: the two Line-1 units land on the front with a gap between them, and the Line-2 unit sits behind in that gap.
+Figure&nbsp;62: Three Infantry regiments laid out in the tray as a quincunx (Line 1: unit, gap, unit; Line 2: gap, unit, gap), then box-selected and drag-deployed: the two Line-1 units land on the front with a gap between them, and the Line-2 unit sits behind in that gap.
 </figcaption>
 </figure>
 </div>
@@ -1695,7 +1710,7 @@ Figure&nbsp;61: Three Infantry regiments laid out in the tray as a quincunx (Lin
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-formation-preview-square-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;62: Move-order ghost preview: a unit forms Square, then marches under the hold-Space orders overlay. The destination ghost shows the real hollow-square footprint, matching the stance it is actually marching into.
+Figure&nbsp;63: Move-order ghost preview: a unit forms Square, then marches under the hold-Space orders overlay. The destination ghost shows the real hollow-square footprint, matching the stance it is actually marching into.
 </figcaption>
 </figure>
 </div>
@@ -1710,7 +1725,7 @@ Figure&nbsp;62: Move-order ghost preview: a unit forms Square, then marches unde
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-order-distance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;63: Order distance labels: the green move line shows the remaining march in metres, counting down as the regiment closes on its target.
+Figure&nbsp;64: Order distance labels: the green move line shows the remaining march in metres, counting down as the regiment closes on its target.
 </figcaption>
 </figure>
 </div>
@@ -1725,7 +1740,7 @@ Figure&nbsp;63: Order distance labels: the green move line shows the remaining m
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-slow-motion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;64: A marching unit visibly covers less ground per stretch of the clip as F5 steps through 50%, 25%, and 10% speed.
+Figure&nbsp;65: A marching unit visibly covers less ground per stretch of the clip as F5 steps through 50%, 25%, and 10% speed.
 </figcaption>
 </figure>
 </div>
@@ -1742,11 +1757,11 @@ Figure&nbsp;64: A marching unit visibly covers less ground per stretch of the cl
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fog-of-war-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;65: Toggling fog of war mid-battle with F7. Units outside sight range are hidden and leave fading ghost markers where last seen.
+Figure&nbsp;66: Toggling fog of war mid-battle with F7. Units outside sight range are hidden and leave fading ghost markers where last seen.
 </figcaption>
 </figure>
 </div>
-<p><kbd>F7</kbd> (or <strong>☰ Menu → Fog of war</strong>) switches fog of war on and off. It is off by default, so a battle looks exactly as before until you ask for it. With fog on, each of your units sees a disc around itself — 15 m for foot, 18 m for ranged units (archers and skirmishers), 21 m for cavalry on the default field — and an enemy unit whose center lies outside every one of those discs is not drawn. Your own units are always visible. An enemy you have seen and then lost leaves a <strong>ghost outline</strong> in its team color at the spot and facing it was last seen, fading over the next ten seconds. A standing “FOG OF WAR” indicator sits below the order-mode banner while fog is on. Fog affects what is drawn and leaves ghost markers. It does not alter the retreat boundary, and melee combat already underway is unaffected: a soldier already in melee contact keeps fighting whoever is there, fog or no fog — true whether the fight is close enough to resolve soldier by soldier or has zoomed out to a <a href="./tactics.html#fig-far-tier-missile">far-tier</a> exchange between the two formations as a whole — but that exemption is melee only, not “in weapon range” generally; a unit still at standoff distance, even one well within its own missile range, is a separate case (see below) regardless of tier: a volley re-checks whether the target is still sighted on every exchange, even one it was already trading fire with. The enemy AI’s own <em>decisions</em> honor the same fog you see when picking a FRESH target, though: an AI side can’t engage, or auto-march toward, an enemy none of its own units currently perceives, and reacts on the first AI decision after one of them does — the same visibility rules driving your own view, never an omniscient shortcut. The rule covers YOUR OWN units too, not just the enemy AI, wherever the game would otherwise auto-engage or auto-acquire a fresh target on your behalf. An idle ranged unit of yours holds its fire rather than loosing a volley at an enemy your side has not sighted, even one well within its bow’s reach — and a unit you put on <strong>Support</strong> won’t peel off to fire on, or chase, such an enemy near the ally it’s guarding either. Your own troops can’t newly shoot at, or newly give chase to, what your own fog is hiding from you. The same rule holds from the receiving end: enemy archers whose side has not sighted your unit are not loosing at it, so it doesn’t jog to get clear of that fire, or suffer the morale drain of missile fire it can’t answer. A unit sent against an enemy that then slips out of your side’s sight marches to where that enemy was last seen. If any of your units sees him on the way, it goes for him again. If it comes to the place and sees nobody, it halts there, or goes on with whatever you had told it to do next. Its panel reads “Looking for …” while it is on the way. The enemy’s units do the same with yours (<a href="#fig-where-he-was-last-seen" class="quarto-xref">Figure&nbsp;67</a>). An enemy unit left with nobody in view and nothing to do also goes to look for a unit of yours that its side has lost sight of (<a href="#fig-one-goes-to-look" class="quarto-xref">Figure&nbsp;68</a>). Only the nearest such unit goes, and a place found empty is not searched again until your unit is seen anew. A group you have handed over to its own officers (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>0</kbd>-<kbd>9</kbd>) does the same. A replay reproduces the initial fog state and every later toggle on playback, exactly as recorded, one made while the battle is paused before its first tick included. Hills block line of sight completely (terrain occlusion), while forests screen vision and attenuate effective sight range. The ground itself carries its own explored/unexplored state, normally driven by your own units’ sight discs and independent of where enemies stand. Unexplored ground (never covered by a friendly sight disc) renders as an opaque dark fill. Ground your units have explored but can no longer see is dimmed. Ground currently inside a friendly sight disc renders normally. The one exception: ground under an enemy you currently see also renders normally, even where it falls just outside every friendly’s own sight-disc test. Seeing that enemy also marks the ground under it explored, so once the enemy moves on that patch stays dimmed rather than going back to the dark unexplored fill. Explored ground never reverts to unexplored, even if every unit marches away from it. For tactical guidance on scouting screens, ghost staleness, and pursuit decisions, see <a href="./tactics.html#fog-of-war">Tactics</a>.</p>
+<p><kbd>F7</kbd> (or <strong>☰ Menu → Fog of war</strong>) switches fog of war on and off. It is off by default, so a battle looks exactly as before until you ask for it. With fog on, each of your units sees a disc around itself — 15 m for foot, 18 m for ranged units (archers and skirmishers), 21 m for cavalry on the default field — and an enemy unit whose center lies outside every one of those discs is not drawn. Your own units are always visible. An enemy you have seen and then lost leaves a <strong>ghost outline</strong> in its team color at the spot and facing it was last seen, fading over the next ten seconds. A standing “FOG OF WAR” indicator sits below the order-mode banner while fog is on. Fog affects what is drawn and leaves ghost markers. It does not alter the retreat boundary, and melee combat already underway is unaffected: a soldier already in melee contact keeps fighting whoever is there, fog or no fog — true whether the fight is close enough to resolve soldier by soldier or has zoomed out to a <a href="./tactics.html#fig-far-tier-missile">far-tier</a> exchange between the two formations as a whole — but that exemption is melee only, not “in weapon range” generally; a unit still at standoff distance, even one well within its own missile range, is a separate case (see below) regardless of tier: a volley re-checks whether the target is still sighted on every exchange, even one it was already trading fire with. The enemy AI’s own <em>decisions</em> honor the same fog you see when picking a FRESH target, though: an AI side can’t engage, or auto-march toward, an enemy none of its own units currently perceives, and reacts on the first AI decision after one of them does — the same visibility rules driving your own view, never an omniscient shortcut. The rule covers YOUR OWN units too, not just the enemy AI, wherever the game would otherwise auto-engage or auto-acquire a fresh target on your behalf. An idle ranged unit of yours holds its fire rather than loosing a volley at an enemy your side has not sighted, even one well within its bow’s reach — and a unit you put on <strong>Support</strong> won’t peel off to fire on, or chase, such an enemy near the ally it’s guarding either. Your own troops can’t newly shoot at, or newly give chase to, what your own fog is hiding from you. The same rule holds from the receiving end: enemy archers whose side has not sighted your unit are not loosing at it, so it doesn’t jog to get clear of that fire, or suffer the morale drain of missile fire it can’t answer. A unit sent against an enemy that then slips out of your side’s sight marches to where that enemy was last seen. If any of your units sees him on the way, it goes for him again. If it comes to the place and sees nobody, it halts there, or goes on with whatever you had told it to do next. Its panel reads “Looking for …” while it is on the way. The enemy’s units do the same with yours (<a href="#fig-where-he-was-last-seen" class="quarto-xref">Figure&nbsp;68</a>). An enemy unit left with nobody in view and nothing to do also goes to look for a unit of yours that its side has lost sight of (<a href="#fig-one-goes-to-look" class="quarto-xref">Figure&nbsp;69</a>). Only the nearest such unit goes, and a place found empty is not searched again until your unit is seen anew. A group you have handed over to its own officers (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>0</kbd>-<kbd>9</kbd>) does the same. A replay reproduces the initial fog state and every later toggle on playback, exactly as recorded, one made while the battle is paused before its first tick included. Hills block line of sight completely (terrain occlusion), while forests screen vision and attenuate effective sight range. The ground itself carries its own explored/unexplored state, normally driven by your own units’ sight discs and independent of where enemies stand. Unexplored ground (never covered by a friendly sight disc) renders as an opaque dark fill. Ground your units have explored but can no longer see is dimmed. Ground currently inside a friendly sight disc renders normally. The one exception: ground under an enemy you currently see also renders normally, even where it falls just outside every friendly’s own sight-disc test. Seeing that enemy also marks the ground under it explored, so once the enemy moves on that patch stays dimmed rather than going back to the dark unexplored fill. Explored ground never reverts to unexplored, even if every unit marches away from it. For tactical guidance on scouting screens, ghost staleness, and pursuit decisions, see <a href="./tactics.html#fog-of-war">Tactics</a>.</p>
 <div id="fig-ai-honors-fog" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ai-honors-fog-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1757,7 +1772,7 @@ Figure&nbsp;65: Toggling fog of war mid-battle with F7. Units outside sight rang
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ai-honors-fog-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;66: The enemy AI honors fog of war: a lone enemy unit issues no order while a player unit sits beyond its sight disc, then attacks on the first AI decision after the player marches that unit into view.
+Figure&nbsp;67: The enemy AI honors fog of war: a lone enemy unit issues no order while a player unit sits beyond its sight disc, then attacks on the first AI decision after the player marches that unit into view.
 </figcaption>
 </figure>
 </div>
@@ -1770,7 +1785,7 @@ Figure&nbsp;66: The enemy AI honors fog of war: a lone enemy unit issues no orde
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-where-he-was-last-seen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;67: Losing sight of a foe under fog of war: the red foot go at the blue horse, who trot off out of their sight. The foot march to where they last saw the horse and halt there. When the horse ride back into view, the foot go at them again.
+Figure&nbsp;68: Losing sight of a foe under fog of war: the red foot go at the blue horse, who trot off out of their sight. The foot march to where they last saw the horse and halt there. When the horse ride back into view, the foot go at them again.
 </figcaption>
 </figure>
 </div>
@@ -1783,7 +1798,7 @@ Figure&nbsp;67: Losing sight of a foe under fog of war: the red foot go at the b
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-one-goes-to-look-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;68: An enemy officer remembers a foe he has lost sight of: while the red archers shoot at two blue foot, the blue horse beyond them walk off out of sight. With the two foot down, the archers march to where the horse were last seen, find nobody and halt. Six more blue horse stand by at the bottom, beyond the archers’ sight, so that you can watch.
+Figure&nbsp;69: An enemy officer remembers a foe he has lost sight of: while the red archers shoot at two blue foot, the blue horse beyond them walk off out of sight. With the two foot down, the archers march to where the horse were last seen, find nobody and halt. Six more blue horse stand by at the bottom, beyond the archers’ sight, so that you can watch.
 </figcaption>
 </figure>
 </div>
@@ -1797,7 +1812,7 @@ Figure&nbsp;68: An enemy officer remembers a foe he has lost sight of: while the
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fog-terrain-occlusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;69: Terrain occlusion under fog of war: enemy units positioned behind hills are occluded until cavalry scouts advance past the shoulder to open an unobstructed line of sight.
+Figure&nbsp;70: Terrain occlusion under fog of war: enemy units positioned behind hills are occluded until cavalry scouts advance past the shoulder to open an unobstructed line of sight.
 </figcaption>
 </figure>
 </div>
@@ -1811,7 +1826,7 @@ Figure&nbsp;69: Terrain occlusion under fog of war: enemy units positioned behin
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fog-terrain-explored-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;70: The explored/unexplored terrain overlay: the field starts entirely dark, and a marching unit leaves a dimmed trail of explored-but-no-longer-visible ground behind it as it advances into still-unexplored territory.
+Figure&nbsp;71: The explored/unexplored terrain overlay: the field starts entirely dark, and a marching unit leaves a dimmed trail of explored-but-no-longer-visible ground behind it as it advances into still-unexplored territory.
 </figcaption>
 </figure>
 </div>
@@ -1830,7 +1845,7 @@ Figure&nbsp;70: The explored/unexplored terrain overlay: the field starts entire
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-charge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;71: Cavalry charge: two horse units, each with open ground before it, receive an attack order. They come on at a walk, quicken as they near, and strike at the gallop.
+Figure&nbsp;72: Cavalry charge: two horse units, each with open ground before it, receive an attack order. They come on at a walk, quicken as they near, and strike at the gallop.
 </figcaption>
 </figure>
 </div>
@@ -1856,7 +1871,7 @@ Figure&nbsp;71: Cavalry charge: two horse units, each with open ground before it
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-parade-ground-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;72: Parade Ground: the standard player line, with no enemy on the field. The three foot units are sent forward as one group and keep their line, and the horse follow with an order of their own.
+Figure&nbsp;73: Parade Ground: the standard player line, with no enemy on the field. The three foot units are sent forward as one group and keep their line, and the horse follow with an order of their own.
 </figcaption>
 </figure>
 </div>
@@ -1874,7 +1889,7 @@ Figure&nbsp;72: Parade Ground: the standard player line, with no enemy on the fi
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-all-teams-control-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;73: All-Teams Control: both the top (team 0) and bottom (team 1) lines box-selected and marched forward in turn, one commanded directly by the player just like the other.
+Figure&nbsp;74: All-Teams Control: both the top (team 0) and bottom (team 1) lines box-selected and marched forward in turn, one commanded directly by the player just like the other.
 </figcaption>
 </figure>
 </div>
@@ -1889,7 +1904,7 @@ Figure&nbsp;73: All-Teams Control: both the top (team 0) and bottom (team 1) lin
 <img src="media/forty-a-side-field.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-forty-a-side-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;74: Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
+Figure&nbsp;75: Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
 </figcaption>
 </figure>
 </div>
@@ -1900,7 +1915,7 @@ Figure&nbsp;74: Forty regiments a side at the start of a battle, each army in th
 <img src="media/custom-battle-setup.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-custom-battle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;75: Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many each side fields of every unit.
+Figure&nbsp;76: Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many each side fields of every unit.
 </figcaption>
 </figure>
 </div>
@@ -1916,7 +1931,7 @@ Figure&nbsp;75: Custom Battle Setup: forty regiments of Rome against forty of Ma
 <img src="media/faction-identity-hud-sparta.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-faction-formation-sparta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;76: A Spartan spear block at normal order: the control bar and the info panel both read <em>0.9 m (pyknosis)</em>, and the identity pair sits below the live-state block — <strong>Faction</strong> Sparta (Laconian), with <strong>Doctrine</strong> Phalanx Shock Push (othismos) on the line under it, at the panel’s scroll fold in this 720p frame.
+Figure&nbsp;77: A Spartan spear block at normal order: the control bar and the info panel both read <em>0.9 m (pyknosis)</em>, and the identity pair sits below the live-state block — <strong>Faction</strong> Sparta (Laconian), with <strong>Doctrine</strong> Phalanx Shock Push (othismos) on the line under it, at the panel’s scroll fold in this 720p frame.
 </figcaption>
 </figure>
 </div>
@@ -1926,7 +1941,7 @@ Figure&nbsp;76: A Spartan spear block at normal order: the control bar and the i
 <img src="media/faction-identity-hud-rome.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-faction-formation-rome-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;77: The same battle, a Roman maniple selected instead. Its shield wall reads <em>0.34 m Shield Wall (scuta undique)</em>; the Spartan army in the same clip stands a shield wall of its own, and that one reads <em>phalanx</em> — one stance, two names. <strong>Faction</strong> reads Rome (Latin / Roman), with the Manipular Line Rotation (acies triplex) doctrine on the line below it.
+Figure&nbsp;78: The same battle, a Roman maniple selected instead. Its shield wall reads <em>0.34 m Shield Wall (scuta undique)</em>; the Spartan army in the same clip stands a shield wall of its own, and that one reads <em>phalanx</em> — one stance, two names. <strong>Faction</strong> reads Rome (Latin / Roman), with the Manipular Line Rotation (acies triplex) doctrine on the line below it.
 </figcaption>
 </figure>
 </div>
