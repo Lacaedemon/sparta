@@ -251,6 +251,10 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_soldier_stamina.fill(clampf(u.far_stamina, 0.0, max_stamina)
 			if u.far_stamina >= 0.0 else max_stamina)
 	u.far_stamina = -1.0   # consumed; the bodies own the pool again
+	u._sim_soldier_cold = PackedFloat32Array()
+	if u.far_cold > 0.0:   # they may be at blows before ColdWater.step next runs
+		u._sim_soldier_cold.resize(n)
+		u._sim_soldier_cold.fill(u.far_cold)
 	u._sim_soldier_weapon_id = PackedInt32Array()
 	u._sim_soldier_weapon_id.resize(n)
 	u._sim_soldier_weapon_id.fill(u.weapon_type_id)

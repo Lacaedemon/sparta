@@ -132,6 +132,8 @@ func test_a_block_far_from_any_foe_keeps_its_cold_and_gets_colder_in_the_water()
 	cold = ColdWater.mean(u)
 	TierTransition.promote(u, 0, 77)
 	assert_almost_eq(ColdWater.mean(u), cold, 0.0001, "and its men step out with it")
+	assert_eq(u._sim_soldier_cold.size(), u.soldiers, "each of them at once, before the next step of the cold")
+	assert_lt(ColdWater.strength_of(u, 3), 1.0, "so a blow on that very tick is a cold man's")
 
 
 func test_the_longer_since_he_waded_the_warmer_he_is() -> void:
