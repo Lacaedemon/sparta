@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Documentation only: adds art sources to docs/asset-sources.md. Nothing in the game changes."
+}

@@ -91,13 +91,22 @@ ancient-warfare set. Summary here for one-stop browsing:
 | Source | Licence | Bundle? | Best for |
 | --- | --- | :---: | --- |
 | [Toen's Medieval Strategy Sprite Pack (16x16)](https://opengameart.org/content/toens-medieval-strategy-sprite-pack-v10-16x16) | CC0 | ✅ | soldiers, cavalry, siege, banners |
-| [Kenney](https://kenney.nl/assets) | CC0 | ✅ | UI panels/buttons, tiles, fonts, icons |
+| [Kenney](https://kenney.nl/assets) | CC0 ([terms](https://kenney.nl/support)) | ✅ | UI panels/buttons, tiles, fonts, icons; also low-poly 3D kits (the cartoon style may clash with a historical game) |
 | [OpenGameArt (CC0 filter)](https://opengameart.org/art-search-advanced?keys=&field_art_licenses_tid%5B%5D=4) | CC0 (verify each) | ✅ | terrain, tiles, props, sprites |
 | [game-icons.net](https://game-icons.net/) | CC-BY 3.0 | 🅰 | ability / unit / status icons (4000+) -- keep attribution |
 | [0 A.D.](https://play0ad.com/) art | CC-BY-SA 3.0 | 🅰 | ancient-warfare units, terrain, props -- keep attribution; `-SA` derivatives stay `-SA`. **Gated by PLAN.md's CC0-only stance** -- see [`related-games.md`](related-games.md) |
 | Liberated Pixel Cup (LPC) sets on OGA | CC-BY-SA 3.0 **or** GPL 3.0 | 🅰 | characters, terrain. **Use under CC-BY-SA** (attribution + share-alike on adapted art); **avoid the GPL option** -- GPL could force the *entire game* (code included) to be GPL-licensed. Prefer CC-BY-SA-only LPC forks. |
+| [Poly Haven](https://polyhaven.com/) | CC0 ([terms](https://polyhaven.com/license)) | ✅ | ground textures (grass, rock, riverbed, cliff); boulders, trees and a few arms as 3D models |
+| [ambientCG](https://ambientcg.com/) | CC0 ([terms](https://docs.ambientcg.com/license/)) | ✅ | ground textures (grass, rock, paving) |
+| [Horrd](https://horrd.com/) | per-asset (**varies**): CC0 for its own models, CC-BY 4.0 for many listed from others, GPL code for some generators (avoid those) ([terms](https://horrd.com/about/)) | ✅ / 🅰 | one search across its own models, Poly Haven, ambientCG and museum scans (e.g. a [Corinthian helmet](https://horrd.com/asset/other-cma-open-2024-63)) -- no soldiers; many models are heavy (one cypress is 133,924 triangles) |
+| [Sketchfab](https://sketchfab.com/) | per-model (**varies**): [Creative Commons](https://sketchfab.com/developers/download-api/guidelines), or a [Standard or Editorial licence](https://sketchfab.com/licenses) | ✅ / 🅰 / ⛔ | historical arms and armour as 3D models (e.g. a [gladius](https://sketchfab.com/3d-models/sword-of-tiberius-3b2b0f2e927d4c3eb80a07ec786e9668), CC-BY). **A free download can still be ⛔**: the Standard and Editorial licences forbid sharing the file on its own, and `NC` / `ND` are out |
+| [Blend Swap](https://blendswap.com/) | per-file Creative Commons (**varies**, [terms](https://blendswap.com/terms)) | ✅ / 🅰 / ⛔ | Blender models, including characters and weapons -- some are CC-BY-NC (⛔), so read each file's tag |
 | itch.io "free" packs | per-pack (**varies**) | 🅰 / ⛔ | read each pack's licence -- many are "free to use, no redistribution" (⛔) |
 | Pixabay / Freepik / stock | custom (not CC0) | ⛔ | reference / mood only |
+
+The CC-BY files on Horrd, Sketchfab and Blend Swap fall under the same CC0-only stance in `PLAN.md` as 0 A.D.'s art.
+The 3D models matter mostly for the planned 3D battle view (see [`3d-conversion-design.md`](3d-conversion-design.md)).
+Ground textures could also serve today's 2D battlefield.
 
 ---
 
