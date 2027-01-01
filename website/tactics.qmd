@@ -4701,6 +4701,26 @@ One order to march, passed by word along the line. It starts with the unit in th
 shouted out to each side, so the wings step off last.
 :::
 
+Every unit that has the word shouts it over to every neighbour in earshot.
+So it reaches a unit by the quickest way, which need not be the one through the fewest units:
+it takes a while to run along a long front, and short blocks close together pass it on sooner
+(@fig-word-spreads).
+Keep a small block within a shout of its neighbours, and it hears you almost as soon as they do.
+
+::: {#fig-word-spreads .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_spreads.jpg">
+  <source src="media/word_spreads.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An order for the small block on the right alone.
+It comes from one small block to the next, before the long front could have brought it there.
+:::
+
 ::: {#fig-word-comes-back .demo}
 ```{=html}
 <video class="demo-video" controls muted loop playsinline preload="metadata"
