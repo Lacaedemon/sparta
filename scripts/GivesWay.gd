@@ -37,12 +37,23 @@ static func _goes_before(m: Unit, u: Unit) -> bool:
 	return m.soldiers < u.soldiers or m.soldiers == u.soldiers and m.uid < u.uid
 
 
-## Whether `f` still has `u`, who gives way to it, before it on its march: short of its mark, that is. One who stands
-## beyond that, close by it, would keep `f` off it by standing on.
+## Whether `f` still has `u`, who gives way to it, before it on its march: short of its mark, or on the leg it
+## walks to get there, which may lead another way. One who stands beyond the mark, close by it, would keep `f` off
+## it by standing on.
 static func _still_comes(f: Unit, u: Unit) -> bool:
-	return f != null and _marches(f) and _marches(u) and not _waits_at_a_ford(f) \
-			and (u.position - f.position).dot(f.move_target - f.position) > 0.0 \
-			and (f.move_target - u.position).dot(f.move_target - f.position) > 0.0
+	if f == null or not _marches(f) or not _marches(u) or _waits_at_a_ford(f):
+		return false
+	var way: Vector2 = f.move_target - f.position
+	return (u.position - f.position).dot(way) > 0.0 and (f.move_target - u.position).dot(way) > 0.0 \
+			or _on_his_leg(f, u)
+
+
+## Whether the men of `u` stand on the ground that those of `f` go over on the leg of its way it walks now.
+static func _on_his_leg(f: Unit, u: Unit) -> bool:
+	var leg: Vector2 = GuideWay.mark(f) - f.position
+	var box: Rect2 = u._ground_box if u._ground_box.has_area() else u._march_box
+	return leg != Vector2.ZERO and box.has_area() \
+			and KeepBehind.room_behind(f, u, leg.normalized(), f._formation_local_half_extents(), box) < leg.length()
 
 
 static func _waits_at_a_ford(u: Unit) -> bool:

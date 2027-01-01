@@ -138,7 +138,7 @@ res://test/unit/test_gap_off_line.gd	270
 res://test/unit/test_gap_turns.gd	23
 res://test/unit/test_general.gd	0
 res://test/unit/test_give_ground_order.gd	0
-res://test/unit/test_gives_way.gd	773
+res://test/unit/test_gives_way.gd	850
 res://test/unit/test_giving_ground.gd	85
 res://test/unit/test_goes_as_turned.gd	403
 res://test/unit/test_goes_in.gd	147

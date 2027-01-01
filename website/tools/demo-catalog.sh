@@ -214,6 +214,7 @@ DEMOS=(
   "line_goes_aslant|demos/inputs/a-line-goes-aslant-2140.json|30|320|720|input"
   "line_keeps_front|demos/inputs/line-sent-on-a-slant-2140.json|30|510|720|input"
   "friends_meet_head_on|demos/inputs/two-columns-meet-2285.json|30|1370|720|input"
+  "friends_beside_a_hill|demos/inputs/beside-a-hill-2559.json|30|1230|720|input"
   "round_by_the_flank|demos/inputs/thirty-round-sixty-by-the-flank-2396.json|30|1200|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
   "past_spearmen_and_rock|demos/inputs/past-spearmen-and-rock-2137.json|30|840|720|input"

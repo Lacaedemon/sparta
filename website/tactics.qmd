@@ -4249,6 +4249,7 @@ Two friendly units that march at each other both halt as they come up on each ot
 The one with fewer men goes first, since it has the shorter way round.
 Where the two stand too close for it to wheel, it keeps its front and goes off by the flank, past the end of the other (@fig-round-by-the-flank).
 The other stands until it has gone by, and then marches straight on.
+Two that march side by side do the same where the way of one round a hill bends across the other (@fig-friends-beside-a-hill).
 At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
 One that has come over goes on before one that stands in its way and has yet to cross.
 No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
@@ -4358,6 +4359,21 @@ The 30 have no room to wheel there, so they go off by the flank, past the end of
 
 Two friendly infantry units march at each other.
 The smaller goes round the larger, which stands until it has gone by.
+:::
+
+::: {#fig-friends-beside-a-hill .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/friends_beside_a_hill.jpg">
+  <source src="media/friends_beside_a_hill.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry and archers march off together past a hill, and the archers' way round it bends toward the infantry.
+The infantry stands until the archers have gone by ahead of it, and then marches on.
 :::
 
 ::: {#fig-files-fall-back .demo}

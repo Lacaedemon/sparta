@@ -1,0 +1,194 @@
+{
+  "_comment": "Infantry and archers march off together past a hill. The archers' way bends left round it, toward the infantry, and the two hold back for each other. The infantry stands, as the larger, until the archers have gone by ahead of it, and both come to their marks. Before, each stood for good from about tick 480.",
+  "seed": "2559",
+  "drill": true,
+  "map": {
+    "field": [
+      1400,
+      1200
+    ],
+    "terrain": [
+      {
+        "kind": "block",
+        "rect": [
+          875,
+          430,
+          120,
+          130
+        ]
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 560,
+      "y": 220,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 40
+    },
+    {
+      "team": 0,
+      "type": "Archers",
+      "x": 800,
+      "y": 220,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 24
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 720,
+      "y": 620,
+      "zoom": 0.85
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "box": {
+        "from": [
+          380,
+          90
+        ],
+        "to": [
+          1000,
+          380
+        ]
+      }
+    },
+    {
+      "tick": 60,
+      "rmb_click": [
+        800,
+        1000
+      ]
+    }
+  ],
+  "state": [
+    40,
+    600,
+    700,
+    1000,
+    1500,
+    2400
+  ],
+  "expect": [
+    {
+      "tick": 40,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        560,
+        220
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 40,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        800,
+        220
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 600,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        568,
+        313
+      ],
+      "tol": 15
+    },
+    {
+      "tick": 600,
+      "uid": 0,
+      "field": "current_speed",
+      "max": 2.0
+    },
+    {
+      "tick": 700,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        750,
+        422
+      ],
+      "tol": 30
+    },
+    {
+      "tick": 1000,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        590,
+        446
+      ],
+      "tol": 25
+    },
+    {
+      "tick": 1000,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        750,
+        569
+      ],
+      "tol": 25
+    },
+    {
+      "tick": 1500,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        763,
+        718
+      ],
+      "tol": 30
+    },
+    {
+      "tick": 2400,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        680,
+        1000
+      ],
+      "tol": 6
+    },
+    {
+      "tick": 2400,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        920,
+        1000
+      ],
+      "tol": 6
+    },
+    {
+      "tick": 2400,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 2400,
+      "uid": 1,
+      "field": "state",
+      "value": "IDLE"
+    }
+  ]
+}
