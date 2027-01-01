@@ -3596,7 +3596,7 @@ from its own Archers regiment due north.
 The left block faces the arrows and its shields cover them, while the right block
 is turned east and its flank is bare.
 Watch the two soldier counts diverge:
-the facing block loses 5 to 14 of its 60 men, and the turned one 19 to 28.
+the facing block loses 4 to 14 of its 60 men, and the turned one 19 to 28.
 :::
 
 ::: {#fig-arrows-from-three-sides .demo}
