@@ -20,9 +20,10 @@ func after_each() -> void:
 	PathField.active_mounted = null
 
 
-## A river 10 m across and `depth` m deep, over the whole field from y = 300, with `fords`, and the blocks
-## `specs` on it. Returns the units, in order.
-func _start(fords: Array, specs: Array, depth: float = 1.9, terrain: Array = [], rolls: int = 77) -> Array[Unit]:
+## A river 10 m across and `depth` m deep, over the whole field from y = 300, with `fords`, its water running at
+## `current_mps`, and the blocks `specs` on it. Returns the units, in order.
+func _start(fords: Array, specs: Array, depth: float = 1.9, terrain: Array = [], rolls: int = 77,
+		current_mps: float = 0.0) -> Array[Unit]:
 	Replay.forced_seed = rolls
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = specs.all(func(s: Dictionary) -> bool: return s["team"] == 0)
@@ -30,7 +31,7 @@ func _start(fords: Array, specs: Array, depth: float = 1.9, terrain: Array = [],
 	_battle.field = Rect2(0, 0, 1100, 900)
 	_battle.terrain = terrain
 	_battle.rivers.assign(RiverMap.parse([{"rect": [0, 300, 1100, 200], "flow": "x", "depth_m": depth,
-			"bank_rise_m": 0.2, "bank_run_m": 0.5, "shelf_m": 4.3, "fords": fords}])["rivers"])
+			"bank_rise_m": 0.2, "bank_run_m": 0.5, "shelf_m": 4.3, "fords": fords, "current_mps": current_mps}])["rivers"])
 	_battle.scenario = specs
 	add_child(_battle)
 	for _i in range(5):

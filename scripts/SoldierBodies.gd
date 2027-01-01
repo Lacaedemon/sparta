@@ -150,6 +150,7 @@ static func seed(unit: Unit) -> void:
 	# place: the last bodies' readings go with them, though as many men stand in their stead.
 	unit._sim_felt = []
 	unit._sim_compression = PackedFloat32Array()
+	unit._sim_held_fast = PackedByteArray()
 	unit._sim_to_place = PackedVector2Array()
 	# Nor have they a step behind them, or a rout or a chase to come back from.
 	unit._pos_at_step = PackedVector2Array()

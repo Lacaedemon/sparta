@@ -4,6 +4,7 @@ extends RefCounted
 ## the named limits to how deep they will, which a map chooses from. Lengths are converted once here, at load.
 
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
+const GRAVITY_MPS2 := 9.81
 const TABLE_PATH := "res://data/wading.json"
 const BODIES := ["foot", "mounted"]
 const BODY_KEYS := ["leg_drag_width_m", "trunk_height_m", "trunk_drag_width_m"]
@@ -20,10 +21,10 @@ static func shipped() -> Dictionary:
 	return _cache
 
 
-## Validate `raw` into {drag, bodies: {foot, mounted}, limits: {id: {foot, mounted}}, default_limit}, or
+## Validate `raw` into {drag, push, bodies: {foot, mounted}, limits: {id: {foot, mounted}}, default_limit}, or
 ## {error: String} naming the first problem.
 static func parse_table(raw: Dictionary) -> Dictionary:
-	for key in ["water_density_kg_m3", "muscle_efficiency"]:
+	for key in ["water_density_kg_m3", "muscle_efficiency", "bottom_hold"]:
 		if not _positive(raw.get(key)):
 			return {"error": "'%s' must be a positive number" % key}
 	var out: Dictionary = {"bodies": {}, "limits": {}, "default_limit": str(raw.get("default_limit", ""))}
@@ -32,6 +33,10 @@ static func parse_table(raw: Dictionary) -> Dictionary:
 	var per_metre: float = WorldScaleRef.M_PER_WU
 	out["drag"] = 0.5 * float(raw["water_density_kg_m3"]) / float(raw["muscle_efficiency"]) \
 			* per_metre * per_metre * per_metre * per_metre
+	# The water's push on a square metre at a metre a second, over the most that a body's feet hold for each
+	# kilogram on them, restated the same way (Wading.footing).
+	out["push"] = out["drag"] * float(raw["muscle_efficiency"]) \
+			/ (float(raw["bottom_hold"]) * GRAVITY_MPS2)
 	for id in BODIES:
 		var b = raw["bodies"].get(id) if raw.get("bodies") is Dictionary else null
 		if not (b is Dictionary) or not BODY_KEYS.all(func(k): return _positive(b.get(k))):

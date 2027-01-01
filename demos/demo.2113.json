@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/cancelled-as-they-draw-off-2113.json",
+  "caption": "Forty horse on cycle charge strike a body of swordsmen and begin to draw off. The player then cancels the attack. The riders used to turn back into the swordsmen at once, with no run behind them. Now they ride on until they have room for a full run, and stand there.",
+  "fixed_fps": 30,
+  "max_frames": 510,
+  "fps": 15,
+  "width": 720
+}

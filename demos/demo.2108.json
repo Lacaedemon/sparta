@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/press-stop-column-2108.json",
+  "caption": "Press stop (part of #2108): a deep block drives a small one against a rock wall, and the small block routs along the rock with the deep block after it. A man held fast by the rock, or by a tree or boulder, is held only the way he cannot go, and a man held by a foe against him every way: a man pressing on a man held fast, the way the held man cannot go, goes no faster that way than the held man goes, and none that way if the held man is coming back against him, so a file driven into men held fast stops down its length, while a man passing along the rock face goes on. While the blocks fight at arm's length nothing changes. Measured on Windows, where the late fight can differ from the Linux recording: on this seed run the game is the same as without the press stop to tick 969, and from the rout at tick 1140 the most compressed man bears at most 1534 units of compression, against 2596 without it (rout and both peaks read every 30 ticks); on four of five seed runs the press is lighter; on the fifth the peak comes before the runs part, so it does not test the stop. On one Windows seed run the small block's remnant, out of contact, rallies near the end of the clip when its rout runs out; on the others it runs on.",
+  "fixed_fps": 30,
+  "max_frames": 900,
+  "fps": 15,
+  "width": 720
+}

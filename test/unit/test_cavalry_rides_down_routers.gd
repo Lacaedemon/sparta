@@ -13,6 +13,8 @@ extends GutTest
 ## SoldierPursuitStep via SoldierTakeUp, which catches them whatever the regiment's gait: issue
 ## a real attack order here and the test stops measuring the regiment's gait.)
 
+const Perception = preload("res://scripts/Perception.gd")
+
 ## Ticks the runners get to break and get going before the horse is set on them: their lead
 ## is then past the sprint window, so the chase is decided by the pursuit gait alone.
 const HEAD_START: int = 120
@@ -207,6 +209,7 @@ func _pursuit_pace(gap: float, auto_acquired: bool, trot_only: bool,
 	if fog:
 		# Battle never fogs a battle whose teams are all script-controlled.
 		battle.all_teams_control = false
+		Perception.record_contacts(battle._fog_contacts, [staged[2]], {staged[2].uid: true}, 0)   # seen once
 	var cav: Unit = staged[1]
 	var inf: Unit = staged[2]
 	assert_not_null(cav, "the cavalry is on the field")
@@ -263,8 +266,9 @@ func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
 
 
 func test_an_unseen_rout_does_not_draw_the_canter() -> void:
-	# Under fog of war a committed quarry is kept after it slips out of sight. Its rout must
-	# not show in the horse's pace until the horse's side sees it, or the canter is a tell.
+	# Under fog of war a quarry that slips out of sight is looked for where he was last seen
+	# (SoughtFoe). His rout must not show in the horse's pace until the horse's side sees it,
+	# or the canter is a tell.
 	# The same chase with fog off canters (the control that the staging reaches the canter).
 	var open: Dictionary = await _pursuit_pace(600.0, false, false)
 	assert_true(open["routing"], "with fog off the committed quarry reads as routing")

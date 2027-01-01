@@ -811,7 +811,7 @@ func test_ai_decisions_replay_identically_with_fog_active() -> void:
 # tier exactly: Unit._think's melee-in-contact branch has no perception check at all
 # (committed or fresh), while its ranged-fire-at-standoff branch re-checks
 # _enemy_is_perceived every tick with no "already committed" carve-out -- only the
-# melee/chase branch's `target_enemy != null` half is the disclosed exception. So a ranged
+# melee/chase branch's `target_enemy != null` half has none (SoughtFoe.tend runs first). So a ranged
 # far-tier exchange must keep re-checking too, even for a target it was already fighting.
 # FarTierCombat.engaged_target is called DIRECTLY here (no physics ticks): the fields under
 # test (tier, state, target_enemy) are set immediately after the battle spawns, so nothing
@@ -917,7 +917,7 @@ func test_far_tier_engaged_target_drops_an_already_committed_ranged_target_once_
 	# re-checks perception every tick regardless of commitment, matching the near tier's own
 	# ranged-fire-at-standoff branch (Unit._think, ~line 2832), whose _enemy_is_perceived
 	# check carries no "already committed" carve-out at all -- only the melee/chase branch's
-	# `target_enemy != null` half is the disclosed exception.
+	# `target_enemy != null` half has none (SoughtFoe.tend runs first).
 	Settings.set_fog_of_war_session(true)
 	Replay.forced_seed = 588
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
@@ -1312,24 +1312,22 @@ func test_fog_team_scan_is_reused_by_a_gate_asking_the_same_team_in_the_same_fra
 	var enemy: Unit = _team_units(1)[0]
 	assert_eq(battle._fog_scan_calls, 0, "no scan has run yet -- no tick has been processed")
 
-	battle._tick_fog()   # the rendering pass' own scan for fog_team
+	battle._tick_fog()   # each side's sight is worked out, and what it saw written down
 
-	assert_eq(battle._fog_scan_calls, 1, "the rendering pass scanned once, as always")
+	assert_eq(battle._fog_scan_calls, 2, "one scan for each side")
 
 	var perceives_own_team: bool = battle.ai_team_perceives(0, enemy)   # asks about fog_team
 
-	assert_eq(battle._fog_scan_calls, 1,
+	assert_eq(battle._fog_scan_calls, 2,
 		"a gate asking about fog_team in the same frame _tick_fog already scanned for " +
 		"reuses that result rather than paying for a second identical scan")
 	assert_false(perceives_own_team,
 		"sanity check: the enemy is ~1050 wu away, well beyond default sight, so the " +
 		"reused result correctly reports it as unperceived")
 
-	battle.ai_team_perceives(1, enemy)   # asks about a DIFFERENT team
+	battle.ai_team_perceives(1, enemy)   # asks about the other side
 
-	assert_eq(battle._fog_scan_calls, 2,
-		"a different team's own ask still pays for its own scan -- only the fog_team " +
-		"duplicate is eliminated, not every scan")
+	assert_eq(battle._fog_scan_calls, 2, "the other side's asks reuse its scan just the same")
 
 
 # --- BUG: restore_snapshot must also clear ai_team_perceives' own cache -------------------

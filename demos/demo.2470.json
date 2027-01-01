@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This only changes how many groups the coverage tests run in and their recorded times. The game does not change, so there is nothing to film."
+}
