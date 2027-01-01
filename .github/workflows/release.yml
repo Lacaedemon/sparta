@@ -21,9 +21,8 @@ on:
       - 'v*'
   workflow_dispatch:
 
-# Needs write access to publish release assets.
 permissions:
-  contents: write
+  contents: read
 
 env:
   # rcodesign (apple-codesign) release used to sign/notarize macOS builds from
@@ -69,6 +68,9 @@ jobs:
     needs: library
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Needs write access to publish release assets.
+    permissions:
+      contents: write
     env:
       # GitHub Actions does not allow the `secrets` context in step-level `if:`
       # conditionals — only in `env:`, `with:`, and `run:` (see
