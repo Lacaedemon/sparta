@@ -999,7 +999,7 @@ var _fallback_mirror_x: bool = false
 var deploy_facing: Vector2 = Vector2.ZERO
 ## The files it is to form up on at its mark, as `deploy_facing` is the way it is to face there, when it
 ## had no room to take that front where it stood (WidensAtMark); 0 when it has the front it was ordered.
-## It stays once the unit is there, and its men form on it (WidensAtMark.forming). Each order to form up sets it.
+## It stays while its men form on it there (WidensAtMark.forming), until the block is given another front.
 var front_at_mark: int = 0
 # A commanded heading held throughout a move order so the unit translates toward
 # its target WITHOUT turning to face travel -- the side-step maneuver (a small
@@ -7270,6 +7270,8 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	var old_files: int = UnitFormation.frontage(self)
 	FilesFallBack.forget(self)   # the front the order gives is the block's now
+	if deploy_facing == Vector2.ZERO:
+		front_at_mark = 0   # it has been to its mark: this is another front than the one it took there
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
 	var marching: bool = explicatio_drill != UnitFormation.ExplicatioDrill.NONE \
 			and MarchingExplicatio.can(self, old_files, target_files, explicatio_ground)
@@ -11470,6 +11472,8 @@ func couple_transit_active(count: int) -> bool:
 ## Drop every in-transit flag (see _couple_transit).
 func clear_couple_transit() -> void:
 	_couple_transit = PackedByteArray()
+	if deploy_facing == Vector2.ZERO:
+		front_at_mark = 0   # its men stand on the front it took at its mark
 	_couple_transit_until_tick = -1
 
 

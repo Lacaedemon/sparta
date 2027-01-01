@@ -67,6 +67,12 @@ func test_two_side_by_side_both_march_off_and_stand_on_their_new_fronts() -> voi
 		await get_tree().physics_frame
 		took += 1
 	assert_lt(took, 400, "they all stand there within seven seconds")
+	assert_eq(units[1].front_at_mark, 0, "and that front is the block's own now")
+	units[1].front_at_mark = FILES
+	units[1].set_frontage(FILES - 4)
+	assert_eq(units[1].front_at_mark, 0, "a later front is not the one it took at its mark")
+	units[1].set_frontage(FILES)
+	assert_false(WidensAtMark.forming(units[1]), "nor is that one, given again")
 
 
 func test_rock_beside_the_block_bars_the_wider_front() -> void:
