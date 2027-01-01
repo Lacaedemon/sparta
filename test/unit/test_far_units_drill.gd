@@ -33,7 +33,7 @@ func _until_done(made: Array, order: Callable) -> float:
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	order.call(made[0])
 	var had_men: bool = false
-	for t in 1500:
+	for t in 2400:   # a countermarch opens out first, man by man
 		await get_tree().physics_frame
 		if u.tier == FormationTier.FAR:
 			if had_men:
