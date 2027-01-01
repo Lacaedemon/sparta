@@ -617,7 +617,11 @@ feeding army composition and the battle's spawn tables), its **campaign
 structures** (encampments, siegeworks, depots, forts), and its **saga
 buildings** (town/city structures, for #428's settlements). A campaign JSON
 references a period pack; a saga fixes one for its whole arc. Validation
-stays in the loader (lint-and-reject, like `parse_map` today). Rosters
+stays in the loader (lint-and-reject, like `parse_map` today).
+A first slice of the unit roster is in: a campaign file may give each faction a `roster`,
+the types its provinces raise, in order.
+Period packs, structures and buildings are still to come.
+Rosters
 reference the battle layer's `LoadoutRegistry` types so a faction's spear
 line is the same object in both layers.
 

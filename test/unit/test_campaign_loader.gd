@@ -7,6 +7,7 @@ const CampaignLoader = preload("res://scripts/campaign/CampaignLoader.gd")
 const Campaigns = preload("res://scripts/campaign/Campaigns.gd")
 const CampaignCalendar = preload("res://scripts/campaign/CampaignCalendar.gd")
 const CampaignProjection = preload("res://scripts/campaign/CampaignProjection.gd")
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 
 
 func _valid_raw() -> Dictionary:
@@ -65,6 +66,33 @@ func test_an_army_can_be_given_regiment_by_regiment() -> void:
 	assert_eq(CampaignLoader.parse_map(_valid_raw())["provinces"][1]["regiments"], [
 		{"type": "Spearmen", "count": 140, "morale": 100.0, "training": 0.75},
 		{"type": "Infantry", "count": 120, "morale": 100.0, "training": 0.5}], "\"army\": 2 raises two of the line")
+
+
+func test_a_province_raises_its_army_off_its_factions_roster() -> void:
+	var raw := _valid_raw()
+	raw["factions"][1]["roster"] = ["Cavalry", "Archers"]
+	raw["provinces"][1]["army"] = 3
+	var types := func(province: Dictionary) -> Array:
+		return province["regiments"].map(func(r: Dictionary) -> String: return r["type"])
+	var m := CampaignLoader.parse_map(raw)
+	assert_eq(types.call(m["provinces"][1]), ["Cavalry", "Archers", "Cavalry"], "in turn, and round again")
+	assert_eq(types.call(m["provinces"][0]), CampaignArmyRef.LINE.slice(0, 3) as Array, "no roster: the default line")
+
+
+func test_rejects_a_roster_that_is_none() -> void:
+	for roster: Variant in [[], "Cavalry", ["Elephants"], [3], [null]]:
+		var raw := _valid_raw()
+		raw["factions"][0]["roster"] = roster
+		assert_true(CampaignLoader.parse_map(raw).is_empty(), str(roster))
+
+
+func test_the_gallic_war_gives_each_side_its_own_regiments() -> void:
+	var types := {}
+	for p: Dictionary in CampaignLoader.load_map("res://data/campaigns/gallic_war.json")["provinces"]:
+		for r: Dictionary in p["regiments"]:
+			types.get_or_add(p["owner"], {})[r["type"]] = true
+	assert_false(types[0].has("Spearmen") or types[1].has("Spearmen"), "only the Germans stand in a phalanx")
+	assert_true(types[2].has("Spearmen") and not types[2].has("Archers"), "and they have no archers")
 
 
 func test_rejects_regiments_that_are_none() -> void:

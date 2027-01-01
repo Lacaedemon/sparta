@@ -1,10 +1,11 @@
 {
   "name": "Gallic War",
   "blurb": "Rome vs the Gallic tribes, with the Germanic tribes watching from across the Rhine. Conquer every province to win.",
+  "_rosters": "Who each side had is from Caesar's Gallic War and Strabo; how many of each is this map's own choice. Rome: legions, with Numidian and Cretan archers (2.7) and allied horse. The Gauls: horse who fought better than their foot (Strabo 4.4.2), and a great number of archers (7.31). The Germans: 6,000 horse, each with a picked man on foot beside him (1.48), and foot who closed up in a phalanx (1.52), here the Spearmen. Each list is laid out so that an army of the usual size has horse at the end of its line.",
   "factions": [
-    { "name": "Rome", "color": "#5c85db" },
-    { "name": "Gallic Tribes", "color": "#d15c52" },
-    { "name": "Germanic Tribes", "color": "#5fa869" }
+    { "name": "Rome", "color": "#5c85db", "roster": ["Infantry", "Archers", "Infantry", "Infantry", "Cavalry"] },
+    { "name": "Gallic Tribes", "color": "#d15c52", "roster": ["Cavalry", "Infantry", "Infantry", "Archers", "Cavalry"] },
+    { "name": "Germanic Tribes", "color": "#5fa869", "roster": ["Cavalry", "Spearmen", "Infantry", "Cavalry"] }
   ],
   "rulers": [
     { "name": "Julius Caesar", "trait": "aggressive" },
