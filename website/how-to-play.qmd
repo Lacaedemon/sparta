@@ -44,6 +44,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Group-order mode | <kbd>X</kbd> cycles focused ↔ distributed (<kbd>Shift</kbd> + <kbd>X</kbd> cycles the other way) · or **control bar** --- spreads a multi-unit attack across nearby enemies, or a multi-unit relief across nearby engaged friendlies ([passage of lines](tactics.qmd#passage-of-lines)) |
 | Relieve a friendly | **Right-click** an engaged friendly outside the selection --- the fresh unit takes over the fight and the tired one falls back. With several fresh units selected and distributed mode on, each pairs with its own nearby engaged friendly instead of piling onto the one clicked |
 | Add waypoint | **Shift + Right-click** (chain several move points). A unit sent back the way it came [turns about first](tactics.qmd#fig-there-and-back) |
+| March in line | <kbd>Alt+L</kbd> makes units you send off together wait for each other, so that they stay level (press again for each at its own pace). See [Tactics](tactics.qmd#march-in-line) |
 | Order that waits for the signal | <kbd>Alt+G</kbd> makes the next order wait (press again, or <kbd>Esc</kbd>, to take that back) · <kbd>Alt+Shift+G</kbd> gives the signal to the selection, or to every unit that waits when none is selected. See [Tactics](tactics.qmd#on-the-signal) |
 | Order stance | <kbd>H</kbd> hold · <kbd>F</kbd> flank · <kbd>R</kbd> rear · <kbd>K</kbd> skirmish · <kbd>G</kbd> support · <kbd>J</kbd> cycle charge · <kbd>Esc</kbd> clear |
 | Set stance in place | <kbd>Ctrl</kbd> + a stance key writes that stance on the selection immediately --- no move/attack order needed |
@@ -2488,6 +2489,24 @@ What is left of each regiment after a battle goes back to the campaign:
   that are left.
 - A regiment that comes through a fight has learnt from it, and its training goes up.
 - An army that stays where it is for a turn gets part of its morale back.
+
+**Each side raises its own kinds of regiment**, and in *The Gallic War* they are these:
+
+::: {#tbl-campaign-rosters}
+
+| Side | Its regiments | The source |
+| --- | --- | --- |
+| Rome | Mostly infantry, with some archers and a little cavalry. | Caesar had Numidian and Cretan archers with his legions (*Gallic War* 2.7). |
+| Gallic tribes | Infantry, with about one regiment of horse to two of foot, and some archers. | Gauls fought better on horseback than on foot (Strabo 4.4.2), and had a great many archers (*Gallic War* 7.31). |
+| Germanic tribes | Nearly half cavalry, with spearmen and infantry, and no archers. | They brought 6,000 horsemen against Caesar (*Gallic War* 1.48), and their foot closed up in a phalanx (1.52). |
+
+The regiments of each side in *The Gallic War*.
+Who each side had is from the sources, and how many of each is the game's own choice.
+:::
+
+Spearmen stop cavalry, and only the Germans have them here.
+A province goes on raising the kinds it began with, whoever holds it.
+In *The Four Kingdoms* all sides raise the same.
 
 **Your provinces raise new men.** At the end of your turn each province raises a fifth of the army it began the war with,
 or half of that if you conquered it.

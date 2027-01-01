@@ -4292,6 +4292,7 @@ func _think(delta: float) -> void:
 		# elsewhere in this tick. Intermediate waypoints pop on position alone, so a queued
 		# route rolls through each corner at pace instead of halting leg by leg, unless the
 		# next leg goes back the way it came (NextLeg.goes_back).
+		MarchInLine.step(self, delta)
 		var on_last_leg: bool = not _has_queued_move_leg()
 		# A block keeping on its men marches by its guide (guide_route): the march is done when he
 		# has walked it (SoldierKeepingGuide.arrived), and `position` only reads where the men are.
@@ -5250,7 +5251,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	var goes_first: Unit = FordTurn.waits_for(self, point) if orderly else null
 	if goes_first != null:
 		_held_up_by = goes_first.uid
-	if goes_first != null or over_water and not round_by.is_finite() and RiverCrossing.at_the_brink(self, dir):
+	if goes_first != null or orderly and MarchInLine.stands(self) or over_water and not round_by.is_finite() and RiverCrossing.at_the_brink(self, dir):
 		_current_speed = 0.0   # the front men stand; each man sheds his own way at his own rate
 		state = State.MOVING
 		_moved_last_frame = true
@@ -12994,6 +12995,8 @@ func order_summary() -> String:
 				dest = "At waypoint" if _has_queued_move_leg() else "Arriving"
 			if legs > 0:
 				dest += " (+%d waypoint%s)" % [legs, "" if legs == 1 else "s"]
+			if MarchInLine.stands(self):
+				dest += ", halted for its neighbour"
 			return dest
 		if state == State.FIGHTING:
 			return "Engaged"

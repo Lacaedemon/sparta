@@ -31,6 +31,8 @@ static func _decode_order(o: Dictionary) -> Dictionary:
 	for key in ["knockback_indefinite", "between_steps", "on_signal"]:
 		if o.has(key):
 			entry[key] = bool(o[key])
+	if o.has("abreast"):
+		entry["abreast"] = (o["abreast"] as Array).map(func(uid: Variant) -> int: return int(uid))
 	if o.has("form_up_group"):
 		entry["form_up_group"] = int(o["form_up_group"])
 	if o.has("walk_advance_toggle"):

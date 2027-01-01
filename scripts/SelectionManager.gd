@@ -256,6 +256,8 @@ var _armed_knockback_indefinite: bool = false
 var _armed_reinforce: int = BattleRef.ReinforceAxis.NONE
 # The next march, attack or dragged line waits for the signal (SignalOrders); a further leg leaves it armed.
 var _armed_on_signal: bool = false
+# Units ordered to march together keep level with each other (MarchInLine), until the player takes it back.
+var _in_line: bool = false
 
 # Deterministic cursor injection. Normally null (the cursor follows the live OS mouse). A
 # demo-recording tool or a test sets a world position here so the selection/order logic and
@@ -447,6 +449,9 @@ func _dispatch_key(event: InputEventKey) -> bool:
 			_give_signal()
 		else:
 			_arm_on_signal()
+		return true
+	if event.alt_pressed and _is_key(event, KEY_L):
+		_toggle_in_line()
 		return true
 	if event.alt_pressed and event.shift_pressed and _is_key(event, KEY_N):
 		_step_close_order()
@@ -792,10 +797,23 @@ func _issue_order(world_pos: Vector2, append: bool = false, gait: int = -1) -> v
 	if uids.size() > 1 and (enemy != null or relief_click):
 		group_attack = _group_attack_mode
 	_battle.enqueue_order(uids, world_pos, target_uid, _armed_mode, group_attack, gait,
-			_armed_knockback_indefinite, reinforce, on_signal)
+			_armed_knockback_indefinite, reinforce, on_signal, _line_of(uids) if target_uid < 0 else [])
 	if on_signal:
 		_armed_on_signal = false
 	Sfx.play(&"order")
+
+
+## Whether units ordered off together from now on march in line, or each at its own pace.
+func _toggle_in_line() -> void:
+	_in_line = not _in_line
+	if _hud != null:
+		_hud.flash_message("Units sent off together march in line, each waiting for its neighbours" if _in_line
+				else "Units sent off together march each at its own pace")
+
+
+## Those of `uids` who are to keep level with each other on the march they are given: all, or none.
+func _line_of(uids: Array) -> Array:
+	return uids.duplicate() if _in_line and uids.size() > 1 else []
 
 
 ## The next order waits until the general gives the signal. The same key again takes that back.
@@ -931,10 +949,11 @@ func _issue_form_up(a: Vector2, b: Vector2, by_selection_order: bool = false) ->
 	if slices.size() > 1:
 		group_id = _next_form_up_group_id
 		_next_form_up_group_id += 1
+	var line: Array = _line_of(slices.map(func(s: Dictionary) -> int: return s["unit"].uid))
 	for slice in slices:
 		_battle.enqueue_form_up([slice["unit"].uid], slice["center"], face, slice["files"],
 				_armed_mode, _armed_knockback_indefinite, group_id,
-				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)), _armed_on_signal)
+				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)), _armed_on_signal, line)
 	_armed_on_signal = false
 	Sfx.play(&"order")
 

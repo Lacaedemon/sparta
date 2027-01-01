@@ -193,6 +193,7 @@ res://test/unit/test_man_perception.gd	0
 res://test/unit/test_man_perception_cost.gd	2
 res://test/unit/test_march_gains_speed.gd	1
 res://test/unit/test_march_held.gd	198
+res://test/unit/test_march_in_line.gd	165
 res://test/unit/test_march_keeps_ordered_pace.gd	41
 res://test/unit/test_march_near_mark.gd	148
 res://test/unit/test_march_round_friends.gd	2987

@@ -1,0 +1,46 @@
+{
+  "_comment": "Four blocks of swordsmen are sent north together in line (Alt+L). The block on the right of the picture has a bog in its way. Its neighbour halts for it, and the other two as they see their own neighbour halt; then all go on.",
+  "seed": "21351",
+  "drill": true,
+  "map": {"field": [1700, 1400], "terrain": [{"kind": "slow", "rect": [1130, 640, 300, 330], "ground": "swampy_bog", "speed": 1.0}]},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 440, "y": 1180, "facing": [0, -1], "count": 72},
+    {"team": 0, "type": "Infantry", "x": 710, "y": 1180, "facing": [0, -1], "count": 72},
+    {"team": 0, "type": "Infantry", "x": 990, "y": 1180, "facing": [0, -1], "count": 72},
+    {"team": 0, "type": "Infantry", "x": 1280, "y": 1180, "facing": [0, -1], "count": 72}
+  ],
+  "camera": [{"tick": 0, "x": 860, "y": 780, "zoom": 0.72}],
+  "steps": [
+    {"tick": 12, "box": {"from": [340, 1060], "to": [1420, 1300]}},
+    {"tick": 45, "key": "L", "alt": true},
+    {"tick": 70, "rmb_click": [855, 420]},
+    {"tick": 95, "click": [860, 960]}
+  ],
+  "state": [50, 1050, 1100, 1180, 1300, 1500, 2300],
+  "expect": [
+    {"tick": 50, "uid": 0, "field": "position", "value": [440, 1180], "tol": 2},
+    {"tick": 50, "uid": 1, "field": "position", "value": [710, 1180], "tol": 2},
+    {"tick": 50, "uid": 2, "field": "position", "value": [990, 1180], "tol": 2},
+    {"tick": 50, "uid": 3, "field": "position", "value": [1280, 1180], "tol": 2},
+    {"tick": 1050, "uid": 2, "field": "halted_in_line", "value": true},
+    {"tick": 1100, "uid": 1, "field": "halted_in_line", "value": true},
+    {"tick": 1180, "uid": 0, "field": "halted_in_line", "value": true},
+    {"tick": 1180, "uid": 3, "field": "state", "value": "MOVING"},
+    {"tick": 1300, "uid": 0, "field": "position", "value": [440, 754], "tol": 20},
+    {"tick": 1300, "uid": 1, "field": "position", "value": [710, 760], "tol": 20},
+    {"tick": 1300, "uid": 2, "field": "position", "value": [990, 755], "tol": 20},
+    {"tick": 1300, "uid": 3, "field": "position", "value": [1280, 766], "tol": 20},
+    {"tick": 1500, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 1500, "uid": 1, "field": "state", "value": "MOVING"},
+    {"tick": 1500, "uid": 2, "field": "state", "value": "MOVING"},
+    {"tick": 1500, "uid": 3, "field": "state", "value": "MOVING"},
+    {"tick": 2300, "uid": 0, "field": "position", "value": [440, 420], "tol": 6},
+    {"tick": 2300, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 2300, "uid": 1, "field": "position", "value": [710, 420], "tol": 6},
+    {"tick": 2300, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 2300, "uid": 2, "field": "position", "value": [990, 420], "tol": 6},
+    {"tick": 2300, "uid": 2, "field": "state", "value": "IDLE"},
+    {"tick": 2300, "uid": 3, "field": "position", "value": [1280, 420], "tol": 6},
+    {"tick": 2300, "uid": 3, "field": "state", "value": "IDLE"}
+  ]
+}

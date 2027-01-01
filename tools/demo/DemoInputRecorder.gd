@@ -368,6 +368,8 @@ func _start_battle() -> void:
 		_battle.terrain = _map["terrain"]
 	if _map.has("rivers"):
 		_battle.rivers = _map["rivers"]
+	if _map.has("rises"):
+		_battle.rises = _map["rises"]
 	if _map.has("wading_limit"):
 		_battle.wading_limit = _map["wading_limit"]
 	if _map.has("spawn_lines"):
@@ -765,6 +767,8 @@ func _build_snapshot(tick: int) -> Dictionary:
 		var waits_to: String = _battle.signal_words(_battle.unit_by_uid(int(rec["uid"])))
 		if waits_to != "":
 			rec["at_signal"] = waits_to
+		if MarchInLine.stands(_battle.unit_by_uid(int(rec["uid"]))):
+			rec["halted_in_line"] = true
 		if _battle.unit_by_uid(int(rec["uid"])).is_general:
 			rec["has_general"] = true
 	if _tells_selected:

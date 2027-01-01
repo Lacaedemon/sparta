@@ -167,6 +167,11 @@ script under `demos/inputs/`:
     Cold water weakens the men who stand in it, and a river without this key chills nobody.
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
 
+  - `rises` lays hills that men can climb: `[{"rect": [x, y, w, h], "height_m": 1.2, "crown": 0.1}]`.
+    Each is an oval inside its `rect` (world units), and `crown` is the share of the way out that is level ground on top (0 if left out).
+    The block is refused where a slope would pass 0.45 m in a metre.
+    `demos/inputs/over-the-rise-2134.json` uses one.
+
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
   the distance in metres between the two spawn lines, which is where the two armies' front ranks stand (the default map's is 18 m).
   Team 0's line stays put,
