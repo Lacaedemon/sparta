@@ -19,7 +19,7 @@ const PATIENCE := 4.0
 
 ## One tick of `u` on the march: its leader halts, stands or goes on.
 static func step(u: Unit, delta: float, halts_ahead: float = HALTS_AHEAD, level: float = LEVEL,
-		patience: float = PATIENCE) -> void:
+		patience: float = PATIENCE, out_of_lane: float = OUT_OF_LANE) -> void:
 	if u.current_order == null or u.current_order.abreast.is_empty():
 		return
 	var order: Order = u.current_order
@@ -30,7 +30,7 @@ static func step(u: Unit, delta: float, halts_ahead: float = HALTS_AHEAD, level:
 		order.halted_in_line = 0.0
 		return
 	var lag: float = to_go(behind) - to_go(u)
-	if _has_parted(u, behind) or order.halted_in_line >= patience and not stands(behind) \
+	if _has_parted(u, behind, out_of_lane) or order.halted_in_line >= patience and not stands(behind) \
 			and order.line_lag - lag < level:
 		order.abreast = order.abreast.filter(func(uid: int) -> bool: return uid != behind.uid)
 		order.halted_in_line = 0.0
@@ -76,9 +76,9 @@ static func neighbours(u: Unit) -> Array:
 
 ## Whether `m`, left behind by `u`, goes round something, by a way with a turn in it or off its own lane. The
 ## line parts there for the rest of the march: to stand beside it would bar its way.
-static func _has_parted(u: Unit, m: Unit) -> bool:
+static func _has_parted(u: Unit, m: Unit, out_of_lane: float) -> bool:
 	return m.marches_on_guide() and not GuideWay.on_last_leg(m) \
-			or absf((_place(m) - m.position).cross((_place(u) - u.position).normalized())) > OUT_OF_LANE
+			or absf((_place(m) - m.position).cross((_place(u) - u.position).normalized())) > out_of_lane
 
 
 ## How far `u` has still to go to its place in the line, by every leg it was given.
