@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-f1620455ee3469612bd983a81cc55867.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-90844dec286a5b0640a11a8868529adb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -580,150 +580,154 @@ Table&nbsp;1: Battle controls: selection, orders, formations, drill maneuvers, a
 <td><strong>Shift + Right-click</strong> (chain several move points). A unit sent back the way it came <a href="./tactics.html#fig-there-and-back">turns about first</a></td>
 </tr>
 <tr class="even">
+<td>Order that waits for the signal</td>
+<td><kbd>Alt+G</kbd> makes the next order wait (press again, or <kbd>Esc</kbd>, to take that back) · <kbd>Alt+Shift+G</kbd> gives the signal to the selection, or to every unit that waits when none is selected. See <a href="./tactics.html#on-the-signal">Tactics</a></td>
+</tr>
+<tr class="odd">
 <td>Order stance</td>
 <td><kbd>H</kbd> hold · <kbd>F</kbd> flank · <kbd>R</kbd> rear · <kbd>K</kbd> skirmish · <kbd>G</kbd> support · <kbd>J</kbd> cycle charge · <kbd>Esc</kbd> clear</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Set stance in place</td>
 <td><kbd>Ctrl</kbd> + a stance key writes that stance on the selection immediately — no move/attack order needed</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Rank relief (discipline)</td>
 <td><kbd>I</kbd> toggles rank cycling for the selection (on by default; see <a href="./tactics.html#rank-cycling-trained-units">Tactics</a>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Draw the other carried weapon</td>
 <td><kbd>Shift+I</kbd> re-equips the selection to the second weapon its soldiers carry, and back again. Only some troops carry a second one — legionaries deploy holding the gladius with a pilum stowed, spearmen carry a secondary sidearm blade beside their spear, and cavalry carry a lance sidearm beside their spatha (see <a href="./tactics.html#drawing-the-other-weapon">Tactics</a>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Formation</td>
 <td><kbd>T</kbd> (cycles 0.9 m / 0.45 m locked / 1.8 m / 0.45 m Square on foot; cavalry shows 2 × 6 m / 1 × 3 m locked / 4 × 12 m on the same axis; <kbd>Shift</kbd> + <kbd>T</kbd> cycles the other way) · or <strong>control bar</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Anti-cavalry square</td>
 <td><kbd>O</kbd> jumps straight to Square / orbis (press again to drop back to Normal) · or click <strong>0.45 m Square</strong> in the control bar</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Schiltron</td>
 <td><kbd>Shift</kbd> + <kbd>O</kbd> jumps straight to Schiltron, the harder-bracing anti-cavalry variant (press again to drop back to Normal) · or click <strong>0.45 m Schiltron</strong> in the control bar</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Shielded stances</td>
 <td><kbd>L</kbd> shield wall · <kbd>U</kbd> testudo (each toggles back to Normal) · or click <strong>0.34 m Shield Wall</strong> / <strong>0.27 m Testudo</strong> in the control bar menu</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Line width</td>
 <td><kbd>[</kbd> narrower · <kbd>]</kbd> wider, or <strong>drag a flank grip</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>File-doubling</td>
 <td><kbd>B</kbd> explicatio (broader + shallower) · <kbd>N</kbd> duplicatio (narrower + deeper) · <kbd>Shift+B</kbd> / <kbd>Ctrl+B</kbd> anchored explicatio (right / left flank held fixed) · <kbd>Alt+B</kbd> / <kbd>Alt+Shift+B</kbd> / <kbd>Alt+Ctrl+B</kbd> / <kbd>Alt+Ctrl+Shift+B</kbd> choose the explicatio’s drill / side / ground / opening (each press steps to the next reading; the control bar shows the choice) · <kbd>Alt+N</kbd> choose how <kbd>N</kbd> marches the men back when it undoes an explicatio (walk / face about; the control bar shows it) · <kbd>Alt+Shift+N</kbd> choose what a drill does when ordered to a block in close order (open out first / refuse)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Drill turn in place</td>
 <td><kbd>V</kbd> about-face (180°) · <kbd>Q</kbd> quarter-turn left · <kbd>E</kbd> quarter-turn right</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Turn and unfold (combo)</td>
 <td><kbd>Shift+Q</kbd> quarter-turn left then explicatio · <kbd>Shift+E</kbd> quarter-turn right then explicatio (the frontage doubles across the NEW facing)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Countermarch (exelismos)</td>
 <td><kbd>Shift+V</kbd> Choral/Persian (same ground) · <kbd>Ctrl+V</kbd> Macedonian (withdraw) · <kbd>Ctrl+Shift+V</kbd> Laconian (advance)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Wheel (hinge on a flank)</td>
 <td><kbd>Z</kbd> wheel left · <kbd>C</kbd> wheel right (swings 90° about the standing flank file)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Nudge (small step, holds facing)</td>
 <td><kbd>←</kbd> side-step left · <kbd>→</kbd> side-step right · <kbd>↑</kbd> forward-step · <kbd>↓</kbd> back-step (a few metres each)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Disengage and step back</td>
 <td><kbd>Ctrl</kbd> + <kbd>↓</kbd> on a unit currently in melee: breaks contact and steps back a short distance, holding facing</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Merge selected units</td>
 <td><kbd>M</kbd></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Reinforce a friendly (doubling numbers)</td>
 <td><kbd>Shift</kbd> + <kbd>M</kbd> arms insertion by files, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> arms insertion by ranks; then <strong>right-click</strong> the friendly regiment to file into. The selection marches up behind it and its men step into the host’s files or ranks, widening or deepening the host (up to doubling for an equal-strength reserve — see <a href="./tactics.html#reinforcement-insertion">Tactics</a>). <kbd>Esc</kbd> clears the arm</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Control groups</td>
 <td><kbd>Ctrl</kbd> + <kbd>0</kbd>-<kbd>9</kbd> bind · <kbd>0</kbd>-<kbd>9</kbd> recall. Binding a selection that’s exactly the combined membership of one or more other groups (no partial overlap, no extras) nests those groups under the new one, so recalling it always reflects whatever its nested groups currently hold</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Delegate to AI subcommander</td>
 <td><kbd>Ctrl</kbd>+<kbd>Shift</kbd> + <kbd>0</kbd>-<kbd>9</kbd> hands the selection to AI subcommander group <em>N</em> (press again on the same selection to take it back); any explicit order to a delegated unit reclaims it immediately – see <a href="./tactics.html#player-delegation">Tactics</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Distance legend</td>
 <td><strong>☰ Menu → Distance legend</strong> toggles the map-scale bar (top-left, on by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Order distance labels</td>
 <td><strong>☰ Menu → Order distance labels</strong> toggles the metric distance shown on each order line in the hold-<kbd>Space</kbd> survey (on by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Unit speed labels</td>
 <td><strong>☰ Menu → Unit speed labels</strong> shows each unit’s current speed in metres/second above it in the hold-<kbd>Space</kbd> survey (off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Soldier IDs (selected unit, zoom in)</td>
 <td><strong>☰ Menu → Soldier IDs (selected unit, zoom in)</strong> draws each soldier’s per-body index over a selected unit at figure LOD (zoomed in); a developer debug visual (off by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Engaged-soldier highlight</td>
 <td><strong>☰ Menu → Engaged-soldier highlight</strong> tints a unit’s currently-engaged soldiers (the ones the sim actually treats as melee/contact candidates this tick) a distinct color, for every unit, at any zoom; a developer debug visual (off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Position-anchor marker</td>
 <td><strong>☰ Menu → Position-anchor marker</strong> draws a small dot at each unit’s <code>position</code> – the middle of its front and ranks, which in a fight goes where its men go; a developer debug visual (off by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Combat state rings</td>
 <td><strong>☰ Menu → Combat state rings</strong> draws subtle coloured rings around units during combat (red for engaged, orange for routing; off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Frame rate</td>
 <td><strong>☰ Menu → Show frame rate</strong> toggles a counter showing render FPS and the live simulation tick rate (ticks/s, which reads below the 60 Hz target if a large battle can’t keep up); <strong>☰ Menu → Frame rate corner…</strong> picks which screen corner it renders in (top-left by default, off by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Unit card tray</td>
 <td><kbd>F1</kbd> or the <strong>Tray</strong> button beside <strong>☰ Menu</strong> (or <strong>☰ Menu → Unit card tray</strong>) shows a panel for organizing your units into named battle lines. Each line is a fixed-width grid of cells (<strong>+ Line</strong>/<strong>- Line</strong> and <strong>+ Column</strong>/<strong>- Column</strong> resize it) – a cell can be empty, so a line can leave gaps for a quincunx/checkerboard-style offset against the line below it. Drag a card onto another cell to swap the two (an empty target cell just moves the card there), or use its arrow buttons for the same moves – a lone unit always has an empty neighbor cell to shift into. Click a line’s name to select every unit in it at once. Check <strong>Tray formation placement</strong> to deploy that grid onto the field with a form-up drag (Line 1 = front rank; see <a href="#deploy-from-the-unit-card-tray">Deploy from the unit card tray</a>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Pan camera</td>
 <td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrow keys / screen edges (all four arrows nudge instead while a unit is selected; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> always pans)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Zoom</td>
 <td><strong>Mouse wheel</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Show all orders + formation preview</td>
 <td>hold <kbd>Space</kbd></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Active pause</td>
 <td><kbd>P</kbd> (or <kbd>Shift</kbd> + <kbd>Space</kbd>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Slow motion (100% → 50% → 25% → 10%, <kbd>Shift</kbd> reverses)</td>
 <td><kbd>F5</kbd></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Fog of war</td>
 <td><kbd>F7</kbd> or <strong>☰ Menu → Fog of war</strong> hides every enemy unit outside your own units’ sight radii and leaves a fading ghost outline where each was last seen. A “FOG OF WAR” indicator shows while it’s on (off by default) – see <a href="#fog-of-war">Fog of war</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>All shortcuts (this list, in-game)</td>
 <td><kbd>?</kbd> (Shift + <kbd>/</kbd>) or <strong>☰ Menu → Shortcuts</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Quit to Main Menu</td>
 <td><strong>☰ Menu → Quit to Main Menu</strong> leaves the battle immediately and returns to the Main Menu — the only way out of a <a href="#parade-ground">Parade Ground</a> drill, which never auto-ends</td>
 </tr>
@@ -1075,13 +1079,13 @@ Figure&nbsp;23: Moving wheel vs.&nbsp;the standing route: a cavalry line two ran
 </figcaption>
 </figure>
 </div>
-<p><strong>Countermarch (exelismos, <kbd>Shift+V</kbd> / <kbd>Ctrl+V</kbd> / <kbd>Ctrl+Shift+V</kbd>).</strong> All three variants share the about-face’s <kbd>V</kbd> key, the same way <kbd>Shift+O</kbd> shares <kbd>O</kbd> with the anti-cavalry square — every plain letter hotkey is already claimed elsewhere. Unlike the conversio (every man turns in place, keeping his own spot) or the wheel (a hinge swing on one flank), a countermarch reverses which end of the line faces the enemy by marching <strong>files</strong> through and around each other: the files countermarch past their own file-mates so a genuine full-strength rank always ends up leading, instead of whichever partial or depleted rank happened to be trailing after a plain about-face. The three historical variants (Asclepiodotus, <em>Tactica</em> 10; Aelian, <em>Tactica Theoria</em> 27–28) differ only in where the whole regiment ends up:</p>
+<p><strong>Countermarch (exelismos, <kbd>Shift+V</kbd> / <kbd>Ctrl+V</kbd> / <kbd>Ctrl+Shift+V</kbd>).</strong> All three variants share the about-face’s <kbd>V</kbd> key, the same way <kbd>Shift+O</kbd> shares <kbd>O</kbd> with the anti-cavalry square — every plain letter hotkey is already claimed elsewhere. Unlike the conversio (every man turns in place, keeping his own spot) or the wheel (a hinge swing on one flank), a countermarch turns each <strong>file</strong> round on itself: the file fronts the other way and its leader still leads it. The file leaders are the best men, so they still meet the enemy first. Each man does it by going past the men of his own file, through the interval beside it. Asclepiodotus (<em>Tactica</em> 10) and Aelian (<em>Tactica Theoria</em> 27–28) describe three kinds. They differ in who goes where:</p>
 <ul>
-<li><kbd>Shift+V</kbd> <strong>Choral/Persian</strong> — reverses facing on the very ground the unit already stands on, the in-place counterpart to the conversio.</li>
-<li><kbd>Ctrl+V</kbd> <strong>Macedonian</strong> — reverses facing <em>and</em> gives ground, one file’s depth. The block ends before its old front, away from a foe who has come up behind it. Aelian warns that it looks like flight.</li>
-<li><kbd>Ctrl+Shift+V</kbd> <strong>Laconian</strong> — reverses facing <em>and</em> gains ground, one file’s depth. The block ends behind its old rear, nearer to the foe behind it, so it looks like a charge.</li>
+<li><kbd>Shift+V</kbd> <strong>Choral/Persian</strong> — reverses facing on the very ground the unit already stands on, the in-place counterpart to the conversio. The file leader goes down to where the last man stood, and the file follows him round.</li>
+<li><kbd>Ctrl+V</kbd> <strong>Macedonian</strong> — reverses facing <em>and</em> gives ground, one file’s depth. The block ends before its old front, away from a foe who has come up behind it. The file leader faces about where he stands. Each man behind him goes past him and stands behind the man he followed before. Aelian warns that it looks like flight.</li>
+<li><kbd>Ctrl+Shift+V</kbd> <strong>Laconian</strong> — reverses facing <em>and</em> gains ground, one file’s depth. The block ends behind its old rear, nearer to the foe behind it, so it looks like a charge. The file leader goes back past his whole file, and each man follows once he has gone by.</li>
 </ul>
-<p>A block in close order whose rear rank is short opens out to open order before it countermarches, so its files have room to pass each other. “Drills ordered in close order”, under file-doubling, describes the opening and how to turn it off.</p>
+<p>A block in close order opens out to open order before it countermarches, so that a man has room to pass between two files, and it stays in open order afterwards. In open order a block six men deep takes about 20 seconds. Horsemen, squares and foot whose men keep no files still countermarch as one body: they face about, reform and march. “Drills ordered in close order”, under file-doubling, describes the opening and how to turn it off.</p>
 <p>All four drills fire from a standstill only: a unit that is marching, fighting, or already mid-maneuver carries on, and tells you why it does not drill. A unit with no foe within about 30 m does not drill either. While one runs, the info panel reports it (“About-facing”, “Quarter-turning”, “Wheeling”, “Countermarching (Macedonian)”), and any fresh order cancels the drill where it stands.</p>
 <div id="fig-countermarch" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -1093,7 +1097,7 @@ Figure&nbsp;23: Moving wheel vs.&nbsp;the standing route: a cavalry line two ran
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-countermarch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;24: Countermarch (exelismos): three identical regiments, each commanded through a different variant. Left, Choral/Persian reverses facing on the same ground; middle, Macedonian reverses facing and withdraws; right, Laconian reverses facing and advances — the same about-face, but three different outcomes for where the line ends up.
+Figure&nbsp;24: Countermarch (exelismos): three regiments of spearmen in open order, each commanded through a different variant and each done man by man. Left, Choral/Persian: the file leader goes round to where the last man stood and the file follows him. Middle, Macedonian: the leader faces about where he stands and his file forms behind him, so the block withdraws. Right, Laconian: the leader goes back past his whole file and the men follow him, so the block advances.
 </figcaption>
 </figure>
 </div>
@@ -1474,7 +1478,7 @@ Figure&nbsp;48: 63 archers between two friendly units are told to double their f
 </figure>
 </div>
 <p>Press <kbd>N</kbd> for <strong>duplicatio</strong>: alternate files tuck in behind their neighbours, so the frontage halves and the depth doubles — a wide line folds into a deep, narrow column, good for punching through or squeezing down a lane. Nobody teleports: in a duplicatio the soldiers walk to their new slots, and in an explicatio each follows the man he can see, so either reshape takes a moment to settle. Explicatio can’t widen past a single rank, and duplicatio bottoms out at one file.</p>
-<p><strong>Drills ordered in close order.</strong> Three drills march men between files or through the block: the explicatio, the duplicatio that undoes it, and the countermarch of a block whose rear rank is short. Bingham’s note on Aelian 29.3 (<em>The Tactiks of Aelian</em>, 1616, p.&nbsp;134) says the doubling “must be done in open order”. In normal or tight order, a shield wall or a testudo, men have no room to pass between each other. So a block standing that close first opens out to loose order at its old width, and then does the drill. A block that widened on the same ground and still stands in normal order is the exception: undoing that widen takes the inserted men back out of the gaps, which opens the block by itself. With rock in the way of one wing only, the file beside the rock stands, and the block opens and widens away from it (<a href="#fig-open-away-from-rock" class="quarto-xref">Figure&nbsp;49</a>). Every man keeps his place in his file as it opens, behind the man ahead of him, and the info panel reads “Opening order” with the drill’s name. A march, a fight or another order, a change of formation included, cancels the opening and the drill with it. No source says what a commander does with a closer block, so this is the game’s own reading. Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill and says why. Each press steps between the two, and a message names the choice.</p>
+<p><strong>Drills ordered in close order.</strong> Three drills march men between files or through the block: the explicatio, the duplicatio that undoes it, and the countermarch. Bingham’s note on Aelian 29.3 (<em>The Tactiks of Aelian</em>, 1616, p.&nbsp;134) says the doubling “must be done in open order”. In normal or tight order, a shield wall or a testudo, men have no room to pass between each other. So a block standing that close first opens out to loose order at its old width, and then does the drill. A block that widened on the same ground and still stands in normal order is the exception: undoing that widen takes the inserted men back out of the gaps, which opens the block by itself. With rock in the way of one wing only, the file beside the rock stands, and the block opens and widens away from it (<a href="#fig-open-away-from-rock" class="quarto-xref">Figure&nbsp;49</a>). Every man keeps his place in his file as it opens, behind the man ahead of him, and the info panel reads “Opening order” with the drill’s name. A march, a fight or another order, a change of formation included, cancels the opening and the drill with it. No source says what a commander does with a closer block, so this is the game’s own reading. Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill and says why. Each press steps between the two, and a message names the choice.</p>
 <div id="fig-open-away-from-rock" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-open-away-from-rock-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
