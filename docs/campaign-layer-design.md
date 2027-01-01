@@ -189,8 +189,8 @@ Going in: no terrain (the battlefield is
 on the map the fight happens), no weather or season, no commander.
 Coming out:
 no distinction between troops killed and captured.
-The map says how long the battle took, but the campaign clock is not charged
-for it yet.
+The map says how long the battle took, and the campaign clock is charged for it,
+whether it was fought out or settled on the map.
 
 ### Determinism today
 

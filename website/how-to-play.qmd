@@ -2478,8 +2478,12 @@ The campaign clock's controls. Time pauses on its own when a campaign is won.
 :::
 
 Speed changes how fast the days pass, never what happens in them, so the same moves
-play out identically at 1x and at 8x. Time freezes for the whole world while a
-tactical battle is fought and picks up where it left off when you return.
+play out identically at 1x and at 8x.
+
+**A battle takes time.**
+The whole world waits while you fight one.
+When you return, the clock goes on by as long as the battle lasted: a battle of six minutes costs every realm six minutes, so "Day 1, 00:00" becomes "Day 1, 00:06".
+Battles settled on the map are charged in the same way, your rivals' among them.
 
 Turn order still decides who moves: the clock is the timeline the campaign layer's
 later phases hang march times, supply, and truce expiry on, so for now it counts the
