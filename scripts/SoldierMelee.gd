@@ -529,6 +529,7 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 			if i < unit._sim_to_place.size():
 				unit._sim_to_place.remove_at(i)   # and his way to his place
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame
+			GeneralInRanks.reaped(unit, i)   # and which of them is the general
 			unit._sim_soldier_hp.remove_at(i)
 			if i < unit._sim_steer.size():
 				unit._sim_steer.remove_at(i)   # keep the steering array index-aligned

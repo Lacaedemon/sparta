@@ -21,6 +21,7 @@ const SECTIONS := {
 	"tray_row_order_placement": "gameplay",
 	"fog_of_war": "gameplay",
 	"order_carriage": "gameplay",
+	"general_stands": "gameplay",
 	"model_general": "gameplay",
 	"fps_corner": "camera",
 }

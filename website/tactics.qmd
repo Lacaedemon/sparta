@@ -4585,8 +4585,9 @@ It hears the call two seconds later, from the trumpeter of the block beside it.
 
 #### What a call cannot say
 
-An order the trumpet or the flag cannot carry goes by rider instead. Your
-general stands behind the middle of your line as it deploys. The enemy's general has to send
+An order the trumpet or the flag cannot carry goes by rider instead.
+Your general stands behind the middle of your line as it deploys, or [in the ranks](#where-the-general-stands) if you choose so.
+The enemy's general has to send
 word too. His orders name a place or a man to support, which no trumpet or flag can say, so
 they go by rider, or by word along the line where you chose that.
 Where you chose whichever suits, he uses both.
@@ -4666,6 +4667,58 @@ sets off first.
 
 One order to march, passed by word along the line. It starts with the unit in the middle and is
 shouted out to each side, so the wings step off last.
+:::
+
+#### Where the general stands
+
+A purple disc in a ring of its side's color marks each general.
+Orders set out from him, and your units' messages go to him.
+Choose where both generals stand in the same menu, under *Where orders travel*:
+
+::: {#tbl-general-stands}
+
+| Choice | Where he is | What it means |
+|---|---|---|
+| Behind the line (the default) | Behind the middle of his army as it deployed | Nobody can strike him, and he does not move. |
+| On the right | In the front rank of the unit on the right, at its right-hand end | The leader's place in a Spartan army ([Xenophon, *Constitution of the Lacedaemonians* 11.9](https://cts.perseids.org/read/greekLit/tlg0032/tlg010/perseus-eng2/11.9-12.7)). An order takes longest to reach the far end. |
+| In the centre | In the front rank of the middle unit | Where Persian generals stood, so that an order reaches the army in half the time ([Xenophon, *Anabasis* 1.8.22](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/1.8.4-1.8.22)). |
+
+Where each side's general stands.
+That he stands in the very first rank is our reading.
+:::
+
+In the ranks he goes where his men go and can be cut down like any of them.
+The leading man of the nearest unit that is not running then takes over (@fig-the-general-falls), and you are told which unit that is.
+
+::: {#fig-orders-from-the-centre .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/orders_from_the_centre.jpg">
+  <source src="media/orders_from_the_centre.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+One order to march, given by a general in the middle of five units of spearmen.
+His own unit steps off first, then the two beside it, then the two at the ends.
+:::
+
+::: {#fig-the-general-falls .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/the_general_falls.jpg">
+  <source src="media/the_general_falls.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A general on the right of his line, at the left of the screen, with a guard of six.
+Sixty red spearmen cut him down.
+The leading man of the next unit takes over, and the rider with the next order sets out from him.
 :::
 
 ::: {#fig-word-comes-back .demo}

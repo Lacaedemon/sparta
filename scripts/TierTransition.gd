@@ -130,6 +130,7 @@ static func demote(u: Unit) -> void:
 	# An explicatio under way ends with the grid laid on the men, while there are men to lay it on.
 	u._end_explicatio_drill()
 	u.tier = FormationTier.FAR
+	u.general_man = -1   # he is somewhere among men who are not out
 	u._sim_soldier_pos = PackedVector2Array()
 	u._sim_body_vel = PackedVector2Array()
 	u._sim_steer = PackedVector2Array()

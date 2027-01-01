@@ -4,9 +4,13 @@ extends Node2D
 
 const RIDER_RADIUS := 0.6 * WorldScale.WU_PER_M
 const RING_RADIUS := 1.5 * WorldScale.WU_PER_M
+## The general: a purple cloak in a ring of his side's color, so that he can be told from his men and the riders.
+const GENERAL_RADIUS := 0.5 * WorldScale.WU_PER_M
+const GENERAL_COLOR := Color(0.55, 0.15, 0.6)
 const TEAM_COLORS := [Color(0.65, 0.85, 1.0), Color(1.0, 0.75, 0.6)]
 
 var _marks: Array = []
+var _generals: Dictionary = {}   # team -> where he stands, for those shown
 
 
 func _ready() -> void:
@@ -33,11 +37,25 @@ func show_orders(carried: Array, by_uid: Callable, only_team: int, news: Array =
 	queue_redraw()
 
 
+## Show the generals at `posts`, team -> where he stands.
+func show_generals(posts: Dictionary) -> void:
+	_generals = posts
+	queue_redraw()
+
+
 func marks() -> Array:
 	return _marks
 
 
+func generals() -> Dictionary:
+	return _generals
+
+
 func _draw() -> void:
+	for team: int in _generals:
+		draw_circle(_generals[team], GENERAL_RADIUS, GENERAL_COLOR)
+		draw_arc(_generals[team], GENERAL_RADIUS + 2.0, 0.0, TAU, 24,
+				TEAM_COLORS[clampi(team, 0, 1)], 2.5)
 	for mark in _marks:
 		var color: Color = TEAM_COLORS[clampi(int(mark["team"]), 0, 1)]
 		if mark["there"]:

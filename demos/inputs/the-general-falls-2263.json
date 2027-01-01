@@ -1,0 +1,185 @@
+{
+  "_comment": "The blue general stands in the front rank on the right of his line, at the left of the screen, with a guard of six. Sixty red spearmen come on and cut them down. The leading man of the nearest unit takes over, and the next order, to the unit at the other end, goes out by rider from where he stands.",
+  "seed": "226302",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1800,
+      1500
+    ],
+    "terrain": [],
+    "orders": {
+      "carried_by": "rider",
+      "general_stands": "right",
+      "pass_down_s": 1.5
+    }
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 520,
+      "y": 520,
+      "count": 7,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 900,
+      "y": 520,
+      "count": 40,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1280,
+      "y": 520,
+      "count": 40,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 520,
+      "y": 740,
+      "count": 60,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 860.0,
+      "y": 700.0,
+      "zoom": 0.72
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        520,
+        740
+      ]
+    },
+    {
+      "tick": 20,
+      "rmb_click": [
+        520,
+        520
+      ]
+    },
+    {
+      "tick": 30,
+      "click": [
+        1700,
+        1300
+      ]
+    },
+    {
+      "tick": 760,
+      "box": {
+        "from": [
+          1130,
+          400
+        ],
+        "to": [
+          1430,
+          640
+        ]
+      }
+    },
+    {
+      "tick": 790,
+      "rmb_click": [
+        1280,
+        900
+      ]
+    },
+    {
+      "tick": 800,
+      "click": [
+        1700,
+        1300
+      ]
+    }
+  ],
+  "state": [
+    8,
+    120,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    620,
+    740,
+    820,
+    900,
+    980,
+    1080
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 240,
+      "uid": 0,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 740,
+      "uid": 1,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 740,
+      "uid": 1,
+      "field": "soldiers",
+      "value": 40
+    },
+    {
+      "tick": 820,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        1280,
+        520
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 1080,
+      "uid": 2,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 8,
+      "uid": 3,
+      "field": "has_general",
+      "value": true
+    }
+  ]
+}

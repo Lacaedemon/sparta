@@ -750,7 +750,8 @@ func _ready() -> void:
 			custom_sight = sight_scale
 		var recording_fog: bool = is_fog_active()
 		if order_carriage.is_empty():
-			order_carriage = OrderCarriage.parse(OrderCarriage.block_of(Settings.order_carriage))
+			order_carriage = OrderCarriage.parse(
+					OrderCarriage.block_of(Settings.order_carriage, Settings.general_stands))
 		var orders_travel: bool = order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE
 		if orders_travel or BattleMapRef.differs_from_default(field, terrain, spawn_line_ys,
 				FIELD, TERRAIN, SPAWN_LINE_YS, custom_sight, recording_fog):
@@ -932,6 +933,7 @@ func _ready() -> void:
 	if not order_carriage.is_empty() and order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE:
 		_dispatch = OrderDispatch.new(order_carriage, terrain)
 		for team in [0, 1]:
+			GeneralInRanks.seat(_team_units(team), order_carriage["general_stands"])
 			_dispatch.posts[team] = GeneralPost.now(_team_units(team), GeneralPost.at_deployment(
 					_team_units(team), float(order_carriage["general_back"]), field))
 		_messengers = preload("res://scripts/MessengerLayer.gd").new()
@@ -2233,6 +2235,7 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	# The general stays with the main body. A rearguard is left behind to die, and one that
 	# inherited the role would report the general killed or routed while the real one lives.
 	ud["is_general"] = false
+	ud["general_man"] = -1
 	# The parent's engaged-target pairing indexes the parent's whole soldier arrays, which
 	# the truncation below cuts short; the rearguard pairs afresh on its first step.
 	ud["engaged_target_pairing_engaged"] = PackedInt32Array()
@@ -3114,7 +3117,13 @@ func _carry_orders(delta: float) -> void:
 	if _dispatch == null:
 		return
 	for team in _dispatch.posts:
-		_dispatch.posts[team] = GeneralPost.now(_team_units(team), _dispatch.posts[team])
+		var army: Array = _team_roster(team)
+		var heir: Unit = GeneralInRanks.keep(army, order_carriage["general_stands"], _dispatch.posts[team])
+		if heir != null:
+			general_killed_or_routed.emit(team, heir, "killed")
+			if _hud != null and (team == 0 or all_teams_control):
+				_hud.flash_message("Your general has fallen. The officer of %s takes over." % heir.unit_name)
+		_dispatch.posts[team] = GeneralPost.now(army, _dispatch.posts[team])
 	for order in _dispatch.step(delta, _unit_by_uid, _team_units):
 		var cmd: Dictionary = order["cmd"]
 		if cmd.has("directive"):
@@ -3150,6 +3159,11 @@ func _carry_orders(delta: float) -> void:
 					from, news["report"][0], news["report"][1], news["report"][2]))
 	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1,
 			_word.riders, _dispatch.posts)
+	var generals: Dictionary = {}
+	for team: int in _dispatch.posts:
+		if (not is_fog_active() or team == fog_team) and not _team_roster(team).is_empty():
+			generals[team] = _dispatch.posts[team]
+	_messengers.show_generals(generals)
 
 
 ## Of `all_units` (what the enemy's units see), those his general knows of: his own, and the foes he has

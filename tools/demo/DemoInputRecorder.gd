@@ -753,6 +753,8 @@ func _build_snapshot(tick: int) -> Dictionary:
 		var waits_to: String = _battle.signal_words(_battle.unit_by_uid(int(rec["uid"])))
 		if waits_to != "":
 			rec["at_signal"] = waits_to
+		if _battle.unit_by_uid(int(rec["uid"])).is_general:
+			rec["has_general"] = true
 	if _tells_selected:
 		snapshot["selected"] = DemoSelection.uids(_sel._selected)
 	return snapshot

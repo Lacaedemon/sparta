@@ -71,7 +71,7 @@ const DEFAULTS := {
 const SOUND_SPEED := 343.0 * WorldScale.WU_PER_M
 
 
-## Parse a map's `orders` block: {"carried_by": name, and any of DEFAULTS}. Returns the block with
+## Parse a map's `orders` block: {"carried_by": name, "general_stands": name, and any of DEFAULTS}. Returns the block with
 ## every setting filled in, "reading" (Reading), and each length and speed again in world units under
 ## its name without the unit ("shout_m" as "shout"), or {"error": String}.
 static func parse(block) -> Dictionary:
@@ -82,6 +82,10 @@ static func parse(block) -> Dictionary:
 		if key == "carried_by":
 			continue
 		var value = block[key]
+		if key == "general_stands":
+			if not GeneralInRanks.KEYS.has(value):
+				return {"error": "map.orders.general_stands is one of %s" % ", ".join(GeneralInRanks.KEYS.keys())}
+			continue
 		if not DEFAULTS.has(key) or not (value is float or value is int) \
 				or not is_finite(float(value)) or float(value) < 0.0:
 			return {"error": "map.orders.%s is not a setting, or not a number of 0 or more" % key}
@@ -94,17 +98,22 @@ static func parse(block) -> Dictionary:
 			out[key.trim_suffix("_mps").trim_suffix("_m")] = WorldScale.m_to_wu(out[key])
 	out["carried_by"] = str(block["carried_by"])
 	out["reading"] = KEYS[block["carried_by"]]
+	out["general_stands"] = GeneralInRanks.KEYS[block.get("general_stands", "behind")]
 	return out
 
 
-## The `orders` block of `reading` with every other setting at its default.
-static func block_of(reading: int) -> Dictionary:
-	return {"carried_by": str(KEYS.find_key(reading))}
+## The `orders` block of `reading`, and of where the generals stand (GeneralInRanks.Stands), with every
+## other setting at its default.
+static func block_of(reading: int, stands: int = GeneralInRanks.Stands.BEHIND) -> Dictionary:
+	var out: Dictionary = {"carried_by": str(KEYS.find_key(reading))}
+	if stands != GeneralInRanks.Stands.BEHIND:
+		out["general_stands"] = str(GeneralInRanks.KEYS.find_key(stands))
+	return out
 
 
-## The `orders` block parsed settings came from: carried_by, and each setting that is not at its default.
+## The `orders` block parsed settings came from: block_of's, and each other setting not at its default.
 static func serialize(rules: Dictionary) -> Dictionary:
-	var out: Dictionary = {"carried_by": rules["carried_by"]}
+	var out: Dictionary = block_of(rules["reading"], rules["general_stands"])
 	for key in DEFAULTS:
 		if rules[key] != DEFAULTS[key]:
 			out[key] = rules[key]

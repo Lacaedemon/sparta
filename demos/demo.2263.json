@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/the-general-falls-2263.json",
+  "caption": "The blue general (purple disc) fights in the front rank on the right of his line, at the left of the screen. Red spearmen cut down him and his guard. The leading man of the next unit takes over, and the rider with the next order, to the unit on the far side, sets out from him.",
+  "fixed_fps": 30,
+  "max_frames": 540,
+  "fps": 15,
+  "width": 720
+}

@@ -89,6 +89,8 @@ var uid: int = -1
 @export var unit_name: String = "Spearmen"
 @export var team: int = 0
 @export var is_general: bool = false
+## Which of its men the general is (GeneralInRanks), or -1: he is not with it, or its men are not out.
+var general_man: int = -1
 @export var max_soldiers: int = 120
 @export var attack: int = 12
 @export var defense: int = 6
@@ -9785,6 +9787,8 @@ func to_slot_frame(points: PackedVector2Array) -> PackedVector2Array:
 ## arrays resize lazily on the next draw, as they do after a reap.
 func append_soldier_bodies(other: Unit) -> void:
 	var own: int = _sim_soldier_pos.size()
+	if other.general_man >= 0:
+		general_man = own + other.general_man
 	_sim_attack_cd.resize(own)
 	_sim_attack_cd.append_array(other._sim_attack_cd)
 	_sim_soldier_pos.append_array(other._sim_soldier_pos)
@@ -13546,6 +13550,7 @@ func pool_strength(other: Unit, cohesion_floor: float) -> bool:
 	if total <= 0.0:
 		return false
 	pooling.emit(other)
+	is_general = is_general or other.is_general   # their general comes with them
 	max_soldiers += other.max_soldiers
 	# Strength-weighted blend so the bigger regiment dominates the result.
 	attack = int(round((attack * a + other.attack * b) / total))
@@ -14940,6 +14945,7 @@ func to_snapshot_dict() -> Dictionary:
 		# respawns a fresh node, so without these a rewound general stops being the general
 		# and a tuned unit reverts to the shared defaults.
 		"is_general": is_general,
+		"general_man": general_man,
 		"order_clear_step": order_clear_step, "order_clear_tolerance": order_clear_tolerance,
 		"formed_turn_tracking_frac": formed_turn_tracking_frac,
 		"melee_press_fraction": melee_press_fraction,
@@ -15328,6 +15334,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_march_stopped_ticks = int(d.get("march_stopped_ticks", _march_stopped_ticks))
 	_is_facing_turning = bool(d.get("is_facing_turning", _is_facing_turning))
 	is_general = bool(d.get("is_general", is_general))
+	general_man = int(d.get("general_man", general_man))
 	order_clear_step = float(d.get("order_clear_step", order_clear_step))
 	order_clear_tolerance = float(d.get("order_clear_tolerance", order_clear_tolerance))
 	formed_turn_tracking_frac = float(d.get("formed_turn_tracking_frac", formed_turn_tracking_frac))

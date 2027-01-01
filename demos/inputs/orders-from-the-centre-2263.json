@@ -1,0 +1,192 @@
+{
+  "_comment": "The general stands in the front rank of the middle unit of five, where a Persian general stood (Anabasis 1.8.22). One order to march, by rider, to the whole line: the middle unit has it first, then the two beside it, then the two at the ends, so the last has it in half the time an order from one end would take.",
+  "seed": "226301",
+  "drill": true,
+  "map": {
+    "field": [
+      2400,
+      1700
+    ],
+    "terrain": [],
+    "orders": {
+      "carried_by": "rider",
+      "general_stands": "centre",
+      "pass_down_s": 1.5
+    }
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 300,
+      "y": 520,
+      "count": 32,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 750,
+      "y": 520,
+      "count": 32,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1200,
+      "y": 520,
+      "count": 32,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1650,
+      "y": 520,
+      "count": 32,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 2100,
+      "y": 520,
+      "count": 32,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 1200.0,
+      "y": 700.0,
+      "zoom": 0.5
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "box": {
+        "from": [
+          180,
+          380
+        ],
+        "to": [
+          2260,
+          660
+        ]
+      }
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        1200,
+        1000
+      ]
+    },
+    {
+      "tick": 50,
+      "click": [
+        2350,
+        1600
+      ]
+    }
+  ],
+  "state": [
+    8,
+    120,
+    180,
+    240,
+    300,
+    420,
+    600
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 2,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 8,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        1200,
+        520
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 180,
+      "uid": 2,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 180,
+      "uid": 1,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 180,
+      "uid": 3,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 300,
+      "uid": 1,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 300,
+      "uid": 3,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 300,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 300,
+      "uid": 4,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 600,
+      "uid": 0,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 600,
+      "uid": 4,
+      "field": "state",
+      "value": "MOVING"
+    }
+  ]
+}
