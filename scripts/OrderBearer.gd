@@ -70,8 +70,13 @@ static func _found(own: Array, uid: int) -> Unit:
 	return null
 
 
-## The ground between `at` and the nearest edge of `unit`'s block, in world units.
+## Where in `unit`'s block the man nearest to `goal` stands. `half` is the block's half extents, for a
+## caller who has them by him.
+static func edge_toward(unit: Unit, goal: Vector2, half: Vector2 = unit._formation_local_half_extents()) -> Vector2:
+	var turned: float = unit.soldier_block_world_angle()
+	return unit.position + (goal - unit.position).rotated(-turned).clamp(-half, half).rotated(turned)
+
+
+## The ground between `at` and the man of `unit` nearest to it, in world units.
 static func gap_to(at: Vector2, unit: Unit) -> float:
-	var between: Vector2 = unit.position - at
-	return maxf(0.0, between.length() - FormationTier.support_reach(
-			unit._formation_local_half_extents(), unit.soldier_block_world_angle(), between))
+	return at.distance_to(edge_toward(unit, at))

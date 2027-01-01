@@ -1,0 +1,121 @@
+{
+  "_comment": "Orders by rider, drill mode. 120 foot stand 60 files wide, and the general stands far behind the left end of their front with a small block of horse. He orders the wide front to march. His rider makes slantwise for its commander in the middle, and the front has the order only once he is at its rear rank: he used to count as there while still some metres off, as a wide block was measured by its corner.",
+  "seed": "2264082",
+  "drill": true,
+  "map": {
+    "field": [
+      1600,
+      2000
+    ],
+    "terrain": [],
+    "orders": {
+      "carried_by": "rider",
+      "pass_down_s": 1.0,
+      "general_back_m": 1
+    }
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 330,
+      "y": 330,
+      "count": 12,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 900,
+      "y": 960,
+      "count": 120,
+      "frontage": 60,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760,
+      "y": 760,
+      "zoom": 0.72
+    }
+  ],
+  "steps": [
+    {
+      "tick": 8,
+      "box": {
+        "from": [
+          300,
+          860
+        ],
+        "to": [
+          1560,
+          1060
+        ]
+      }
+    },
+    {
+      "tick": 32,
+      "rmb_click": [
+        900,
+        1160
+      ]
+    },
+    {
+      "tick": 44,
+      "click": [
+        1500,
+        300
+      ]
+    }
+  ],
+  "state": [
+    8,
+    60,
+    120,
+    240,
+    300,
+    400,
+    480,
+    600,
+    800
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        900,
+        960
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 400,
+      "uid": 1,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 480,
+      "uid": 1,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 800,
+      "uid": 1,
+      "field": "men_out_of_order",
+      "value": 0,
+      "tol": 2
+    }
+  ]
+}

@@ -25,10 +25,10 @@ static func step(bearer: Dictionary, unit: Unit, own: Array, rules: Dictionary, 
 		return
 	bearer["via"] = next.uid
 	var telling: float = float(rules["telling_s"])
-	var hearer: Vector2 = edge_toward(next, at)
+	var hearer: Vector2 = OrderBearer.edge_toward(next, at)
 	var gap: float = at.distance_to(hearer)
 	if gap > 0.0 and holder != null and bearer["telling"] == 0.0:
-		var nearest: Vector2 = edge_toward(holder, next.position)
+		var nearest: Vector2 = OrderBearer.edge_toward(holder, next.position)
 		var pace: float = shout / telling * delta
 		if at.distance_to(nearest) > pace:
 			bearer["at"] = at.move_toward(nearest, pace)
@@ -50,17 +50,12 @@ static func _send_on(bearer: Dictionary) -> void:
 			"in": -1}, true)
 
 
-## Where in `unit`'s block the man nearest to `goal` stands. `half` is the block's half extents, for a
-## caller who has them by him.
-static func edge_toward(unit: Unit, goal: Vector2, half: Vector2 = unit._formation_local_half_extents()) -> Vector2:
-	var turned: float = unit.soldier_block_world_angle()
-	return unit.position + (goal - unit.position).rotated(-turned).clamp(-half, half).rotated(turned)
-
-
 ## The ground between the edges of two blocks, in world units.
 static func gap_between(a: Unit, b: Unit) -> float:
-	return maxf(0.0, OrderBearer.gap_to(a.position, b) - FormationTier.support_reach(
-			a._formation_local_half_extents(), a.soldier_block_world_angle(), b.position - a.position))
+	var between: Vector2 = b.position - a.position
+	return maxf(0.0, between.length() - FormationTier.support_reach(
+			a._formation_local_half_extents(), a.soldier_block_world_angle(), between)
+			- FormationTier.support_reach(b._formation_local_half_extents(), b.soldier_block_world_angle(), between))
 
 
 ## `own`, the nearest to `at` first.
