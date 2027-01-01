@@ -23,6 +23,9 @@ frontal clash:
 Damage and morale multipliers by attack angle.
 :::
 
+Arrows and javelins are the exception where the men are out on the field:
+as many fly at a back as at a front, and [each man's shield](#turn-your-shields-toward-the-archers) decides.
+
 **Maneuver behind the enemy line.** A regiment pinned frontally by a screen while
 your cavalry hits its rear will melt --- and start a rout that spreads.
 
@@ -3554,14 +3557,14 @@ before any stance bonus enters:
 
 - **Face the archers.** A regiment turned toward the incoming fire puts its shields
   between its men and the arrows, and most of the volley is wasted on wood.
-- **Never let archery reach a turned flank or an exposed back.** The shields point
-  the wrong way, so the volley lands nearly in full --- and the flank casualty
-  multiplier stacks on top of that, so an enfilading volley is far worse than the
-  sum of its parts.
-- **Shields do not help everyone equally.** Cavalry carry a smaller shield and stop
-  a good deal less, and your own archers carry none, so they are as exposed facing
-  the enemy as they are running from them --- keep them out of the beaten zone
-  rather than trying to turn them into it.
+- **Never let archery reach a turned flank or an exposed back.**
+  The shields point the wrong way, so the volley lands nearly in full.
+  As many arrows come as from the front, and that alone makes the loss:
+  foot with the scutum lose some four times as many men to archers behind them as to archers before them.
+- **Shields do not help everyone equally.**
+  Cavalry carry a small shield that stops little, so they lose about as many men whichever way they face.
+  Your own archers carry none, so they are as exposed facing the enemy as they are running from them.
+  Keep both out of the beaten zone rather than turning them toward it.
 
 Arrows that stick in a shield stay there, and their weight tells.
 A regiment that has stood under archery long enough is dragging a growing load of
@@ -3592,8 +3595,8 @@ Shield arc under archery: two identical 60-man Infantry blocks, each under fire
 from its own Archers regiment due north.
 The left block faces the arrows and its shields cover them, while the right block
 is turned east and its flank is bare.
-Watch the two soldier counts diverge --- the facing block ends the clip at 46 of
-60 with morale 62, the turned one at 25 of 60 with morale 36.
+Watch the two soldier counts diverge:
+the facing block loses 5 to 14 of its 60 men, and the turned one 19 to 28.
 :::
 
 ## Group attack distribution
