@@ -82,7 +82,7 @@ func test_behind_his_army_he_is_nobody_in_it() -> void:
 
 
 func test_he_goes_with_his_men_and_keeps_his_number_as_they_fall() -> void:
-	_deploy([500.0, 900.0], {"carried_by": "rider", "general_stands": "right"})
+	_deploy([500.0, 900.0], {"carried_by": "rider", "general_stands": "right", "pass_down_s": 0.0})
 	await _ticks(2)
 	var unit: Unit = _battle.unit_by_uid(0)
 	var him: Vector2 = _men(unit)[unit.general_man]
