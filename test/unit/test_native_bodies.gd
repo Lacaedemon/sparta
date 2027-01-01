@@ -237,6 +237,36 @@ func test_the_guides_pace_is_asked_when_his_turn_comes() -> void:
 	assert_eq(runs[1], runs[0])
 
 
+## A guide who stops on his mark with the man behind him in the way keeps another speed than he steps at.
+func test_a_guide_stopped_on_his_mark_by_the_man_behind_him_keeps_the_same_speed() -> void:
+	if not NativeSim.is_built():
+		pending("the C++ library is not built here")
+		return
+	var runs: Array = []
+	for native: bool in [false, true]:
+		NativeSim.enabled = native
+		var u := Unit.new()
+		u.max_soldiers = 32
+		u.frontage_override = 4
+		u.relational_keeping = true
+		add_child_autofree(u)
+		u.position = AT
+		u.seed_sim_soldiers()
+		var guide: int = SoldierKeepingGuide.guide_of(u)
+		var behind: int = SoldierKeeping.targets(u, 32)["followers"][guide]
+		var back: Vector2 = -u.facing
+		u._sim_soldier_pos[guide] = u._sim_soldier_pos[behind] \
+				- back * (SoldierBodies.standoff_min_sep(u) - 0.05)
+		u.guide_path = PackedVector2Array([u._sim_soldier_pos[guide] + back * 0.02])
+		u._sim_body_vel[guide] = back * 5.0
+		var began: int = NativeBodies.stepped
+		SoldierBodies.step(u, DT)
+		assert_eq(NativeBodies.stepped - began, int(native))
+		assert_gt(u._sim_body_vel[guide].dot(back), -0.01, "he is not thrown forward")
+		runs.append([u._sim_soldier_pos.to_byte_array(), u._sim_body_vel.to_byte_array()])
+	assert_true(runs[1] == runs[0], "the library leaves every man where the script does, at his speed")
+
+
 func test_men_who_follow_another_man_are_left_to_the_script() -> void:
 	if not NativeSim.is_built():
 		pending("the C++ library is not built here")
