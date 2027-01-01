@@ -113,7 +113,7 @@
     120,
     180,
     240,
-    300,
+    330,
     420,
     600
   ],
@@ -153,25 +153,25 @@
       "value": "IDLE"
     },
     {
-      "tick": 300,
+      "tick": 330,
       "uid": 1,
       "field": "state",
       "value": "MOVING"
     },
     {
-      "tick": 300,
+      "tick": 330,
       "uid": 3,
       "field": "state",
       "value": "MOVING"
     },
     {
-      "tick": 300,
+      "tick": 330,
       "uid": 0,
       "field": "state",
       "value": "IDLE"
     },
     {
-      "tick": 300,
+      "tick": 330,
       "uid": 4,
       "field": "state",
       "value": "IDLE"
