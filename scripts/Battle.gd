@@ -134,12 +134,11 @@ const ORDER_STANCE_ONLY := -7
 # unit's current setting; ON/OFF write the durable Unit.rank_relief mode.
 enum RankRelief { LEAVE = 0, ON = 1, OFF = 2 }
 # Sentinel for a countermarch order (exelismos): reverses which end of the block faces the
-# enemy by marching files through and around each other, in one of three historical variants
+# enemy, each file going round on itself, in one of three historical variants
 # (Unit.CountermarchVariant -- Macedonian/withdraw, Laconian/advance, Choral-Persian/same
-# ground), carried in the "x" field. Unit.countermarch() creates and installs its own composite
-# order (about-face, then reform, then the variant's march) when the unit stands idle, and
-# no-ops otherwise -- the same refusal contract Unit.wheel() already has. Recorded and replayed like
-# a move (see ORDER_WHEEL).
+# ground), carried in the "x" field. Unit.countermarch() installs its own order when the unit
+# stands idle, and no-ops otherwise -- the same refusal contract Unit.wheel() already has.
+# Recorded and replayed like a move (see ORDER_WHEEL).
 const ORDER_COUNTERMARCH := -8
 # Sentinel for a unit-settings-only order (no movement, no target): writes the durable
 # per-unit walk_advance, reform_before_move, file_major_reform_mode toggles and/or
@@ -2255,6 +2254,7 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["explicatio_reverse"] = false
 	ud["drill_opening"] = false
 	ud["opening_then"] = {}   # nor the order the block was opening out for
+	ud["exelismos"] = {}
 	ud["duplicatio_returning"] = PackedByteArray()
 	ud["duplicatio_march"] = DuplicatioMarch.Reading.WALK   # a man still turned turns on to the front
 	# Truncate every per-soldier body array to the first `soldier_count` entries -- the
@@ -3576,7 +3576,7 @@ func enqueue_turn_in_place(uids: Array, way: int) -> void:
 
 
 ## Countermarch (exelismos): each selected unit reverses which end of its block faces the
-## enemy by marching files through each other, in `variant` (Unit.CountermarchVariant), which
+## enemy, each file going round on itself, in `variant` (Unit.CountermarchVariant), which
 ## rides in the "x" field. Recorded so replays reproduce it -- see ORDER_COUNTERMARCH.
 ## `close_order` (CloseOrderDrill.Reading) is what it does from close order, where the files
 ## cannot march through each other: open out first (the default), or refuse; omitted from the
@@ -4124,8 +4124,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				u.quarter_turn(way)
 		return
 	# Countermarch: reverse which end of the block faces the enemy via a file countermarch.
-	# The variant rides in "x". Unit.countermarch() builds its own composite order (about-face,
-	# reform, then the variant's march) when idle, and no-ops otherwise -- see ORDER_COUNTERMARCH.
+	# The variant rides in "x". Unit.countermarch() installs its own order when
+	# idle, and no-ops otherwise -- see ORDER_COUNTERMARCH.
 	if target_uid == ORDER_COUNTERMARCH:
 		var variant: int = int(round(float(cmd["x"])))
 		var close_order: int = int(cmd.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))

@@ -255,7 +255,7 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   So the front's run ahead in the alternate-rank drill moves from the file leaders to the column leaders and is not removed.
 
 What a drill does when it is ordered to a block standing closer than open order (`CloseOrderDrill.Reading`):
-the explicatio, the duplicatio that undoes it, and the countermarch of a block whose men it marches through.
+the explicatio, the duplicatio that undoes it, and the countermarch.
 Bingham's note on Aelian 29.3 (p. 134) has the files "standing in open order" for the doubling and says it "must be done in open order".
 Open order is four cubits a man in length and depth (Asclepiodotus 4.1), the sim's loose order, four times its authored pitch.
 The sim's compact order, its locked shields, its shield wall and its testudo all stand closer.
@@ -539,7 +539,14 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   Each turns a file to face the other way with its leader at its new head.
   So with a foe behind the phalanx the Macedonian gives ground and the Laconian gains it.
   Aelian (28) prefers the Laconian for that reason: the Macedonian looks like flight, the Laconian like a charge.
-  The game's `Unit.countermarch` ends each on that ground.
+  The game's `Unit.countermarch` ends each on that ground, and a block whose men keep files does it man by man (`Exelismos`, `ExelismosPlan`).
+  In the Macedonian the leader faces about where he stands, and each man goes by him on the right and stands a rank behind the man he followed.
+  In the Laconian the leader faces about and goes by his whole file, each man follows once the man ahead of him has gone by, and the closer faces about on his own ground.
+  In the Choral the leader goes down to the closer's ground, and the file comes up to the front and follows him round.
+  The men go back in the interval to the right of their file, halfway to the next one, so the block has to stand in open order.
+  The sources have the men pass on the right in the Macedonian and the Laconian.
+  The game uses the same side for the Choral.
+  Horsemen, squares, single ranks and foot whose men keep no files still do it as one body (an about-face, a reform and a march).
   Neither 10.20 nor Aelian 29.3 says which the men of an interval perform.
   An interval's men end on stations behind them, facing front, in the order they stood: any of the three, done once, would leave the column facing the rear with its head at the far end, so no man would stand on his own station.
   The face-about reading is none of the three.
@@ -583,7 +590,9 @@ To balance historical realism with player UX affordance, Sparta adopts a **tiere
 
 - *Explicatio* (Double Frontage / Halve Depth): Standard drill cadence, orderly rank expansion into pre-calculated intervals.
 
-- *Countermarch* & *About Face*: Subunit-preserving file turns without spatial displacement.
+- *About Face*: Every man turns on his own ground, so nobody changes his place.
+
+- *Countermarch*: Each file turns round on itself in open order, man by man, and ends before, behind or on its old ground.
 
 ### 2. Arbitrary UI Drag Reshaping (Affordance with Realistic Cost)
 

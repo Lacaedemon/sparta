@@ -1521,7 +1521,7 @@ func _issue_wheel(dir: int) -> void:
 
 
 ## Countermarch (exelismos): each selected friendly unit reverses which end of its block
-## faces the enemy by marching files through each other (`variant` = Unit.CountermarchVariant).
+## faces the enemy, each file going round on itself (`variant` = Unit.CountermarchVariant).
 ## Goes through the recorded order path (Battle.enqueue_countermarch), the same as a wheel.
 ## Blocked during replay playback;
 ## combat-engaged or already-maneuvering units ignore it in Unit.countermarch() (_can_drill()).

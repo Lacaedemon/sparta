@@ -62,7 +62,6 @@ func test_a_block_beside_rock_opens_away_from_it_and_drills() -> void:
 
 func test_a_block_beside_rock_opens_away_from_it_to_countermarch() -> void:
 	var u: Unit = await _stage(Vector2(1108, 470), Vector2.DOWN, [ROCK])
-	assert_true(u.countermarch_crosses(), "precondition: the rear rank is short")
 	u.countermarch(Unit.CountermarchVariant.CHORAL)
 	assert_true(u._drill_opening, "it opens out first")
 	assert_eq(u._explicatio_stand_file, 0, "from the file beside the rock")

@@ -33,6 +33,7 @@ const TABLE_WRITE := "(?<!\\w)_sim_soldier_(file|rank|square_slot|row_slot)" \
 ## The functions that may write those tables, and the writes each holds.
 const DEALS := {
 	"DealUnderWay.gd": {"_hand_out": 2},   # the places an order deals, set right, at once or ticks later
+	"ExelismosStep.gd": {"end": 1},   # faced about, the files are counted from the other end
 	# The drill on the march numbers the files afresh, then deals the men of a file that is open.
 	"IntervalsOpen.gd": {"deal": 2},
 	"MarchingExplicatio.gd": {"begin": 1},
