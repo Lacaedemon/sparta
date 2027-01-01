@@ -198,6 +198,18 @@ static func promotion_seed(uid: int, tick: int, battle_seed: int) -> int:
 	return hash([uid, tick, battle_seed])
 
 
+## The largest share of his health a man of `u` can turn out to have lost (WOUND_SPREAD).
+static func _wound_cap(u: Unit) -> float:
+	return WOUND_SPREAD * float(u.max_soldiers - u.soldiers) / float(u.max_soldiers) if u.max_soldiers > 0 else 0.0
+
+
+## The health of the men of `u` while it has none of its own, for a readout: the mean and the standard
+## deviation of what promote() would give them, any share up to _wound_cap being as likely.
+static func far_health(u: Unit) -> Vector2:
+	var most: float = u.combat_profile()["max_health"]
+	return most * Vector2(1.0 - _wound_cap(u) / 2.0, _wound_cap(u) / sqrt(12.0))
+
+
 ## Promote `u` back to the close tier: reconstruct the full per-soldier state from the
 ## unit's aggregate fields, seeded by promotion_seed — a locally-seeded RNG, never the
 ## shared Replay.rng stream, so promotion neither draws live randomness nor perturbs any
@@ -218,9 +230,7 @@ static func promote(u: Unit, tick: int, battle_seed: int, scatter: float = SCATT
 	var scatter_r: float = minf(u.file_pitch_wu(), u.rank_pitch_wu()) * scatter
 	var profile: Dictionary = u.combat_profile()
 	var max_health: float = profile["max_health"]
-	var wound_cap: float = 0.0
-	if u.max_soldiers > 0:
-		wound_cap = WOUND_SPREAD * float(u.max_soldiers - n) / float(u.max_soldiers)
+	var wound_cap: float = _wound_cap(u)
 	var pos := PackedVector2Array()
 	pos.resize(n)
 	var hp := PackedFloat32Array()
