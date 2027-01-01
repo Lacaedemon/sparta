@@ -439,6 +439,7 @@ res://test/unit/test_troops_come_back_from_a_chase.gd	24
 res://test/unit/test_turn_explicatio_battle.gd	22
 res://test/unit/test_turn_explicatio_combo.gd	14
 res://test/unit/test_turn_on_the_run.gd	12
+res://test/unit/test_two_countermarches.gd	35
 res://test/unit/test_uncrossed_deal.gd	37
 res://test/unit/test_unit.gd	3
 res://test/unit/test_unit_brace.gd	0

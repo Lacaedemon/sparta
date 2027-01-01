@@ -598,7 +598,7 @@ func toggle_explicatio_drill() -> void:
 
 
 ## Alt+N steps how the men an explicatio sent up the intervals march back when N undoes it
-## (DuplicatioMarch.READINGS): the walk, or facing about. It orders nothing; the toast and the
+## (DuplicatioMarch.READINGS): the walk, facing about, or two countermarches. It orders nothing; the toast and the
 ## control bar's duplicatio button name the choice.
 func _step_duplicatio_march() -> void:
 	duplicatio_march = ExplicatioChoice.next(DuplicatioMarch.READINGS, duplicatio_march)

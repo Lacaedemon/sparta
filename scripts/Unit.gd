@@ -7494,7 +7494,7 @@ func explicatio_undo_drill() -> int:
 ## (UnitFormation.explicatio_stand_old_file), or the nearest file with a leader. Its leader holds
 ## his ground and every other man follows a man he can see (_refresh_duplicatio_follow) until
 ## every man has taken his place, as in the explicatio (_advance_explicatio_drill). When `march`
-## (DuplicatioMarch.Reading) is FACE_ABOUT the men take their own facings, so the men who went up
+## (DuplicatioMarch.Reading) is not the WALK the men take their own facings, so the men who went up
 ## can face about (_turn_men_to_their_fronts).
 func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 		march: int = DuplicatioMarch.Reading.WALK) -> void:
@@ -7522,8 +7522,13 @@ func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 	_explicatio_touched = PackedVector2Array()
 	_explicatio_drill = back["drill"]
 	_explicatio_follow_frame = -1
+	# A man of every second rank goes back between two who stayed, where no column can end: he faces about.
+	if march == DuplicatioMarch.Reading.TWO_COUNTERMARCHES and not TwoCountermarches.fits(back["drill"]):
+		march = DuplicatioMarch.Reading.FACE_ABOUT
 	_duplicatio_march = march
-	if march == DuplicatioMarch.Reading.FACE_ABOUT:
+	if march == DuplicatioMarch.Reading.TWO_COUNTERMARCHES:
+		TwoCountermarches.begin(self)
+	if march != DuplicatioMarch.Reading.WALK:
 		# TODO(#1955): a unit-level hold on the men's facings, after the existing per-soldier
 		# facing ownership; facing that comes from the men retires it.
 		_per_soldier_facing = true
@@ -8051,7 +8056,7 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	# Each man's front for the drill: his own facing, or, for a man who went up an interval and
 	# faces about, his file leader's, since his own is turned about.
 	var fronts: PackedVector2Array = _sim_soldier_facing.slice(0, count)
-	if _duplicatio_march == DuplicatioMarch.Reading.FACE_ABOUT:
+	if _duplicatio_march != DuplicatioMarch.Reading.WALK:
 		var heads := PackedInt32Array()
 		heads.resize(count)
 		for i in range(count):
@@ -8136,6 +8141,7 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 			blocked = true
 		if blocked:
 			_duplicatio_steer[i] = bodies[i] + front * (places[i] - bodies[i]).dot(front)
+	TwoCountermarchesStep.lay(self, count)
 	return true
 
 
@@ -8554,6 +8560,7 @@ func _end_explicatio_drill() -> void:
 	_duplicatio_steer = PackedVector2Array()
 	_duplicatio_fronts = PackedVector2Array()
 	_duplicatio_march = DuplicatioMarch.Reading.WALK   # a man still turned turns on to his front
+	_two_countermarches = {}
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
 	_explicatio_dealt = PackedVector2Array()
@@ -9214,6 +9221,8 @@ var _duplicatio_fronts: PackedVector2Array = PackedVector2Array()
 # the men's facings until every man faces the front again (_turn_men_to_their_fronts).
 var _duplicatio_march: int = DuplicatioMarch.Reading.WALK
 var _duplicatio_facing_owned: bool = false
+# The columns still at their two countermarches (TwoCountermarches), empty when none is.
+var _two_countermarches: Dictionary = {}
 var _explicatio_lane_split: int = 0
 # Whether its wings' intervals open toward the middle (UnitFormation.explicatio_inward).
 var _explicatio_inward: bool = false
@@ -12026,6 +12035,7 @@ func seed_sim_soldiers() -> void:
 func step_sim_soldiers(delta: float) -> void:
 	SquaresFirst.step(self)
 	if _exelismos.is_empty():
+		TwoCountermarchesStep.step(self, delta)
 		_advance_explicatio_drill()
 	else:
 		ExelismosStep.step(self, delta)
@@ -12046,8 +12056,10 @@ func _turn_men_to_their_fronts(delta: float) -> void:
 		_duplicatio_facing_owned = false   # another hand took the facings back
 		return
 	var n: int = _sim_soldier_facing.size()
-	var all_front: bool = _exelismos.is_empty()   # a countermarch holds them until it ends
-	var turned: PackedByteArray = ExelismosStep.turned(self)
+	# A countermarch, of the block or of its columns, holds them until it ends.
+	var all_front: bool = _exelismos.is_empty() and _two_countermarches.is_empty()
+	var turned: PackedByteArray = TwoCountermarches.turned(self) if _exelismos.is_empty() \
+			else ExelismosStep.turned(self)
 	for i in range(n):
 		var about: bool = turned[i] == 1 if turned.size() == n else i < _duplicatio_returning.size() and i < _explicatio_following.size() \
 				and DuplicatioMarch.faces_about(_duplicatio_march, _duplicatio_returning[i] == 1,
@@ -14884,6 +14896,7 @@ func to_snapshot_dict() -> Dictionary:
 		"widens_when_square": _widens_when_square.duplicate(true),
 		"duplicatio_returning": _duplicatio_returning.duplicate(),
 		"duplicatio_march": _duplicatio_march,
+		"two_countermarches": _two_countermarches.duplicate(true),
 		"duplicatio_facing_owned": _duplicatio_facing_owned,
 		"explicatio_following": _explicatio_following.duplicate(),
 		"explicatio_start": _explicatio_start.duplicate(),
@@ -15452,6 +15465,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_duplicatio_returning = (d.get("duplicatio_returning", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_duplicatio_march = int(d.get("duplicatio_march", DuplicatioMarch.Reading.WALK))
+	_two_countermarches = (d.get("two_countermarches", {}) as Dictionary).duplicate(true)
 	_duplicatio_facing_owned = bool(d.get("duplicatio_facing_owned", false))
 	_explicatio_following = (d.get("explicatio_following", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
