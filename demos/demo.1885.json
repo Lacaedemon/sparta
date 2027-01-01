@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the shell scripts that run Godot change: how they import the project, and two of their tests. No battle plays differently."
+}

@@ -132,6 +132,9 @@ exclude = [
   # cehhorsereport.vetmed.ucdavis.edu (horses standing in water, cited in
   # docs/terrain-design.md) refuses lychee with HTTP 403 (PR #2292).
   '^https://cehhorsereport[.]vetmed[.]ucdavis[.]edu',
+  # arr.ga.gov.au (Australian Rainfall and Runoff, how fast water carries a man off, cited in
+  # docs/terrain-design.md) refuses lychee with HTTP 403.
+  '^https://arr[.]ga[.]gov[.]au',
   # discovery.ucl.ac.uk (a paper cited in docs/related-games.md) answers
   # lychee with Cloudflare HTTP 520.
   "^https://discovery\\.ucl\\.ac\\.uk",

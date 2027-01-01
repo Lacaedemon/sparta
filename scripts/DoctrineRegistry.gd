@@ -146,6 +146,8 @@ static func parse_doctrine(raw: Dictionary) -> Dictionary:
 			out[key] = raw[key]
 	if raw.has("wing_share"):
 		out["wing_share"] = clampf(float(raw["wing_share"]), 0.0, 1.0)
+	if raw.has("lines_first"):
+		out["lines_first"] = int(raw["lines_first"])
 	if raw.has("skirmisher_screen"):
 		out["skirmisher_screen"] = bool(raw["skirmisher_screen"])
 	if raw.has("reserve_instructions"):

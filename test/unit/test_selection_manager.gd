@@ -1540,19 +1540,48 @@ func _seeded_unit(team: int) -> Unit:
 	return u
 
 
-func test_issue_conversio_only_turns_own_team_units() -> void:
+## A manager with a battle that knows the units in its selection by uid.
+func _sm_with(units: Array) -> Node2D:
 	var sm := _sm()
-	var friend := _seeded_unit(0)
-	var enemy := _seeded_unit(1)
-	sm._selected = [friend, enemy]
-	sm._issue_conversio()
-	assert_eq(friend.current_order.type, Order.Type.ABOUT_FACE,
-			"the own-team unit received the about-face drill")
-	assert_null(enemy.current_order,
-			"an enemy unit in the selection is skipped outside all-teams control")
+	sm._battle = BattleScript.new()
+	autofree(sm._battle)
+	for i in units.size():
+		units[i].uid = 50 + i
+		sm._battle._by_uid[units[i].uid] = units[i]
+	sm._selected = units
+	return sm
 
 
-## Unlike conversio/quarter-turn (visual-only, unrecorded), a countermarch goes through the
+func test_a_turn_in_place_only_turns_own_team_units_and_is_recorded() -> void:
+	for turn in [["V", Order.Type.ABOUT_FACE, 2], ["Q", Order.Type.QUARTER_TURN, -1],
+			["E", Order.Type.QUARTER_TURN, 1]]:
+		var friend := _seeded_unit(0)
+		var enemy := _seeded_unit(1)
+		var sm := _sm_with([friend, enemy])
+		sm._dispatch_key(_key_event(OS.find_keycode_from_string(turn[0])))
+		assert_eq(friend.current_order.type, turn[1], "the own-team unit received the drill")
+		assert_null(enemy.current_order,
+				"an enemy unit in the selection is skipped outside all-teams control")
+		var given: Dictionary = sm._battle._pending_orders[0]
+		assert_eq(given["target"], BattleScript.ORDER_TURN_IN_PLACE)
+		assert_eq(given["x"], float(turn[2]), turn[0])
+		assert_eq(given["units"], [50], "and it stands in the record for him alone")
+
+
+func test_a_turn_in_place_is_not_given_in_playback_or_to_nobody() -> void:
+	var sm := _sm_with([_seeded_unit(1)])
+	sm._issue_turn_in_place(BattleScript.TurnInPlace.ABOUT)
+	assert_true(sm._battle._pending_orders.is_empty(), "no unit of his own is selected")
+	sm = _sm_with([_seeded_unit(0)])
+	var prev_mode = Replay.mode
+	Replay.mode = Replay.Mode.PLAYBACK
+	sm._issue_turn_in_place(BattleScript.TurnInPlace.ABOUT)
+	sm._battle.enqueue_turn_in_place([50], BattleScript.TurnInPlace.ABOUT)
+	Replay.mode = prev_mode
+	assert_true(sm._battle._pending_orders.is_empty(), "nothing is recorded during playback")
+
+
+## A countermarch goes through the
 ## recorded Battle.enqueue_countermarch path -- see _issue_countermarch's own doc -- so this
 ## needs a real Battle double registering both units by uid, the same setup the dispatch_key
 ## resize/explicatio tests above use.
@@ -1766,20 +1795,7 @@ func test_dispatch_key_shift_e_issues_turn_explicatio_right() -> void:
 			"Shift+E turns right, same side as the plain E drill")
 
 
-func test_issue_quarter_turn_only_turns_own_team_units() -> void:
-	var sm := _sm()
-	var friend := _seeded_unit(0)
-	var enemy := _seeded_unit(1)
-	sm._selected = [friend, enemy]
-	sm._issue_quarter_turn(1)
-	assert_eq(friend.current_order.type, Order.Type.QUARTER_TURN,
-			"the own-team unit received the quarter-turn drill")
-	assert_null(enemy.current_order,
-			"an enemy unit in the selection is skipped outside all-teams control")
-
-
-## Unlike conversio/quarter-turn (visual-only, unrecorded), the turn -> explicatio combo
-## goes through the recorded Battle.enqueue_turn_explicatio path -- see
+## The turn -> explicatio combo goes through the recorded Battle.enqueue_turn_explicatio path -- see
 ## _issue_turn_explicatio's own doc -- so this needs a real Battle double registering both
 ## units by uid, the same setup the countermarch tests above use.
 func test_issue_turn_explicatio_only_turns_own_team_units() -> void:
@@ -1803,7 +1819,7 @@ func test_issue_turn_explicatio_only_turns_own_team_units() -> void:
 
 ## Shift+Q/E under REFUSE says nothing at the key press: whether the widen after the turn is the
 ## close-order drill depends on the shape the turn leaves, so the refusal is said where the unit
-## decides it (Unit.close_order_refused, said by Battle), not predicted here from the shape before
+## decides it (Unit.drill_refused, said by Battle), not predicted here from the shape before
 ## the turn. The combo is issued as usual.
 func test_issue_turn_explicatio_under_refuse_says_nothing_at_the_key_press() -> void:
 	var sm := _sm()
@@ -1986,6 +2002,7 @@ const EQUAL_WIDTH_COUNT := SelectionManagerScript.FormUpDist.EQUAL_WIDTH_COUNT
 const CHECKERBOARD := SelectionManagerScript.FormUpDist.CHECKERBOARD
 const ECHELON_RIGHT := SelectionManagerScript.FormUpDist.ECHELON_RIGHT
 const ECHELON_LEFT := SelectionManagerScript.FormUpDist.ECHELON_LEFT
+const COMPANY_COLUMNS := SelectionManagerScript.FormUpDist.COMPANY_COLUMNS
 
 
 func test_form_up_equal_depth_gives_units_the_same_rank_depth() -> void:
@@ -2228,7 +2245,7 @@ func test_form_up_single_unit_slice_fills_the_whole_line() -> void:
 	# is 2x the Tight floor, so the same half-width holds fewer files).
 	var want_files: int = UnitFormation.files_for_halfwidth(70.0, 120, u.file_pitch_wu())
 	for mode in [EQUAL_DEPTH, EQUAL_WIDTH, EQUAL_DEPTH_SPACE, EQUAL_WIDTH_COUNT, CHECKERBOARD,
-			ECHELON_RIGHT, ECHELON_LEFT]:
+			ECHELON_RIGHT, ECHELON_LEFT, COMPANY_COLUMNS]:
 		var slices: Array = sm._form_up_slices([u], Vector2(400, 500), Vector2(540, 500), mode)
 		assert_eq(slices.size(), 1, "a lone unit is one slice")
 		assert_almost_eq(slices[0]["center"].x, 470.0, 0.001, "centred on the line midpoint")

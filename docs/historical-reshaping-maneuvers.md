@@ -372,8 +372,7 @@ so it is not a third reading here.
 
 The leader of the file that stands is the guide the front rank dresses on.
 Chapter 33 is about opening a closed phalanx, not about doubling it, so applying it to the explicatio is the sim's inference, in every reading.
-Xenophon's drill on the march (Cyropaedia 2.3.21) is not built as a variant yet:
-the sim does not deal the drill to a block on the march at all, and a man following a man on the march is the work of [#1967](https://github.com/Lacaedemon/sparta/issues/1967).
+Xenophon's drill on the march (Cyropaedia 2.3.21) is the same order given to a block that marches ("The drill on the march", below).
 
 Nobody walks to a slot laid out from the unit's centre: each man follows a man he can see (`SoldierFollow`).
 
@@ -448,9 +447,38 @@ A block with files that have no ground to open on beside a hill stays in the dri
 their men standing in their files, and never walks back.
 It stays in the drill until a new order or contact ends it.
 
-The drill is for a block standing still, from wherever its men stand, settled on their slots or not.
-A block on the march widens with the lateral deal ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)),
-and so does any other change of width that happens to double the files (a drag or [ ] resize, a form-up).
+A block standing still does the drill from wherever its men stand, settled on their slots or not.
+Any other change of width that happens to double the files (a drag or [ ] resize, a form-up) is the lateral deal.
+
+#### The drill on the march
+
+A block that marches by its men's own keeping on each other (`SoldierKeeping`) does the drill as it goes (`MarchingExplicatio`),
+with either drill, either side and any flank held.
+The files are numbered for twice as many, and the file leaders dress at the new intervals from their guide, who marches on.
+Nobody is put in the drill's own following: each man goes by his leader and the man he dresses on, as on any march.
+
+- **When the men step out** (`IntervalsOpen`, the sim's inference).
+  The men dealt to an interval keep their places in their file until the man who leads it has room beside him,
+  so nobody has to push past the man ahead.
+  Read as `files first`, they wait until every file has its room.
+
+- **The guide.**
+  He keeps the role until the man who comes up on his right is level with him.
+  The flank the order holds settles only which side of its file each interval is on.
+
+- **Close order.**
+  A block closer than open order opens out first, or refuses, by the same choice as a standing block.
+
+- **Twice in a row.**
+  A second doubling waits until the front is level and every file has closed up, as Xenophon's second word follows the first.
+
+- **A halt.**
+  A block that halts in the middle of the drill ends it where it stands.
+
+- **Not built.**
+  The same-ground reading, and a block whose men keep no files (horse, levies), have the lateral deal on the march.
+  So has the duplicatio.
+
 A block that has turned about does the drill in the frame its men stand in now (`SquaresFirst`).
 Its files keep their men, and each man counts his rank, and his file in the line, from the new front,
 so the men now in front lead the files and the old front half goes up the intervals.
@@ -508,6 +536,9 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   in the Laconian the file closers hold theirs and the files end beyond them;
   in the Cretan, or Persian, the leader and the closer change places and the files keep their ground.
   Each turns a file to face the other way with its leader at its new head.
+  So with a foe behind the phalanx the Macedonian gives ground and the Laconian gains it.
+  Aelian (28) prefers the Laconian for that reason: the Macedonian looks like flight, the Laconian like a charge.
+  The game's `Unit.countermarch` ends each on that ground.
   Neither 10.20 nor Aelian 29.3 says which the men of an interval perform.
   An interval's men end on stations behind them, facing front, in the order they stood: any of the three, done once, would leave the column facing the rear with its head at the far end, so no man would stand on his own station.
   The face-about reading is none of the three.

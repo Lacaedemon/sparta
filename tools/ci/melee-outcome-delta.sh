@@ -49,6 +49,8 @@
 #   MELEE_DELTA_ALPHA       False discovery rate (default 0.05).
 #   MELEE_DELTA_CORRECTION  "bh" (default, Benjamini-Hochberg) or "by" (Benjamini-Yekutieli,
 #                           valid under any dependence between rows, at a power cost).
+#   MELEE_DELTA_FAMILY      "testable" (default: the correction counts only the rows that could be
+#                           flagged) or "all" (it counts every tested row).
 #   MELEE_DELTA_MIN_EFFECT  A row's threshold as a multiple of its own run-to-run spread
 #                           (default 0.5).
 #   MELEE_DELTA_FLOOR_METRES / MELEE_DELTA_FLOOR_MEN
@@ -85,6 +87,8 @@ TOOL_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
 # shellcheck source=../lib/run-bounded.sh
 . "$TOOL_ROOT/tools/lib/run-bounded.sh"
+# shellcheck source=../lib/godot-import-lock.sh
+. "$TOOL_ROOT/tools/lib/godot-import-lock.sh"
 # shellcheck source=../lib/isolated-user-dir.sh
 . "$TOOL_ROOT/tools/lib/isolated-user-dir.sh"
 isolate_godot_user_dir
@@ -93,12 +97,10 @@ isolate_godot_user_dir
 # failed import fails the delta with its log, rather than leaving every run to fail later
 # with a less direct error.
 import_tree() {
-  local rc=0
-  run_bounded "${MELEE_DELTA_TIMEOUT:-300}" "$GODOT_BIN" --headless --import --path "$1" \
-      > "$2" 2>&1 || rc=$?
-  if [ "$rc" -ne 0 ]; then
-    echo "error: importing $1 failed (rc $rc); log $2:" >&2
-    tail -n 40 "$2" >&2
+  if ! GODOT_IMPORT_LOG="$2" godot_import_project "${MELEE_DELTA_TIMEOUT:-300}" "$GODOT_BIN" "$1" ||
+      ! godot_import_stamped "$1"; then
+    echo "error: importing $1 failed; log $2:" >&2
+    if [ -f "$2" ]; then tail -n 40 "$2" >&2; fi
     exit 2
   fi
 }
@@ -279,6 +281,7 @@ GODOT_ARGS=(--clips "$COMPARED"
   --seeds-base "$(seq -s, 1 "$K")"
   --seeds-head "$(seq -s, $(( 1 + HEAD_OFFSET )) $(( K + HEAD_OFFSET )))"
   --alpha "${MELEE_DELTA_ALPHA:-0.05}" --correction "${MELEE_DELTA_CORRECTION:-bh}"
+  --family "${MELEE_DELTA_FAMILY:-testable}"
   --min-effect "${MELEE_DELTA_MIN_EFFECT:-0.5}" --floor-ticks "$STEP"
   --floor-metres "${MELEE_DELTA_FLOOR_METRES:-0.1}" --floor-men "${MELEE_DELTA_FLOOR_MEN:-1}"
   --min-runs "${MELEE_DELTA_MIN_RUNS:-4}" --min-pp "${MELEE_DELTA_MIN_PP:-20}" --step "$STEP"

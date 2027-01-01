@@ -1,26 +1,29 @@
 class_name RiverCrossing
 extends RefCounted
-## Where rivers stop a battle's men: water deeper than a man on foot can wade, or than a horse can, is closed to
-## him (PathField), and he routes to a ford (FordPassage). Horsemen get a field of their own (PathField.active_mounted)
+## Where rivers stop a battle's men: water deeper than a man on foot can wade, or than a horse can, or that runs too
+## fast for him to keep his feet in it, is closed to him (PathField), and he routes to a ford (FordPassage). Horsemen get a field of their own (PathField.active_mounted)
 ## only when some water stops one and not the other. A block with no ford it could pass halts on its own bank: its
 ## officer sees none as he gives the order, or its men stop as the first of them reaches the depth he can wade to.
 
-
 ## Close `rivers`' deep water in the live PathField, to the depths the named `limit` of
-## data/wading.json gives ("" for its default). `terrain` and `field` are the battle's own.
+## data/wading.json gives ("" for its default), and to where a man without armour, or his horse under him, would
+## be carried off his feet (WaterUnderfoot.messenger, so the rivers must already lie in the live
+## GroundField). `terrain` and `field` are the battle's own.
 static func lay(rivers: Array[River], terrain: Array, field: Rect2, limit: String) -> void:
 	PathField.active_mounted = null
 	var table: Dictionary = WadingTable.shipped()
 	var depths: Dictionary = table["limits"][limit if limit != "" else table["default_limit"]]
+	var man: Dictionary = WaterUnderfoot.messenger(true)
+	var horse: Dictionary = WaterUnderfoot.messenger(false)
 	var on_foot: Array[Rect2] = []
 	var mounted: Array[Rect2] = []
 	var fords: Array[Dictionary] = []
 	var horse_fords: Array[Dictionary] = []
 	for river in rivers:
-		on_foot.append_array(river.too_deep(depths["foot"]))
-		mounted.append_array(river.too_deep(depths["mounted"]))
-		fords.append_array(river.crossings(depths["foot"]))
-		horse_fords.append_array(river.crossings(depths["mounted"]))
+		on_foot.append_array(river.too_deep(depths["foot"], man))
+		mounted.append_array(river.too_deep(depths["mounted"], horse))
+		fords.append_array(river.crossings(depths["foot"], man))
+		horse_fords.append_array(river.crossings(depths["mounted"], horse))
 	if mounted != on_foot:
 		PathField.active_mounted = PathField.new(field)
 		for patch in terrain:

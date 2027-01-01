@@ -75,6 +75,26 @@ some for Oropus, and others for Mount Parnes (4.96.7).
 So each man makes up his own mind as he breaks, both how he runs and which refuge he makes for,
 and keeps to it until his unit rallies.
 No source says how many men did which, so the game gives each choice an equal share.
+A man has to turn before he can run (@fig-men-turn-to-run).
+He comes about in half a second on foot, and his horse in one,
+and he starts off before he has come all the way round.
+The same goes whenever a man has to face a new way, to meet a foe on his flank for one:
+until his body has come round he sees, and holds his shield, the way he is still turned.
+
+::: {#fig-men-turn-to-run .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/men_turn_to_run.jpg">
+  <source src="media/men_turn_to_run.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+36 foot and 16 horse, in blue, lose heart as spearmen come against them.
+Each man turns to the way he runs and starts off as he turns.
+:::
 
 Horse ride a rout down rider by rider.
 A rider under an order to pursue
@@ -685,7 +705,7 @@ unit's card to another tray row afterwards re-tags it with the new row, and
 the replay records that too. An army too large for one line starts the battle with its lines already
 tagged, and the enemy general goes by them: he [sends his lines in one at a
 time](#the-general). For your own men the tag
-only sorts the tray, so the layout still behaves as a one-shot arrangement in
+only says which row a unit's card gets when the tray is first filled, so the layout still behaves as a one-shot arrangement in
 play --- and nothing yet models the historical
 system's chief weakness either: a gapped, multi-line formation trades
 frontage flexibility for flank exposure, so a checkerboard-formed army isn't
@@ -768,6 +788,29 @@ any more exposed to being turned than a straight line would be, so the
 payoff (concentrating force where you choose) isn't yet balanced by
 the historical downside (a flank that isn't in the fight yet is a
 flank an enemy could exploit before it arrives).
+
+## Company columns
+
+A long line that climbs a rough hill is soon pulled apart, because one part finds easy going and another does not.
+Xenophon faced this when the Colchians held a hill across his road.
+He told his captains to leave the line and go up in **company columns** instead: each company deep and narrow, with so much ground between them that the outermost reached past the enemy's wings
+([*Anabasis* 4.8.10--13](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.8.8-4.8.14)).
+Each captain could then lead his men where the going was good, and a company in trouble could look to its neighbor for help.
+
+The **Company columns** form-up split does this, with each of your units as one company.
+It is off by default: enable it in **☰ Menu → Form-up**, or cycle to it with <kbd>Y</kbd> once enabled.
+Four units go forward this way in [How to play: company columns](how-to-play.qmd#fig-company-columns).
+
+- **Use it to cross ground that is broken up by rocks or woods.**
+  Each unit finds its own way, and a narrow one needs less room to pass.
+- **Drag the line wider than the enemy's.**
+  The outermost columns then come up beyond the enemy's wings.
+- **Look to your flanks and the gaps.**
+  Few men stand in front of each column, and nothing but your other units guards the ground between.
+  Form up in a line again with another split before a long fight.
+
+Xenophon does not say how many men stood abreast.
+Three times as deep as wide is the game's own reading.
 
 ## Stamina
 
@@ -1340,32 +1383,29 @@ The men beside them cut them down,
 and the block goes on facing the way its ranks face and stands where the fight left it.
 :::
 
-::: {#fig-absorb-toward-square .demo}
+The defender's men turn where they stand to face an attack on their flank or rear,
+and every man of theirs with an enemy before him strikes back (@fig-taken-in-the-flank).
+The file on that flank, or the rear rank, is then their front line.
+A man behind it fights too where an enemy comes in between the files.
+The attack still pays, since the defender is hit first and meets it on a side not drawn up for a fight.
+In a test of 120 foot against 120 in normal order, over 20 seconds of fighting,
+an attack on a flank cost the defender about 22 men and the attacker about 13,
+and an attack on the rear about 31 and 19.
+
+::: {#fig-taken-in-the-flank .demo}
 
 ```{=html}
 <video class="demo-video" controls muted loop playsinline preload="metadata"
-       poster="media/absorb_toward_square.jpg">
-  <source src="media/absorb_toward_square.mp4" type="video/mp4">
+       poster="media/taken_in_the_flank.jpg">
+  <source src="media/taken_in_the_flank.mp4" type="video/mp4">
   Your browser can't play this clip --- see the
   <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
 </video>
 ```
 
-An infantry block on Hold first snaps round toward a cavalry charge,
-then turns back as the riders come inside its ranks, on past its ranks by about 22 degrees.
-Once the riders have broken and gone, it turns its ranks back that far and stops square
-rather than wheeling them on round off its heading.
+Foot taken in the flank. 96 foot face up the field and as many enemy foot march into their right flank.
+The men turn where they stand, and the file on that flank fights as their front rank.
 :::
-
-Stopping at the edge makes a flank or rear attack cheaper for the attacker,
-since the defender's men facing away from it cannot strike back.
-In a test of 120 men against 120 in tight order, over the first 19 seconds,
-an attack on the rear cost the attacker no men
-and an attack on a flank about 3,
-where pushing in among the defender's ranks had cost it about 11 and 18.
-The defender lost a little fewer than before (about 39 instead of 46 in the rear,
-18 instead of 20 on a flank),
-because only the attacker's front rank now reaches it.
 
 A block that has broken and is fleeing is the exception:
 troops that catch it from behind or on a flank still push in among its ranks,
@@ -1396,7 +1436,7 @@ a lone man or a small party cut off in the press,
 two blocks that start a battle on top of each other,
 or a block overrun by a cavalry charge or a pursuit.
 He is not safe there.
-Only a block's front few ranks normally strike,
+Front to front, only a block's front few ranks normally strike,
 but once the centre of an enemy unit's men has got inside a block, past its fighting ranks,
 any man of the block with one of its men within reach strikes him too,
 whatever rank he stands in,
@@ -1407,12 +1447,8 @@ Front to front, the ranks in contact are never quite level,
 and in Loose order the two lines mix,
 but the fighting ranks deal with the men pushed in among them,
 and the ranks behind do not join in.
-An attack on a flank or the rear stops at the block's edge,
-so there too the men it presses on fight it as before.
-So none of this makes a straight frontal fight,
-or an attack on a flank or the rear, any deadlier:
+So none of this makes a straight frontal fight any deadlier:
 two blocks of 120 meeting front to front, in Tight, Normal or Loose order,
-or one attacking the other's flank or rear in Tight or Normal order,
 fight exactly as they did without it.
 Routing troops are left out of this.
 A routing enemy caught inside a block is struck only by its fighting ranks,
@@ -1797,6 +1833,21 @@ Once the line in the fight drops below the threshold, or none of it stands, he s
 and the one behind that only when both have lost heart.
 That is how Livy (8.8) has the hastati, principes and triarii fight.
 
+::: {#fig-second-line-goes-in .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/second_line_goes_in.jpg">
+  <source src="media/second_line_goes_in.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A Roman army in two lines, in red, against a line of phalanx.
+The front line breaks and falls back on the second, which goes in.
+:::
+
 A held-back reserve doesn't just sit inert, either.
 The general tells its officer which unit of the line to follow.
 From then on the officer keeps his place behind that unit by his own eyes, with no new order each time the line goes on.
@@ -1910,6 +1961,7 @@ It needs Claude Code on your computer, signed in with a Claude subscription, and
 The battle waits while he plans, and "Begin without it" starts it at once.
 He is told only what a general would know: his own army, what it can see of yours, and the ground, which his scouts have been over.
 He settles how to fight and what to hold back, and gives no orders once the battle has begun.
+When his army is drawn up in several lines, he settles how many of them go in from the start, and the others are his reserve.
 If no plan comes, the game's own general takes over.
 
 ::: {#fig-stands-by-plan .demo}
@@ -1925,6 +1977,21 @@ If no plan comes, the game's own general takes over.
 
 An enemy general whose plan was to stand and let the player come.
 His three blocks wait until blue reaches them, and then fight.
+:::
+
+::: {#fig-both-lines-go-in .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/both_lines_go_in.jpg">
+  <source src="media/both_lines_go_in.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An enemy general whose plan was to send both his lines in from the start.
+The swordsmen of his second line march with the spearmen in front, and all four blocks fight.
 :::
 
 ### When it goes round your flank
@@ -2430,8 +2497,8 @@ A rear-move order reforms by holding ground;
 the standalone drill runs the full countermarch *deliberately*,
 always bringing a full
 rank forward, and offers a choice of where the whole regiment ends up
-afterward: the same ground (Choral/Persian), advanced (Macedonian), or
-withdrawn (Laconian).
+afterward: the same ground (Choral/Persian), withdrawn (Macedonian), or
+advanced (Laconian).
 Use it instead of a rear-move order when you want the full-rank reform without
 also committing to a specific destination.
 
@@ -2554,6 +2621,14 @@ Each man of a foot block turns to the enemy where he stands,
 and the block's ground stays as it was drawn up while they fight.
 Once the foe is gone the ranks come round square to the new front,
 no faster than the men can follow.
+A foot block on **Hold** or **Brace** does otherwise, since it is to keep the front you gave it:
+about three seconds after the last foe is gone from its flank or rear,
+each man turns back to that front where he stands.
+The block stays turned while another enemy on that side is near enough to be on it within those seconds.
+The Greek drill manuals name the move, facing to the front again
+([Asclepiodotus, *Tactics* 10.1](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/10*.html));
+the wait is the game's own.
+Any order you give it in the meantime comes first, and the block then keeps the front that order leaves it.
 A cavalry troop already in contact, whose ranks stand far deeper than a foot block's,
 wheels onto its enemy instead when the correction is more than a few degrees.
 It wheels no faster than the riders on its corners can jog,
@@ -2648,6 +2723,22 @@ They lose contact now and then as they come round,
 and their front goes on turning no faster than the outer riders can follow.
 :::
 
+::: {#fig-face-front-again .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/face_front_again.jpg">
+  <source src="media/face_front_again.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+72 spearmen on Hold face south, and horse charge them from the west.
+Each man turns to the riders where he stands,
+and turns back to the south once they have broken and gone.
+:::
+
 The upshot: catching a unit on
 the flank buys you a genuine window --- it must turn to answer you before it can
 strike back --- so a flank attack rewards you both with the flank casualty bonus
@@ -2715,7 +2806,8 @@ A wider line and a marching unit are both still dealt out at exactly a quarter-t
 
 An infantry block on Hold turns in place to face an attack from the east,
 which leaves its ranks more than 80 degrees off the way it faces.
-Ordered on along its new heading once the attackers have routed,
+Another enemy block close by on that side keeps it turned once the attackers have routed.
+Ordered on along its new heading,
 its men each step to the nearest place in the squared block,
 rather than wheeling the ranks that whole turn round its centre.
 :::
@@ -2758,8 +2850,9 @@ up speed in the first place.
 
 Arrival works the same way: a unit closing on its ordered point **brakes over
 the final stretch** and comes to rest on the marker, instead of charging to the
-wire and lurching to a halt past it. Only the final stop brakes --- a queued
-waypoint route flows through its corners at pace, and a **charge never slows**:
+wire and lurching to a halt past it. Only the final stop brakes, and a mark the
+unit goes back from (@fig-there-and-back) --- a queued
+waypoint route flows through its other corners at pace, and a **charge never slows**:
 a unit closing on an enemy carries full speed into contact, so braking costs
 you nothing on the attack.
 
@@ -2877,6 +2970,26 @@ on that side. The troop does not wheel: each rider turns his horse to the left, 
 the troop rides past the infantry to its mark without touching them.
 :::
 
+**There and back in one order.** Chain a second mark behind the first with **Shift + right-click**, and the unit goes to the first, stops, turns about and marches back.
+Its front is then to the way it goes, so it comes home with its back to whatever it left.
+A next mark ahead or to the side needs no halt: the unit swings onto it as it marches.
+For a mark only a few paces back the men do not turn: they step back facing the old way.
+
+::: {#fig-there-and-back .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/there_and_back.jpg">
+  <source src="media/there_and_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+There and back in one order. 42 horse and 105 spearmen are each sent up the field with a second mark behind the first.
+Both stop at the first mark, turn about and go back facing the way they go.
+:::
+
 ## Order stances
 
 By default --- with no stance armed --- a unit **holds its formation** and fights only
@@ -2954,7 +3067,11 @@ into different tools:
   until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's
   men, they ride back the way they came in, until the ground between the nearest
   rider and the nearest foe is the run a horse needs to reach its gallop from a
-  halt: 18 m for the default cavalry. The same loop also keeps after
+  halt: 18 m for the default cavalry.
+  Cancel the attack as they draw off, and they still ride on until they have that run
+  (@fig-cycle-charge-cancelled).
+  With several foes about them, they take a way back that leads into none of them.
+  The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
   re-engaging, and a routed target draws the horse's canter rather than its trot.
 - **Sweep routers** (<kbd>,</kbd>) --- the unit prioritizes a routing (fleeing) enemy
@@ -3078,6 +3195,21 @@ Two identical Spearmen lines face an identical cavalry charge. The right line is
 ordered to Brace and settles well before contact; the left is left at the
 merely-engaged default. The braced line holds its ground almost exactly on
 impact, while the unbraced line visibly presses forward into the melee.
+:::
+
+::: {#fig-cycle-charge-cancelled .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/cycle_charge_cancelled.jpg">
+  <source src="media/cycle_charge_cancelled.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An attack cancelled just after the blow.
+The horse draw off to their full run and stand there, out of the swordsmen's reach.
 :::
 
 ::: {#fig-cycle-charge-flee .demo}
@@ -3642,8 +3774,13 @@ An idle ranged unit --- yours or the enemy's --- will not loose a volley at a ta
 a unit on **Support** stance will not peel off to fire on, or chase down, a threat near its ward until its own side actually perceives that threat.
 Only ONE reflex stays enemy-side only: an idle unit auto-marching toward a merely-detected foe is exclusively how the AI closes distance on its own (your own units always hold formation and wait for an order, fog or no fog, so this specific reflex never applied to you either way).
 Everything else --- who freshly fires, who freshly gives chase, who enters combat unprompted --- plays by one identical rule on both sides: nothing on either side of the field can newly react to what its own side's perception has not yet sighted, though because that perception itself differs by sight radius and terrain, an equal rule does not guarantee equal information.
-One disclosed exception, on both sides: this gate only ever stops a FRESH pick.
-Once a unit has already committed to an explicit attack order, it keeps closing on and fighting that same target's current live position even after your side's perception of it lapses --- an attack already under way is not re-checked, tracked as [#1626](https://github.com/Lacaedemon/sparta/issues/1626) for a future last-known-contact model.
+A unit already sent against a target is held to the same rule.
+Once nobody on its side sees that target any more, it marches to where he was last seen, not to where he is.
+If it sees nobody there, it halts.
+An enemy unit with nothing else to do goes to look where your men were last seen, so a unit that slips away should not wait near that place.
+So you can shake off a pursuer by getting out of his sight, behind a hill or beyond his sight disc, and then changing direction.
+Horse see farther than foot, so a troop can stand off where it watches a block that cannot see it.
+Keep a second unit in sight of a target you mean to run down: what one of your units sees, all of them know.
 
 ## Terrain
 
@@ -3936,6 +4073,11 @@ A custom map can run a river across the field, dark where it is deep and pale at
 - **Men in the water stand badly** --- the water takes weight off their feet,
   so a blow knocks them back or down more easily than the men on the bank.
   Hold the far bank and let the enemy come to you through the ford.
+- **A river may run fast** --- the whiter its ripples, the faster the water.
+  It slows men who wade across it, and leaves them less grip to stand a blow with.
+  In 1 m of water a stream of about 1 m/s, a slow walk, carries a man on foot off his feet.
+  A horse stands in more than twice that.
+  So a ford that is shallow enough can still be closed to your infantry and open to your cavalry (@fig-swift-ford).
 - **Units find the ford** --- order a unit over and it goes the shortest way with a ford in it.
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
   go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
@@ -4015,6 +4157,22 @@ The one from below stands while the other goes round it, and then both go on to 
 
 Two blocks of 28 infantry set off side by side.
 The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over first.
+:::
+
+::: {#fig-swift-ford .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/swift_ford.jpg">
+  <source src="media/swift_ford.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+24 spearmen and 9 horsemen are ordered straight over a river that runs at 1.3 m/s, to the right.
+The near ford is 1 m deep, and the horse take it.
+The stream there would carry a man on foot off his feet, so the spearmen go round by the far ford, half a metre deep.
 :::
 
 ::: {#fig-strung-out .demo}
@@ -4323,27 +4481,113 @@ This models the time for orders to travel down the chain of command. In practice
 ### Choosing how orders travel {#how-orders-travel}
 
 By default an order is with the unit the moment you give it, and only the delay above
-follows. **☰ Menu → Orders, from the next battle on…** offers four other ways.
-Ancient armies used several of them together. Here you try each on its own:
+follows.
+**☰ Menu → Orders, from the next battle on…** offers six other ways.
+Ancient armies used several of them together, as the last one here does.
+The others let you try each on its own:
 
 ::: {#tbl-order-carriage}
 
 | Way | What carries the order | What it cannot do |
 | --- | --- | --- |
 | Rider | A mounted man gallops from the general to the unit, and its officers pass the order down to the men. | Arrive at once: distance and slow ground cost time. |
-| Trumpet | A call the whole army hears together. | Say more than "attack" or "break off", speak to only part of the army, or (we assume) carry over a hill. |
+| Trumpet | A call the whole army hears together. | Say more than "attack", "break off" or "halt", speak to only part of the army, or (we assume) carry over a hill. |
+| Trumpet, to all in earshot | A call that every unit obeys if it hears it, whether or not you picked it out. Each unit's own trumpeter sounds it on. | Say more than the trumpet, or be meant for one unit alone. |
 | Raised flag | A flag shown to the units you order. | Say more than the trumpet, or be seen through trees or over a hill. |
 | Word along the line | Each officer shouts it to the next, and over to the next unit. | Cross a gap wider than a shout: a man has to run it over. |
+| Whichever suits | Your general uses the rider, the trumpet, the flag and the word along the line, each for what it can say and whom it reaches. | Do without riders: an order to march to a place still has to be carried. |
 
-The four ways an order can travel.
+The ways an order can travel.
 :::
+
+A general who uses whichever suits calls the whole army on, or away, by trumpet.
+For part of it, or for men the trumpet does not reach, he raises the flag.
+He tells an officer within a shout himself, and sends a rider to the rest
+(@fig-whichever-suits).
+
+::: {#fig-whichever-suits .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/whichever_suits.jpg">
+  <source src="media/whichever_suits.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+One order to attack, given to three units.
+The two on open ground hear the trumpet and go at once.
+The third stands behind a hill that stops the call and hides the flag,
+so a rider takes it the order.
+:::
+
+A trumpet call says "halt" when you cancel the only order a unit has.
+Before any fighting starts, we let a call carry twice as far as it does over the noise of a battle.
+
+#### A call to all in earshot {#call-to-all}
+
+A trumpet cannot tell whom it is meant for.
+At Gergovia Caesar had the recall sounded, and only the legion with him obeyed it:
+a wide valley lay before the others, and they did not hear it (*Gallic War* 7.47).
+Choose **Orders by trumpet, to all in earshot** to fight that way (@fig-call-to-all).
+
+- When you send one unit to attack, every other unit that hears the call goes in too, at the foe nearest it.
+  A unit that is already fighting, or that sees no foe, stays as it is.
+- "Break off" and "halt" speak to every unit that hears them as well.
+  A unit told to halt drops all the orders it still had.
+- Each company had its own trumpeter (Asclepiodotus, *Tactics* 2.9), so here each unit sounds the call on.
+  It goes round a hill from one unit to the next, about two seconds at a time.
+  That they repeated the general's call is our inference.
+- A unit you picked out that hears no trumpet is sent a rider.
+  So is any order a call cannot say, such as a march to a place.
+
+So a reserve in earshot goes in with the rest.
+If you want to commit your army a part at a time, choose another way.
+
+::: {#fig-call-to-all .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/call_to_all.jpg">
+  <source src="media/call_to_all.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Only the second block is sent to attack, and all four go in, each at the foe nearest it.
+The fourth stands behind a hill from the general.
+It hears the call two seconds later, from the trumpeter of the block beside it.
+:::
+
+#### What a call cannot say
 
 An order the trumpet or the flag cannot carry goes by rider instead. Your
 general stands behind the middle of your line as it deploys. The enemy's general has to send
 word too. His orders name a place or a man to support, which no trumpet or flag can say, so
-they go by rider, or by word along the line where you chose that. His units act on the last word
+they go by rider, or by word along the line where you chose that.
+Where you chose whichever suits, he uses both.
+His units act on the last word
 they had from him, though each still answers a threat it sees for itself. Units you hand to a
 subcommander take his orders at once.
+
+Drills wait for the word too, a turn on the spot (<kbd>V</kbd>, <kbd>Q</kbd>, <kbd>E</kbd>) among them.
+
+::: {#fig-turn-about-by-rider .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/turn_about_by_rider.jpg">
+  <source src="media/turn_about_by_rider.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks are ordered to face about.
+Each turns when its own rider has told it.
+:::
 
 News travels as well. When a unit cannot do what you ordered, it sends a man back, and you read
 its message once he has reached your general. A place off the field is cut short as you give the
@@ -4427,6 +4671,9 @@ While a unit marches away it shows its **rear** to whatever it left --- so that 
 gets free **rear hits (&times;2)** until your unit is clear. Pull out at the right moment,
 or pull out into a disaster.
 :::
+
+A unit in a heavy fight drops the move where the enemy stands on its mark.
+It keeps one that leads away from him, however near the mark lies.
 
 Stop the unit and it re-engages anything nearby. Timing the disengage --- late enough
 that the enemy is committed, early enough that you survive the exit --- is one of the

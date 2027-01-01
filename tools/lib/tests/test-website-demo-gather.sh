@@ -69,6 +69,22 @@ if [ "${FAIL_HOW:-}" = encode ]; then
 fi
 EOF
 chmod +x "$tmp/bin/godot" "$tmp/bin/ffmpeg"
+# The short time limit of the hang case is for the clip that hangs. On a busy machine a
+# clip that works can take longer than that to start, so every other command gets two minutes.
+REAL_TIMEOUT="$(command -v timeout || command -v gtimeout || true)"
+export REAL_TIMEOUT
+if [ -n "$REAL_TIMEOUT" ]; then
+  cat > "$tmp/bin/timeout" <<'EOF'
+#!/usr/bin/env bash
+# Called as: timeout -k <grace> <seconds> <command...>
+case "$*" in
+  *"/${FAIL_CLIP:-none}.avi"*) ;;
+  *) set -- "$1" "$2" 120 "${@:4}" ;;
+esac
+exec "$REAL_TIMEOUT" "$@"
+EOF
+  chmod +x "$tmp/bin/timeout"
+fi
 
 # DISPLAY is set so the recorder does not look for xvfb-run.
 record() {

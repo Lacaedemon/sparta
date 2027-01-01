@@ -109,6 +109,12 @@ func test_state_only_dump_is_done_when_every_state_tick_is_written() -> void:
 		"a state-only dump reports done once all snapshots land, with no frames armed")
 
 
+func test_a_cancel_order_step_names_the_order_to_cancel() -> void:
+	var r = _rec()
+	r._schedule([{"tick": 40, "cancel_order": 1}])
+	assert_eq(r._by_tick[40], [{"kind": "cancel_order", "index": 1}])
+
+
 # --- slow-motion / time_scale options --------------------------------------
 
 func test_time_scale_step_expands_to_time_scale_event() -> void:
@@ -410,12 +416,14 @@ func test_no_block_terrain_names_nobody() -> void:
 # --- rosters parsing -------------------------------------------------------------------
 
 func test_rosters_become_the_names_the_custom_battle_screen_would_hand_on() -> void:
-	var result: Dictionary = RecorderScript.parse_rosters([{"Hastati": 2.0, "Velites": 1.0}, {"Hypaspists": 1.0}])
+	var result: Dictionary = RecorderScript.parse_rosters([{"Hastati": 2.0, "Velites": 1.0}, {"Hypaspists": 1.0}], [])
 	assert_eq(result, {"rosters": [["Hastati", "Hastati", "Velites"], ["Hypaspists"]]})
+	assert_true(RecorderScript.parse_rosters([{"Hastati": 1.0}, {"Hypaspists": 1.0}], [{"team": 0}]).has("error"),
+			"a staged scenario would win over them")
 
 
 func test_malformed_rosters_are_rejected() -> void:
 	for bad in ["Hastati", [], [{"Hastati": 1.0}], [{"Hastati": 1.0}, {}], [{"Hastati": 1.0}, ["Hastati"]],
 			[{"Hastati": 1.0}, {"Orcs": 1.0}], [{"Hastati": 1.0}, {"Hastati": 0.0}],
 			[{"Hastati": 1.0}, {"Hastati": 1.5}], [{"Hastati": 1.0}, {"Hastati": "2"}]]:
-		assert_true(RecorderScript.parse_rosters(bad).has("error"), "rejected: %s" % [bad])
+		assert_true(RecorderScript.parse_rosters(bad, []).has("error"), "rejected: %s" % [bad])

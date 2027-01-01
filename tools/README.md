@@ -25,13 +25,19 @@ tools/check.sh --help          # full usage
 | `comments` | Flags issue/PR-number citations (`#123`) added by this diff's GDScript (`*.gd`) comment lines -- CLAUDE.md's "no issue-number references" rule (`TODO(#N):`/`FIXME(#N):` excepted). Diff-scoped against `origin/main` (or `SPARTA_CHECK_COMMENTS_BASE`), not a whole-repo scan, so pre-existing citations elsewhere in the tree don't fail the check. | `check-comment-citations.yml` |
 | `file_length` | Caps NEW `scripts/*.gd` files (added by this diff, not existing ones) at 100 lines (override with `SPARTA_CHECK_MAX_NEW_FILE_LINES`) -- a modularity budget for genuinely new files, introduced by this check itself (not an existing CLAUDE.md rule). Diff-scoped like `comments`, sharing its base resolution: a whole-tree gate would fail on the 167 of 274 tracked `*.gd` files that already exceed 100 lines. Scoped to `scripts/`, not `test/` (this repo's test files deliberately group many test functions per file). | `check-comment-citations.yml` |
 | `shell_tests` | Runs every `tools/lib/tests/test-*.sh` with `bash` and fails if any exits non-zero (skips with an info line if the directory is empty). Each test file is self-contained -- own fixtures, own assertions -- so this driver only aggregates their exit codes. No Godot needed, so it's fast and in the default set. | `check-comment-citations.yml` |
-| `markdown` | The **blocking** Markdown checks CI runs from Morrison-Lab/gha: lint-markdown's list-item merge splices on lines added since `origin/main` (diff-scoped, committed changes only, as in CI) and blank lines splitting a GFM table (whole tracked tree, as in CI; markdownlint itself is advisory here), plus check-new-line-breaks' missing semantic line breaks on lines added since the merge-base, with that workflow's default inputs (on a dirty tree it follows the checker's own scope and includes uncommitted edits to tracked files, where the splice check reads only `HEAD`). Runs gha's own Node and Python scripts, fetched on first use into `.check-cache/` (git-ignored) at the commit `SPARTA_CHECK_GHA_REF` (default `v2`, both workflows' pin) resolves to, so a moved tag refetches; offline it reuses the newest complete cached copy, while a ref gha does not have is an error. In the default set, but skips unless the diff touches `*.md`; `tools/check.sh markdown` runs it regardless. Only the table check needs no diff base, so with none an explicit run checks just tables and reports `skip`. The Node checks skip when `node` is missing and the line-break check when `python3` is. On Windows the line-break check refuses to run when a changed file's path reaches 260 characters (`SPARTA_CHECK_WINDOWS_MAX_PATH`), since the checker would skip that file unread and pass. A check that could not run, for want of `node`, `python3`, or a diff base, reports `skip`, not `pass`. | `lint-markdown.yml`, `check-new-line-breaks.yml` |
+| `markdown` | The **blocking** Markdown checks CI runs from Morrison-Lab/gha: lint-markdown's list-item merge splices on lines added since `origin/main` (diff-scoped, committed changes only, as in CI) and blank lines splitting a GFM table (whole tracked tree, as in CI; markdownlint itself is advisory here), plus check-new-line-breaks' missing semantic line breaks on lines added since the merge-base to `*.md` files and the website's `*.qmd` pages, with that workflow's inputs (on a dirty tree it follows the checker's own scope and includes uncommitted edits to tracked files, where the splice check reads only `HEAD`). Runs gha's own Node and Python scripts, fetched on first use into `.check-cache/` (git-ignored) at the commit `SPARTA_CHECK_GHA_REF` (default `v2`, both workflows' pin) resolves to, so a moved tag refetches; offline it reuses the newest complete cached copy, while a ref gha does not have is an error. In the default set, but skips unless the diff touches `*.md` or `*.qmd`; `tools/check.sh markdown` runs it regardless. Only the table check needs no diff base, so with none an explicit run checks just tables and reports `skip`. The Node checks skip when `node` is missing and the line-break check when `python3` is. On Windows the line-break check refuses to run when a changed file's path reaches 260 characters (`SPARTA_CHECK_WINDOWS_MAX_PATH`), since the checker would skip that file unread and pass. A check that could not run, for want of `node`, `python3`, or a diff base, reports `skip`, not `pass`. | `lint-markdown.yml`, `check-new-line-breaks.yml` |
 | `own_links` | Checks the repo's own `https://github.com/Lacaedemon/sparta/{blob,tree}/main/<path>` links in tracked `*.md`/`*.qmd`/`*.html` against `git ls-files` (`tools/ci/check-own-blob-links.sh`), ignoring `#fragment`/`?query` and links inside code spans. `lychee.toml` excludes these URLs because github.com 503s the CI runner intermittently (#1796), so this keeps a deleted or renamed link target failing. Offline, fast, in the default set. | `check-own-blob-links.yml` |
 | `coverage` | Runs the GUT suite instrumented for line coverage and writes `coverage/lcov.info` (git-ignored). Slower than `test` (instrumentation overhead), so it's **not** in the default set. The overall number never gates a PR; the CI job gates only on `patch_coverage` below. | `test-coverage.yml` |
 | `patch_coverage` | Local approximation of Codecov's `codecov/patch` check: regenerates `coverage/lcov.info` fresh (runs `coverage` first), then reports what fraction of THIS diff's added `scripts/*.gd` lines are covered -- per-file breakdown plus the exact missing line numbers -- and **fails when that fraction is below the effective target** (auto: the project-wide total from the regenerated report, mirroring `codecov/patch`'s `target: auto`; override with `SPARTA_CHECK_PATCH_COVERAGE_TARGET`). Diff-scoped against `origin/main` (or `SPARTA_CHECK_PATCH_COVERAGE_BASE`), same as `comments`. Run it before pushing a `scripts/` change to catch a `codecov/patch` shortfall locally instead of after a CI round trip -- see "Checking patch coverage before you push" below. **Not** in the default set (inherits `coverage`'s slowness). | `test-coverage.yml`'s `Coverage` job runs this same `tools/check.sh coverage patch_coverage` and fails on it; Codecov's `codecov/patch` check reports the same metric when Codecov is reachable |
 | `lint` | GDScript style lint via [gdtoolkit](https://github.com/Scony/godot-gdscript-toolkit)'s `gdlint`, if installed (`pip install gdtoolkit==4.5.0`). Config in `.gdlintrc` at the project root, tuned to this repo's actual conventions -- see that file's own header for the disabled-rule rationale. Runs over every tracked `*.gd` file (not diff-scoped: the baseline is clean, so any finding is unambiguously new), skipping `addons/`. **Not** in the default set (an external tool most local setups won't have installed by default). | `check-gdlint.yml` |
 | `links` | Markdown link-check via [lychee](https://github.com/lycheeverse/lychee), if installed. Needs network, so it's **not** in the default set. | `check-links.yml` |
 | `demo_defects` | Deterministic defect scan of THIS diff's changed demo declaration files. A changed `demos/inputs/*.json` script gets a FULL state dump run through the DemoDefects analyzer (the formation defect metrics plus the script's own declared `expect` assertions). A changed `demos/*.defects.json` replay sidecar (see `demos/README.md`'s "Sidecar declarations" section) gets its `expect`/`defect_exemptions` shape validated -- a shape failure fails the check the same way a malformed input script does -- and, when this tree carries `tools/demo/DemoStateSink.gd`, its paired replay (`demos/<name>.json`) additionally gets the same dump-and-analyze pass; on a tree without `DemoStateSink.gd` the sidecar is shape-validated locally only, and the analyzer pass for it runs in CI's sweep instead. Drives a real headless battle per changed script/replay, so **not** in the default set. | `demo-video.yml` |
+
+Under the summary the script says what the run did not look at.
+A check that reads committed lines (`chars`, `comments`, `units`, `file_length`) names uncommitted edits it passed over.
+So does `markdown`, for the one part of it that does (the list-item splices).
+When you name the checks yourself, any default check or `lint` that the diff calls for and you left out is named too.
+Neither note changes the exit status.
 
 Exit status is non-zero if any selected check fails, so it drops straight into a
 pre-push hook or a `&&` chain:
@@ -236,21 +242,21 @@ Three layers keep that from piling up:
    processes are already running -- the early signal of a leak building up (and
    the likely explanation for slow or flaky local runs).
 
-`../website/tools/dump-demo-states.sh` adds two guards for running many dumps
-in parallel against one project.
-Its import goes through `lib/godot-import-lock.sh`:
+Every script that imports the project does it through `lib/godot-import-lock.sh` (`godot_import_project`):
 one per-project lock that serialises imports against each other (not against dumps),
 and no import at all while the `.godot/` cache is current for the tree and the Godot binary.
-N parallel dumps never import at the same time, and run at most two imports on a cold project
-(the second picks up the sidecars the first wrote, and may overlap the first caller's dump)
+So N parallel runs never import at the same time.
+On a cold project two imports in a row were measured (the second picks up the sidecars the first wrote, and may overlap the first caller's dump),
 and none on a warm one.
+`check.sh` always imports, since it reads the import's log for script errors.
 Unguarded concurrent imports of a cold project logged
 `Cannot open file 'res://.godot/imported/...'` errors
 and rewrote tracked `*.import` sidecars with default settings.
-An import that times out fails the dump.
+An import that times out fails the script.
 Any other non-zero import status, a crash included, prints a `::warning::`
 with the tail of `.godot/sparta-import.log`, writes no stamp, and the dumps go on.
-A clip dump killed by its timeout is retried from an empty output dir
+Godot also exits 0 when an import logs errors, so the first of those lines are printed in a warning.
+A clip dump of `../website/tools/dump-demo-states.sh` killed by its timeout is retried from an empty output dir
 (`SPARTA_DUMP_ATTEMPTS`, default 3, or 1 when `CI` is set,
 through `run_bounded_retry` in `lib/run-bounded.sh`),
 each retry logged as a `::warning::`,
@@ -431,8 +437,9 @@ Unobserved values are dropped, not ranked, and every row reports how many it dro
 Each run directory records its last scheduled tick and cadence in `run.json`,
 and a `metrics.json` is reused only when it was made with the same travel offsets, cadence and end,
 so a re-extraction from kept snapshots still tells a cut-off run from a complete one.
-Leaving play does not yet say whether the unit escaped or died (TODO(#1832)),
-and a replay clip's stream has no `battle_over` marker (#1831), so a replay battle that ends early reads as cut off.
+A unit that broke also gets the tick it escaped off the map, or "never" when it was cut down, rallied or was still running at the end,
+and each team gets the number of its men who got away.
+Both come from the `escaped` list in the snapshots, so a change that helps routers get away does not read as one that gets them killed.
 
 ### Comparison
 
@@ -450,7 +457,15 @@ and a `MELEE_DELTA_METRICS` filter that keeps a travel row always keeps its remo
 That row is flagged on significance alone,
 and when it is significant the metric's own row is marked "not comparable", because its two sides dropped different shares of runs.
 Dropping censored runs is still a simplification: a censoring-aware rank test (Gehan) belongs here once escapes are told from deaths (TODO(#1832)).
-Then Benjamini-Hochberg runs across every row tested in the report, at `MELEE_DELTA_ALPHA` (default 0.05).
+Then Benjamini-Hochberg runs across the rows that could be flagged, at `MELEE_DELTA_ALPHA` (default 0.05).
+A row with few events, or many equal values, may have no p-value small enough to be flagged whatever changed.
+Counted all the same, it would only raise the bar for every other row.
+So such rows are left out first, by Gilbert's (2005) step after Tarone:
+with K the smallest number for which no more than K rows can reach the level one row needs alone among K, only those rows are counted.
+They are corrected for as K rows, so no row left out could have reached the level the report names.
+The smallest p-value a row can reach depends on its pooled values, not on which side they came from, so leaving it out favours neither side.
+A row left out is never flagged, though a report with many flags might have flagged it.
+`MELEE_DELTA_FAMILY=all` counts every tested row.
 That bounds the false discovery rate: in expectation, at most 5% of the flags are false.
 It bounds the chance of any flag at all only when no row has a real change.
 BH's bound assumes the rows are independent or positively dependent.
@@ -501,8 +516,18 @@ So the default K is 16.
 A whole-catalog report (m about 170) reliably catches only shifts near 2 SD.
 A narrow question (m about 10 to 30) catches 1.5 SD.
 Pass a larger `MELEE_DELTA_K` when the change is subtle.
-Rows that cannot reach the single-row level still count in m today,
-so a discrete-aware correction that drops them (Gilbert's, after Tarone) would raise the power of the rest (#1833).
+m is the number of rows the correction counts, so rows that could never be flagged do not lower the power of the rest.
+Measured 2026-12-31 by simulation (1000 reports of 134 rank rows and 88 removed-by rows whose event comes in 8% of runs, K = 16, d = 1.5):
+the step left about 134 of the 216 tested rows.
+
+| Rows with a real change | Counted rows | Reports with any flag when nothing changed | Real changes found |
+|---|---|---|---|
+| 0 | all | 2.3% | |
+| 0 | testable | 4.0% | |
+| 1 | all | | 49.5% |
+| 1 | testable | | 55.2% |
+| 20 | all | | 82.8% |
+| 20 | testable | | 87.6% |
 
 ### Output
 

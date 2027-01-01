@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the tools that judge the clips change: how closely a changed clip is sampled, how an excused fault is reported, and what a state dump puts back. No battle plays or looks any different, so a clip would show nothing of it."
+}

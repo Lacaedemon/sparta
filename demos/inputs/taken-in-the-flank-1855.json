@@ -1,0 +1,151 @@
+{
+ "_comment": "96 foot (blue) face up the field and 96 enemy foot march into their right flank. The men turn where they stand to face them, so the file on that flank is their front line. Every man there strikes, and so does whoever has a foe come in between the files before him. Before, only the men of the old front rank struck, of whom few could reach the enemy, and the enemy lost next to nobody. One order: the enemy block is sent at the foot. The expects pin the men each side has left and pass on seeds 0 to 4; on main the enemy has too many left on every seed.",
+ "seed": "1855",
+ "drill": true,
+ "all_teams_control": true,
+ "map": {
+  "terrain": [],
+  "field": [
+   1800,
+   1600
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 760,
+   "y": 820,
+   "count": 96,
+   "facing": [
+    0,
+    -1
+   ],
+   "morale": 100
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1120,
+   "y": 820,
+   "count": 96,
+   "facing": [
+    -1,
+    0
+   ],
+   "morale": 100
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 900,
+   "y": 820,
+   "zoom": 1.3
+  },
+  {
+   "tick": 300,
+   "x": 820,
+   "y": 820,
+   "zoom": 1.6
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    1120,
+    820
+   ]
+  },
+  {
+   "tick": 30,
+   "rmb_click": [
+    760,
+    820
+   ]
+  }
+ ],
+ "state": [
+  8,
+  60,
+  90,
+  120,
+  150,
+  180,
+  210,
+  240,
+  270,
+  300,
+  330,
+  360,
+  390,
+  420,
+  450,
+  480,
+  510,
+  540,
+  570,
+  600,
+  630,
+  660,
+  690,
+  720,
+  750,
+  780,
+  810,
+  840,
+  870,
+  900,
+  930,
+  960,
+  990,
+  1020,
+  1050,
+  1080,
+  1110,
+  1140,
+  1170,
+  1200,
+  1230,
+  1260,
+  1290,
+  1320,
+  1350,
+  1380,
+  1410,
+  1440,
+  1470,
+  1500
+ ],
+ "expect": [
+  {
+   "tick": 600,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    1,
+    0
+   ],
+   "tol": 0.35
+  },
+  {
+   "tick": 600,
+   "uid": 0,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1500,
+   "uid": 1,
+   "field": "soldiers",
+   "max": 88
+  },
+  {
+   "tick": 1500,
+   "uid": 0,
+   "field": "soldiers",
+   "min": 76
+  }
+ ]
+}

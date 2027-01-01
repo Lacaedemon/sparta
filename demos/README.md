@@ -125,6 +125,7 @@ script under `demos/inputs/`:
     `shift` toggles the form-up ordering variant). Drags animate over a few ticks so the
     live preview renders.
 
+  - `cancel_order <index>` -- cancel an order of the first selected unit, as the cross in the unit panel does (0 is the one under way).
   - `time_scale <val>` / `slow_motion <val>` -- change the engine playback speed / slow motion
     at that tick (e.g. `{"tick": 60, "time_scale": 0.25}` or `{"tick": 60, "slow_motion": true}`).
 
@@ -148,7 +149,8 @@ script under `demos/inputs/`:
   recorded on a custom map carries it in its header, so playback reconstructs the same
   battlefield (`demos/inputs/custom-map-defile.json` is the worked example).
   Its `orders` block sets how orders travel: `carried_by` (`at_once`, `rider`, `trumpet`,
-  `flag` or `word_along_line`), and any setting in `OrderCarriage.DEFAULTS`
+  `trumpet_to_all`, `flag`, `word_along_line` or `all_means`),
+  and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
 
   - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
@@ -156,6 +158,8 @@ script under `demos/inputs/`:
     "fords": [{"from": 500, "to": 740, "depth_m": 0.7}]}]`.
     `rect` (the whole channel, banks included), `from` and `to` are in world units, every `_m` value is in metres, and the river runs along the axis `flow`.
     Each bank falls `bank_rise_m` from the field to the water's edge over a width of `bank_run_m`, and `shelf_m` is how far the bed takes to reach its full depth.
+    `"current_mps": 1.3` makes the water run at that speed, up the axis `flow`, or down it when negative.
+    Without it the water stands still, and a ford may give its own (`demos/inputs/foot-go-round-a-swift-ford-2341.json`).
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
 
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
@@ -212,6 +216,7 @@ script under `demos/inputs/`:
 
 - `general_plan` (optional object) -- the plan team 1's general made before the battle, as a model would answer it
   (every key of `ModelPlan.KEYS`; see `docs/battle-ai-design.md`, "A plan made before the battle").
+  For an army in several lines, `lines_first` takes the place of `reserve_fraction`: how many lines go in from the start.
   He then fights by it instead of a `doctrine`.
   A recording never asks a model.
 
@@ -510,6 +515,14 @@ catalog's `type=replay` rows, not just the scripted-input ones.
 Unlike frame capture, the dump reads **sim state, not the drawn frame**, so it runs under
 `--headless` (no real renderer needed) -- faster, and no window opens.
 
+**When a battle ends before the last tick asked for**, both paths write one closing snapshot with `"battle_over": true` and quit.
+A run without that mark and without its last tick was cut off.
+
+**Units that ran off the map** are listed under `"escaped"` in every snapshot after they went,
+each with its `uid`, `team`, the `men` it had left and the `tick` it was gone.
+A unit that is in neither list was cut down.
+A snapshot with nobody gone has no such list.
+
 Each `state_<tick>.json` holds the battle tick and a record per unit -- **including routing
 units**. The dumper walks the `"units"` and `"routers"` groups together (a ROUTING unit has
 left `"units"` but is still on the field and may rally -- the same union the victory check
@@ -600,7 +613,7 @@ enough to make the data it checks exist; the analyzer evaluates them offline:
     --script demos/inputs/<name>.json
 ```
 
-Two optional keys widen what an entry can say:
+Three optional keys widen what an entry can say:
 
 - `"tol": N` -- match a number, or each component of an `[x, y]` pair such as `position`,
   within `N` (inclusive) instead of exactly.
@@ -612,6 +625,14 @@ Two optional keys widen what an entry can say:
   range, i.e. that snapshot carries no record for its uid while an earlier one did.
   A uid that never appeared, or any snapshot inside the range with no `units` list,
   fails rather than passing.
+
+- `"selected": [uids]` -- in place of `uid`, `field` and `value`: exactly these units are selected,
+  in whatever order they are named.
+  `[]` says that nothing is selected.
+  A box can catch a unit by the raised standard it carries, which is drawn over the ground behind it,
+  and the next order then goes to that unit as well.
+  Read it at least 17 ticks after a `box` step, which takes that long to close.
+  Only a clip with such an entry has `selected` in its dumps.
 
 Five fields read the men themselves from a FULL dump (`SPARTA_DEMO_STATE_FULL=1`, which CI's
 defect scan uses), each man against the men he follows through the dump's `relations`
@@ -852,15 +873,20 @@ A dump taken before `relations` existed is not judged by the relational checks.
 Facing flutter is the small-amplitude counterpart of whipsaw: a facing that flips back and
 forth sample after sample, however small each swing, while marching out of contact.
 It fails on more than three reversals in a row, with the samples, and the turns themselves, at most four ticks apart.
-A period-2 flip only shows on per-tick samples, so it needs a per-tick dump to see that.
+A heading that changes each tick reads as steady when every second tick is sampled.
+So the close samples of `website/tools/dump-demo-states.sh` stand 1, 2, 1 and 3 ticks apart, over and over (`SPARTA_STATE_DENSE_STEP`).
+A search over every such list of up to five gaps found that this one sees nine kinds of flicker of 2 to 6 ticks, whichever tick it starts on.
+`snapped_round` reads how far each man's own body turns between two samples less than 30 ticks apart.
+It fails when any man turns faster than a man on foot can, 360 degrees a second, in a fight or a rout too.
+A clip whose samples lie farther apart is not judged by it, since a man can turn right about between them.
 Run it headless over a dump directory:
 
 ```sh
-"$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json]
+"$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- <dump-dir> [--json] [--script <input>] [--ignore-exemptions]
 ```
 
 Exit `0` = clean, `1` = at least one defect (the verdict lines name the unit, metric, worst
-value, and threshold), `2` = unusable input (e.g. the dump wasn't taken with
+value, threshold, and where to look: `worst_tick` and `first_tick`, below), `2` = unusable input (e.g. the dump wasn't taken with
 `SPARTA_DEMO_STATE_FULL=1`), `3` = the script's own `expect`/`defect_exemptions` block is
 malformed. `2` and `3` differ in whether anything could have been judged: `2` means the data
 is absent, so callers warn and move on, while `3` means an authoring typo stopped the scan
@@ -870,6 +896,14 @@ melee press legitimately compresses a block -- and the sustained checks are
 convergence-aware: a long transition (a reshape, a big commanded turn) that steadily
 improves toward tolerance is read as healthy, while the same magnitude holding flat or
 worsening is a defect.
+
+`worst_tick` is the tick at which a metric's reading was worst, and `first_tick` is the first tick
+at which it was past its threshold.
+Dump the clip around either to see what the men were doing.
+A metric that wants several bad samples in a row can pass and still show a `first_tick`.
+A count, such as reversals, is worst when it last rose.
+For crossing routes and for speed the tick is the end of the interval they were read over.
+
 Misslot only counts once the men are actually standing in their
 places (who a man stands behind is noise mid-transit).
 
@@ -923,6 +957,13 @@ with its reason attached, and one whose metric has started passing on its own pr
 exemption is reported, not failed -- failing it would redden the very PR that fixed the
 underlying defect.
 
+An excused fault counts as a pass, and the last line says how many there are.
+To measure whether an exemption is needed, or to compare its figure with another branch, add `--ignore-exemptions`:
+each verdict then passes or fails on its own figure.
+Take the dump with `SPARTA_DEMO_STATE_FULL=1`.
+Without the men's bodies only the `expect` entries are judged, and the analyzer says so.
+The PR comment on changed clips lists an excused fault that the base does not have as a new warning.
+
 CI runs this scan on every PR demo (the demo workflow's "Demo defect scan" step, with the
 script's own `expect` assertions included) and appends the verdict table to the posted
 state-transcript comment; a failing verdict fails the job **after** the GIF and transcript
@@ -940,7 +981,8 @@ A replay clip that legitimately needs one
 (a maneuver that trips a metric on purpose, a platform-dependent reading that needs pinning)
 carries a **sidecar file** instead:
 same directory as the replay, same basename, `.defects.json` in place of `.json`.
-`demos/charge_demo.json` pairs with `demos/charge_demo.defects.json`.
+`demos/charge_demo.json` would pair with `demos/charge_demo.defects.json`.
+No clip has one at present.
 
 The sidecar holds the two keys documented above, with the identical schema;
 the analyzer reads only those two, so a `_comment` key is tolerated and ignored.
@@ -1077,7 +1119,7 @@ cat /tmp/tx-ci/transcripts/platform.txt   # os=Linux, the Godot version, the tic
     --json --script demos/inputs/<clip-script>.json
 #    A replay row has no input script.
 #    When its sidecar exists -- the catalog SOURCE with .json replaced by
-#    .defects.json, e.g. demos/charge_demo.json pairs with
+#    .defects.json, e.g. demos/charge_demo.json would pair with
 #    demos/charge_demo.defects.json -- pass that:
 "$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- /tmp/tx-ci/transcripts/<clip> \
     --json --script demos/<replay-source>.defects.json

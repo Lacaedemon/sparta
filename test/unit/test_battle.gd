@@ -242,7 +242,7 @@ func test_rear_move_during_an_in_progress_about_face_preempts_the_drill() -> voi
 	# A standing V-key about-face is already turning when a rear-move order arrives. A
 	# fresh order replaces the queue: the drill's partial turn settles (no body surge) and
 	# the rear move arms its OWN about-face composite -- exactly what a replay of this
-	# recorded order produces, where the unrecorded drill never ran. (Under the old
+	# recorded order produces. (Under the old
 	# parallel flags the live apply instead fell back to a plain march, a live-vs-replay
 	# divergence in this corner.)
 	var u := _unit(1, Vector2.ZERO)

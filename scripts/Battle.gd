@@ -135,12 +135,11 @@ const ORDER_STANCE_ONLY := -7
 enum RankRelief { LEAVE = 0, ON = 1, OFF = 2 }
 # Sentinel for a countermarch order (exelismos): reverses which end of the block faces the
 # enemy by marching files through and around each other, in one of three historical variants
-# (Unit.CountermarchVariant -- Macedonian/advance, Laconian/withdraw, Choral-Persian/same
+# (Unit.CountermarchVariant -- Macedonian/withdraw, Laconian/advance, Choral-Persian/same
 # ground), carried in the "x" field. Unit.countermarch() creates and installs its own composite
 # order (about-face, then reform, then the variant's march) when the unit stands idle, and
-# no-ops otherwise -- the same refusal contract Unit.wheel() already has. UNLIKE the visual-only
-# conversio/quarter-turn drills, a Macedonian/Laconian countermarch moves the regiment (position
-# AND facing), which the sim reads, so it IS recorded and replayed like a move (see ORDER_WHEEL).
+# no-ops otherwise -- the same refusal contract Unit.wheel() already has. Recorded and replayed like
+# a move (see ORDER_WHEEL).
 const ORDER_COUNTERMARCH := -8
 # Sentinel for a unit-settings-only order (no movement, no target): writes the durable
 # per-unit walk_advance, reform_before_move, file_major_reform_mode toggles and/or
@@ -217,10 +216,13 @@ const ORDER_SWITCH_WEAPON := -14
 # frontage it now presents (an explicatio measured against the NEW facing). Unit.
 # quarter_turn_explicatio() builds and installs its own COMBO composite when the unit
 # stands idle, and no-ops otherwise -- the same refusal contract Unit.wheel()/
-# countermarch() have. UNLIKE the visual-only quarter-turn drill, the explicatio reshapes
-# the block, which the sim reads, so the combo IS recorded and replayed like a file-double
-# (see ORDER_FRONTAGE_ONLY / ORDER_COUNTERMARCH).
+# countermarch() have. Recorded and replayed like a file-double (see ORDER_FRONTAGE_ONLY).
 const ORDER_TURN_EXPLICATIO := -15
+# Sentinel for every man turning where he stands (V, Q and E): which way rides in the "x" field
+# (TurnInPlace). Which way a block faces decides what it sees, whom it strikes and how hard it is
+# struck, so the turn is recorded like any other order, and goes to the unit as any other does.
+const ORDER_TURN_IN_PLACE := -16
+enum TurnInPlace { LEFT = -1, RIGHT = 1, ABOUT = 2 }
 
 ## Order modes: the "stance" an order applies to its units. NORMAL is the
 ## standard move/attack behaviour. Stances are chosen by the player's armed
@@ -267,6 +269,8 @@ enum Gait { WALK, JOG, RUN, SPRINT }
 ## - It crossed the threshold AND the destination now sits inside a living enemy's own footprint:
 ##   the order cancels outright, rather than blindly marching into ground the enemy now holds --
 ##   the actual motivating case for gating a plain move on engagement at all.
+##   A destination farther from him than the unit stands is no such ground: the unit is drawing off
+##   (OrderGuards.move_target_occupied_by_enemy).
 ##
 ## Only a NORMAL-stance plain move gets this guard (see _apply_order_cmd's two
 ## Order.new_move call sites): HOLD, CHASE, MARCH_TO_CONTACT, and every other non-NORMAL
@@ -479,6 +483,8 @@ var fog_team: int = 0
 # uid), the enemy uids it saw on the last fog pass, whether that pass hid anything (so a
 # switch-off knows to restore every unit), and the ghost-marker layer.
 var _fog_contacts: Dictionary = {}
+## The same table for each other team: team -> table.
+var _others_contacts: Dictionary = {}
 var _fog_seen: Dictionary = {}
 # Which Engine.get_physics_frames() reading _fog_seen's current content actually scanned
 # for -- _ai_perceptible_units(team) reuses it (for team == fog_team) only when a fresh
@@ -982,7 +988,7 @@ func _ask_for_a_plan() -> void:
 	get_tree().paused = true
 	planner.holds_the_battle = true
 	planner.ask(ModelPlan.question(GeneralsBrief.written(
-			1, _ai_perceptible_units(1), terrain, rivers)))
+			1, _ai_perceptible_units(1), terrain, rivers), ArmyInLines.count(_team_units(1))))
 
 
 func _take_up(plan: Dictionary) -> void:
@@ -1505,7 +1511,7 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 	if _dispatch == null or report.unit.is_delegated():
 		_tell_order_outcome(report)
 	elif is_player_commanded(report.unit):
-		_word.send(report.unit.team, report.unit, {"say": report.message()})
+		_send_word(report.unit, report.words())
 	else:
 		_word.send(report.unit.team, report.unit,
 				{"report": [report.requested, report.granted, report.reason]})
@@ -1514,29 +1520,39 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 ## Give `report` to whoever commands the unit, as he hears it.
 func _tell_order_outcome(report: OrderOutcomeReport) -> void:
 	if is_player_commanded(report.unit):
-		if _hud != null:
-			_hud.flash_message(report.message())
+		_hear(report.unit.uid, report.unit.unit_name, report.words())
 		return
 	ai_report_inbox.receive(report)
 
 
-## Say on the HUD why `unit`'s drill was refused in close order (`text`, CloseOrderDrill.refusal),
-## when the player commands it. Called where the refusal is decided: Unit.close_order_refused
-## (through _on_close_order_refused), and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
-## recorded and replay playback does not say it. A countermarch or a combo step is recorded and
-## refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
+## The player hears `what` from unit `uid`, called `who`.
+func _hear(uid: int, who: String, what: String) -> void:
+	if _hud != null:
+		_hud.hear(uid, who, what)
+
+
+## `unit` sends the player a rider who says `what` for it.
+func _send_word(unit: Unit, what: String) -> void:
+	_word.send(unit.team, unit, {"say": what, "who": unit.unit_name})
+
+
+## Tell the player that `unit` does not do the drill he orders, and why (`text`), when he commands it.
+## Called where the refusal is decided: Unit.drill_refused (through _on_drill_refused), and
+## enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
+## recorded and replay playback does not say it. A wheel, a countermarch or a combo step is recorded
+## and refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
 ## again. This is meant: playback says what the units did, and a refused B never reached one.
-func _say_close_order_refusal(text: String, unit: Unit) -> void:
-	if _hud != null and is_player_commanded(unit):
-		_hud.flash_message(text)
+func _say_drill_refusal(text: String, unit: Unit) -> void:
+	if is_player_commanded(unit):
+		_hear(unit.uid, unit.unit_name, text)
 
 
 ## `unit` itself refused a drill as the order reached it: where orders travel, its rider says so.
-func _on_close_order_refused(text: String, unit: Unit) -> void:
+func _on_drill_refused(text: String, unit: Unit) -> void:
 	if _dispatch != null and is_player_commanded(unit):
-		_word.send(unit.team, unit, {"say": text})
+		_send_word(unit, text)
 	else:
-		_say_close_order_refusal(text, unit)
+		_say_drill_refusal(text, unit)
 
 
 func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_label: String) -> Unit:
@@ -1670,7 +1686,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
 	u.retreat_bounds = field_with_margin   # a router may flee this far before it escapes
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_on_close_order_refused.bind(u))
+	u.drill_refused.connect(_on_drill_refused.bind(u))
 	_units.add_child(u)
 	# Set after add_child() so _ready() has already established the type's base
 	# separation_radius for set_formation() to scale from, and set soldiers from
@@ -1939,6 +1955,7 @@ func capture_snapshot() -> Dictionary:
 		"units": units,
 		"time_scale": SimClock.pace(),
 		"fog_contacts": _fog_contacts.duplicate(true),
+		"others_contacts": _others_contacts.duplicate(true),
 		"fog_seen": _fog_seen.duplicate(true),
 		"fog_active": _fog_active,
 		"recorded_fog_of_war": _recorded_fog_of_war,
@@ -2018,6 +2035,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	_keep_recorded_pace()
 	_recorded_fog_of_war = bool(snap.get("recorded_fog_of_war", snap.get("fog_active", false)))
 	_fog_contacts = (snap.get("fog_contacts", {}) as Dictionary).duplicate(true)
+	_others_contacts = (snap.get("others_contacts", {}) as Dictionary).duplicate(true)
 	_fog_seen = (snap.get("fog_seen", {}) as Dictionary).duplicate(true)
 	# Reports name units by reference, and every unit above was freed and respawned; a
 	# restored battle starts with none, as a fresh one does.
@@ -2149,7 +2167,7 @@ func _spawn_from_snapshot(ud: Dictionary) -> Unit:
 	u.facing = ud["facing"]
 	u.position = ud["position"]
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_on_close_order_refused.bind(u))
+	u.drill_refused.connect(_on_drill_refused.bind(u))
 	_units.add_child(u)
 	u.apply_snapshot_dict(ud)
 	if int(ud["state"]) == UnitRef.State.ROUTING:
@@ -2474,6 +2492,12 @@ func _tick_fog() -> void:
 	_fog_seen_frame = Engine.get_physics_frames()
 	_fog_scan_calls += 1
 	PerceptionRef.record_contacts(_fog_contacts, units, _fog_seen, _tick)
+	LooksForFoes.forget_fallen(_fog_contacts, _tick, units)
+	for team in [0, 1]:
+		if team != fog_team:
+			var table: Dictionary = _others_contacts.get_or_add(team, {})
+			PerceptionRef.record_contacts(table, units, _seen_this_frame(team), _tick)
+			LooksForFoes.forget_fallen(table, _tick, units)
 	for u in units:
 		u.visible = u.team == fog_team or _fog_seen.has(u.uid)
 	if _fog_ghosts != null:
@@ -2659,6 +2683,11 @@ func ai_team_perceives(team: int, enemy: UnitRef) -> bool:
 		return false
 	if not is_fog_active():
 		return true
+	return _seen_this_frame(team).has(enemy.uid)
+
+
+## The enemy units (uid -> true) that `team` sees this physics frame, worked out once a frame.
+func _seen_this_frame(team: int) -> Dictionary:
 	var frame: int = Engine.get_physics_frames()
 	if _ai_perceives_cache_frame != frame:
 		_ai_perceives_cache = {}
@@ -2669,7 +2698,7 @@ func ai_team_perceives(team: int, enemy: UnitRef) -> bool:
 			if u.team != team:
 				seen[u.uid] = true
 		_ai_perceives_cache[team] = seen
-	return (_ai_perceives_cache[team] as Dictionary).has(enemy.uid)
+	return _ai_perceives_cache[team]
 
 
 ## Advances the persistent explored grid and returns this tick's currently-visible cell
@@ -2754,6 +2783,43 @@ func fog_visible_uids() -> Dictionary:
 ## across toggles.
 func fog_contacts() -> Dictionary:
 	return _fog_contacts
+
+
+## `team`'s own table of where it last saw each enemy unit (Perception.record_contacts's shape).
+func contacts_of(team: int) -> Dictionary:
+	return _fog_contacts if team == fog_team else _others_contacts.get_or_add(team, {})
+
+
+## Where `team` last saw the enemy unit `uid`, or Vector2.INF if it never did.
+func last_seen(team: int, uid: int) -> Vector2:
+	var table: Dictionary = contacts_of(team)
+	return table[uid]["position"] if table.has(uid) else Vector2.INF
+
+
+## Those of `idle`, units of `team` left with nothing to do, that go and look for a foe their side has lost
+## sight of (LooksForFoes) set off. Where orders travel, an officer looks for those his general told him of.
+func _look_for_foes(team: int, idle: Array) -> void:
+	if not is_fog_active() or idle.is_empty():
+		return
+	var knows := func(u: UnitRef, foe: int) -> bool:
+		return team == 0 or _dispatch == null or _officers_view.told.get(u.uid, {}).has(foe)
+	for look: Dictionary in LooksForFoes.sent(idle, contacts_of(team), _seen_this_frame(team), knows, _unit_by_uid):
+		var u: UnitRef = look["unit"]
+		var to: Vector2 = look["place"]
+		_apply_order_cmd({"units": [u.uid], "target": -1, "x": to.x, "y": to.y}, false)
+		if u.current_order != null:
+			u.current_order.target_uid = look["foe"]
+
+
+## Whether `u`, whose own officer has just ordered nothing, has `directive` from nobody and stands idle.
+static func _has_nothing_to_do(u: UnitRef, directive: Dictionary) -> bool:
+	return directive.is_empty() and u.current_order == null and u.state == UnitRef.State.IDLE
+
+
+## The enemy unit `uid`, if anyone on `team` sees it now; else null.
+func seen_by(team: int, uid: int) -> UnitRef:
+	var foe: UnitRef = _unit_by_uid(uid)
+	return foe if foe != null and ai_team_perceives(team, foe) else null
 
 
 ## Whether fog of war is active in this battle: driven by the recorded fog state
@@ -2920,15 +2986,39 @@ func _give_order(cmd: Dictionary) -> void:
 		_revoke_delegation(cmd["units"])
 	cmd = cmd.duplicate()   # what the general adds to it goes out with the word, and into no record of the order
 	var marks: Dictionary = _marks_as_given(cmd) if int(cmd["target"]) == -1 else {}
-	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
+	var parcels: Array = OrderParcel.split(cmd, _unit_by_uid, marks)
+	var heard: Dictionary = {}
+	_dispatch.quiet = not get_tree().get_nodes_in_group("units").any(
+			func(u: Unit) -> bool: return u.state == UnitRef.State.FIGHTING)
+	if not parcels.is_empty() and _dispatch.reading() == OrderCarriage.Reading.TRUMPET_TO_ALL:
+		heard = _call_to_all(cmd, _unit_by_uid(int(parcels[0]["to"][0])).team, parcels)
+	for parcel in parcels:
 		var team: int = _unit_by_uid(int(parcel["to"][0])).team
 		var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
-		var signalled: bool = OrderParcel.can_signal(cmd, target, team)
-		if _dispatch.reading() == OrderCarriage.Reading.TRUMPET:
+		var signals: Array = []
+		if heard.is_empty() and OrderParcel.can_signal(cmd, target, team, _unit_by_uid):
+			signals = [OrderCarriage.Reading.FLAG]
 			# A call speaks to the whole army: it cannot single a unit out.
-			signalled = signalled and _team_units(team).all(
-					func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid))
-		_dispatch.send(parcel, team, signalled, _team_units(team))
+			if _team_units(team).all(func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid)):
+				signals.push_front(OrderCarriage.Reading.TRUMPET)
+		_dispatch.send(parcel, team, signals, _team_units(team), heard)
+
+
+## Where a call can say `cmd`, sound it for `team`: who hears it, by uid, and after how long. What it says
+## to those who were not picked out is added to `parcels`, and they are taken back from any subcommander.
+func _call_to_all(cmd: Dictionary, team: int, parcels: Array) -> Dictionary:
+	var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
+	if not OrderParcel.can_signal(cmd, target, team, _unit_by_uid):
+		return {}
+	var own: Array = _team_units(team)
+	var heard: Dictionary = _dispatch.hearers(team, own)
+	var others: Array = CallToAll.parcels(cmd, heard, own, func(u: Unit) -> Unit:
+		return CallToAll.nearest(u, _team_units(1 - team).filter(func(foe: Unit) -> bool:
+			return not is_fog_active() or _in_own_sight(u, foe))))
+	for parcel in others:
+		_revoke_delegation(parcel["to"])
+	parcels.append_array(others)
+	return heard
 
 
 ## Whether the line `marching` is to keep its front to `dest` (LineFront). Its marks are then read off it.
@@ -2995,8 +3085,7 @@ func _carry_orders(delta: float) -> void:
 	for news in _word.step(delta, _dispatch.posts, order_carriage):
 		var from: Unit = _unit_by_uid(int(news["from"]))
 		if news.has("say"):
-			if _hud != null:
-				_hud.flash_message(news["say"])
+			_hear(int(news["from"]), news["who"], news["say"])
 		elif news.has("ask"):
 			_calls[1].pleas.append(int(news["from"]))
 		elif from != null:   # the inbox holds each unit's latest answer, and a unit that is gone has none
@@ -3042,7 +3131,7 @@ func _directives_heard(units: Array, directives: Dictionary, known: Array) -> Di
 			news[u.uid] = {}
 	for uid in news:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid], "foes": foes},
-				"to": [uid]}, 1, false, units)
+				"to": [uid]}, 1, [], units)
 	return _held_directives.held
 
 
@@ -3055,7 +3144,7 @@ func _sound_signal(uids: Array, units: Array) -> void:
 			_standing_instructions.heard[uid] = true
 		else:
 			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": SIGNAL_TO_GO},
-					"to": [uid]}, 1, true, units)
+					"to": [uid]}, 1, [OrderCarriage.Reading.FLAG, OrderCarriage.Reading.TRUMPET], units)
 
 
 ## Whether `u` has `other` in its own sight.
@@ -3322,8 +3411,8 @@ func enqueue_file_double(uids: Array, direction: int,
 				and (direction > 0 or u.explicatio_undoable())
 		var closed: bool = drilled and u.drill_in_close_order(direction)
 		if closed and close_order == CloseOrderDrill.Reading.REFUSE:
-			_say_close_order_refusal(CloseOrderDrill.refusal(
-					"The explicatio" if direction > 0 else "The duplicatio"), u)
+			_say_drill_refusal(CloseOrderDrill.refusal(
+					"explicatio" if direction > 0 else "duplicatio"), u)
 			continue   # refused in close order (CloseOrderDrill)
 		# A block that opens out first does the drill from open order.
 		var start_mode: int = UnitRef.FORMATION_LOOSE if closed else ordered_formation(u)
@@ -3392,6 +3481,21 @@ func enqueue_wheel(uids: Array, dir: int) -> void:
 		"x": float(dir),
 		"y": 0.0,
 		"target": ORDER_WHEEL,
+		"mode": OrderMode.NORMAL,
+	}
+	_pending_orders.append(cmd)
+	_apply_order_live(cmd)
+
+
+## Every man of each selected unit turns where he stands, `way` (TurnInPlace). See ORDER_TURN_IN_PLACE.
+func enqueue_turn_in_place(uids: Array, way: int) -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return
+	var cmd := {
+		"units": uids,
+		"x": float(way),
+		"y": 0.0,
+		"target": ORDER_TURN_IN_PLACE,
 		"mode": OrderMode.NORMAL,
 	}
 	_pending_orders.append(cmd)
@@ -3878,6 +3982,17 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
 				u.wheel(wheel_dir)
+		return
+	# Every man turns where he stands. Unit.conversio() and quarter_turn() each install their own
+	# order when the unit stands idle, and leave a busy one's order alone.
+	if target_uid == ORDER_TURN_IN_PLACE:
+		var way: int = int(round(float(cmd["x"])))
+		for uid in cmd["units"]:
+			var u: Unit = _unit_by_uid(int(uid))
+			if u != null and way == TurnInPlace.ABOUT:
+				u.conversio()
+			elif u != null:
+				u.quarter_turn(way)
 		return
 	# Countermarch: reverse which end of the block faces the enemy via a file countermarch.
 	# The variant rides in "x". Unit.countermarch() builds its own composite order (about-face,
@@ -4645,6 +4760,7 @@ func _run_enemy_ai() -> void:
 	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
 	_sound_signal(_standing_instructions.sound(team1, known, _in_own_sight), team1)
 	directives = _directives_heard(team1, directives, known)
+	var idle: Array = []
 	for u in team1:
 		var directive: Dictionary = _standing_instructions.acts_on(
 				u, directives.get(u.uid, {}), all_units, _in_own_sight)
@@ -4654,6 +4770,9 @@ func _run_enemy_ai() -> void:
 		var cmd: Dictionary = UnitLeader.decide(u, view, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
+		elif _has_nothing_to_do(u, directive):
+			idle.append(u)
+	_look_for_foes(1, idle)
 
 
 ## The enemy's officers in trouble ask their general for help (CallsForHelp), and he answers the pleas that
@@ -4677,7 +4796,7 @@ func _hear_pleas(units: Array, reserve: Array, threshold: float) -> void:
 			calls.hear(uid, answer)
 		else:
 			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": {"type": answer}},
-					"to": [uid]}, 1, false, units)
+					"to": [uid]}, 1, [], units)
 	calls.pleas.clear()
 
 
@@ -4689,11 +4808,11 @@ func _players_officers_ask(units: Array) -> void:
 				or (u.is_delegated() and UnitLeader.has_relief_at_hand(u, units))
 	for u: Unit in _calls[0].callers(units, helped):
 		_calls[0].hear(u.uid, CallsForHelp.DIRECTIVE_NO)   # nobody comes until he sends somebody
-		var words: String = "%s: our men are giving way -- send us help" % u.unit_name
+		var words: String = "our men are giving way -- send us help"
 		if _dispatch != null:
-			_word.send(u.team, u, {"say": words})
-		elif _hud != null:
-			_hud.flash_message(words)
+			_send_word(u, words)
+		else:
+			_hear(u.uid, u.unit_name, words)
 
 
 ## Battle AI phase 4 (docs/battle-ai-design.md): player delegation. Mirrors _run_enemy_ai's own
@@ -4725,6 +4844,7 @@ func _run_player_delegated_ai() -> void:
 	var team0: Array = _team_units(0)
 	_players_officers_ask(team0)
 	var groups: Dictionary = PlayerDelegation.delegated_groups(team0)
+	var idle: Array = []
 	for group_id in groups:
 		var group: Array = groups[group_id]
 		var group_directives: Dictionary = Subcommander.decide_group(group, all_units)
@@ -4733,6 +4853,9 @@ func _run_player_delegated_ai() -> void:
 			var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, true)
 			if not cmd.is_empty():
 				_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
+			elif _has_nothing_to_do(u, directive):
+				idle.append(u)
+	_look_for_foes(0, idle)
 
 
 func _team_units(team: int) -> Array:

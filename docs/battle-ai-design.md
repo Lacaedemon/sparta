@@ -129,11 +129,10 @@ Deliberately still no formal `CommanderView` type --
 the caller's array remains the interface,
 exactly as it was for the omniscient implementation,
 so this phase really is the swap-not-a-retrofit the design intended.
-Two pieces of the original design sketch remain unbuilt
-and are tracked as follow-ups rather than blocking #588's own acceptance test:
+Two pieces of the original design sketch came later, as follow-ups to #588's own acceptance test:
 commander-scoped narrowing and up-the-chain report propagation
 ([#1625](https://github.com/Lacaedemon/sparta/issues/1625)),
-and AI reasoning over a `last_known` stale contact rather than only current perception
+and officers who act on where a foe was last seen, not only on what is in view
 ([#1626](https://github.com/Lacaedemon/sparta/issues/1626)).
 
 **Why #588 spent over two weeks closed:** it was closed mechanically, not
@@ -403,7 +402,7 @@ instead of by a doctrine profile.
 It is there for a model to plan by, as the next section describes.
 
 - **What it settles** (`scripts/ModelPlan.gd`): what a doctrine settles, and no more.
-  That is one of three plans, the part held back, when it goes in, whether to pursue and to screen,
+  That is one of three plans, the part or the lines held back, when they go in, whether to pursue and to screen,
   and what the officers of the reserve are told beforehand.
   A plan with anything out of range or unknown in it is refused whole.
 
@@ -413,8 +412,11 @@ It is there for a model to plan by, as the next section describes.
 
 - **The replay** holds the plan (`general_plan`), and playing it back fights by it and asks no model.
 
-One limit is known: the reserve is always the last units in the order of battle,
-so a plan says how many to hold back but not which.
+An army in one line holds back the last units in the order of battle,
+so a plan says how many wait but not which.
+An army drawn up in several lines holds back its rear lines (`scripts/ArmyInLines.gd`),
+and its plan says how many lines go in from the start (`lines_first`) in place of a share.
+The lines that wait go in one after another, each when the men in the fight lose heart.
 
 ### A model that plans before the battle
 
@@ -829,22 +831,14 @@ through the same `Unit.fresh_pick_allowed` test every fresh target pick uses,
 so a queued order's "enemy in range" wait condition cannot fire on a hidden enemy
 and leak its position through the order's timing
 ([#1641](https://github.com/Lacaedemon/sparta/issues/1641)).
-**One disclosed exception, left deliberately ungated:**
-once a unit commits to an explicit attack order
-(`target_enemy` set, whether by a player click
-or an AI-issued command that was itself correctly fogged at the moment it was decided),
-`Unit._think()`'s own chase-an-explicit-target branch
-keeps closing on that target's current live position every tick
-with no further perception re-check,
-so a unit can keep chasing a target
-that has since slipped out of its side's own current perception.
-Gating this naively would also break off a player's own already-issued attack order
-the instant perception lapses --
-a real design question
-(recall the order, or trust the last position reported?)
-that needs the same last-known-contact memory this design's perception layer does not yet have,
-tracked as [#1626](https://github.com/Lacaedemon/sparta/issues/1626)
-alongside commander-scoped narrowing.
+**A target already given:**
+a unit sent against a target that has since slipped out of its side's sight
+marches to where that target was last seen (`SoughtFoe`, `Battle.last_seen`).
+It goes for him again once anyone on its side sees him, and halts if it comes there and sees nobody.
+An officer with nothing in view and no word from his general reads that memory too (`LooksForFoes`):
+for each foe his side has lost, the nearest such unit marches to where he was last seen.
+A place found empty is not searched again until that foe is seen anew.
+The general does not weigh remembered foes in his plan.
 Determinism on replay is preserved with fog active --
 met, `test_ai_decisions_replay_identically_with_fog_active`.
 
@@ -877,8 +871,9 @@ met, `test_ai_decisions_replay_identically_with_fog_active`.
   lag (messenger time) would add historical texture and make deep hierarchies
   meaningfully slower than flat ones -- but also complicates tuning. Defer to
   phase 2, default to no extra latency beyond the existing per-unit delay.
-  *Since built, off by default:* `OrderCarriage` gives four ways an order can travel, and
-  the enemy general's directives go out by rider or by word along the line (`HeldDirectives`).
+  *Since built, off by default:* `OrderCarriage` gives four ways an order can travel,
+  and a fifth that uses each for what it suits.
+  The enemy general's directives go out by rider or by word along the line (`HeldDirectives`).
   A player's delegated groups still hear their subcommander at once.
   Reports go back up by rider too (`WordToGeneral`): a unit's change to an order, and, under fog,
   the foes the enemy's units see, which their general plans on only once he has been told.

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/face-front-again-2506.json",
+  "caption": "A block told to hold its ground faces its own front again once a foe on its flank is gone. 72 spearmen stand on Hold facing south, and a small troop of horse charges them from the west. Each man turns to the riders where he stands. The riders break, and about three seconds later each man turns back to the south, again where he stands. Before, the block went on facing west for the rest of the battle.",
+  "fixed_fps": 30,
+  "max_frames": 350,
+  "fps": 15,
+  "width": 720
+}

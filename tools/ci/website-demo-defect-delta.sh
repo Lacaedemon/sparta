@@ -49,21 +49,24 @@
 #                          divergence tick is re-dumped on both trees with extra samples
 #                          from that tick to the clip's end, and judged on those (see
 #                          densify_clip below). Unset, every row uses the regular samples.
-#   DEMO_DEFECT_DENSE_STEP Sample spacing in ticks inside that window (default 2).
+#   DEMO_DEFECT_DENSE_STEP Gaps in ticks between samples inside that window: one number, or
+#                          a comma list gone through again and again (default 1,2,1,3;
+#                          SPARTA_STATE_DENSE_STEP in dump-demo-states.sh says why).
 #   DEMO_DEFECT_DENSE_MAX_CLIPS
-#                          Most clips densified per run (default 12).
+#                          Most clips densified per run (default 60).
 #   DEMO_DEFECT_DENSE_BUDGET_SEC
 #                          Wall-clock seconds the dense re-dumps may use in total (default
-#                          480). A re-dump simulates the whole clip on both trees, and clip
+#                          900). A re-dump simulates the whole clip on both trees, and clip
 #                          lengths vary about 40x across the catalog, so the clip cap alone
 #                          does not bound the cost. Once either limit is hit, the remaining
 #                          rows use the regular samples and say so.
+#   DEMO_DEFECT_JOBS       Clips judged at once, dense re-dumps included (default: one a core).
 #
 # A side whose transcripts lack the FULL-dump fields (a merge-base predating them)
 # reports "n/a" rather than failing -- absence of data is not a defect, and the
-# comparison self-resolves once both sides carry the schema. Exit code is always 0:
-# like the state diff itself, this is informational; the PR's OWN demo has its real
-# gate in demo-video.yml.
+# comparison self-resolves once both sides carry the schema. A defect never fails the
+# run: like the state diff itself, this is informational; the PR's OWN demo has its real
+# gate in demo-video.yml. Exit code is 1 only when a clip could not be judged at all.
 set -euo pipefail
 
 BASELINE_DIR="${1:?usage: website-demo-defect-delta.sh <baseline-dir> <pr-dir> <changed-list> <out-fragment> [pr-tree] [hash-verdict]}"
@@ -223,13 +226,14 @@ is_number() {
   printf '%s' "$1" | grep -Eq '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
 }
 
-# "overlap (uid8: 4.494 vs 5 threshold; merge-base 7.928)" for one new PR-side metric, so the row
-# carries the numbers an exemption reason has to quote. Falls back to the bare
+# "overlap (uid8: 4.494 vs 5 threshold, worst at tick 812, first past it at tick 806; merge-base
+# 7.928)" for one new PR-side metric, so the row carries the numbers an exemption reason has to
+# quote and says where in the clip to look. Falls back to the bare
 # "metric (uidN)" when the JSON is unavailable, for an `expect:` assertion (whose values
 # are the scripted field's own, not a physics measurement), or when either value is not
 # a number.
 annotate_metric() {
-  local entry="$1" base_dir="$2" pr_dir="$3" metric uid worst thr base_worst out
+  local entry="$1" base_dir="$2" pr_dir="$3" metric uid worst thr base_worst out at
   # The entry is the helper's own "metric (uidN)" shape; anything else is left as is.
   if [[ ! "$entry" =~ ^([^[:space:]]+)\ \(uid([0-9]+)\)$ ]]; then
     printf '%s' "$entry"
@@ -245,6 +249,14 @@ annotate_metric() {
     return 0
   fi
   out="$metric (uid$uid: $(short_num "$worst") vs $(short_num "$thr") threshold"
+  at="$(verdict_field "$pr_dir" "$metric" "$uid" worst_tick)"
+  if is_number "$at"; then
+    out="$out, worst at tick $(short_num "$at")"
+  fi
+  at="$(verdict_field "$pr_dir" "$metric" "$uid" first_tick)"
+  if is_number "$at"; then
+    out="$out, first past it at tick $(short_num "$at")"
+  fi
   base_worst="$(verdict_field "$base_dir" "$metric" "$uid" worst)"
   if is_number "$base_worst"; then
     out="$out; merge-base $(short_num "$base_worst")"
@@ -256,38 +268,38 @@ annotate_metric() {
 # every 60 ticks, and DemoDefects' facing metrics compare consecutive SAMPLES, so a facing
 # snap that starts and ends between two samples is invisible to them. When
 # DEMO_DEFECT_DENSE_BASE_TREE names the merge-base checkout, a changed clip with a known
-# divergence tick is re-dumped on both trees with extra samples every
-# DEMO_DEFECT_DENSE_STEP ticks from that tick to the clip's end, and its row is judged on
+# divergence tick is re-dumped on both trees with extra samples
+# DEMO_DEFECT_DENSE_STEP ticks apart from that tick to the clip's end, and its row is judged on
 # those dumps instead. Only the window is dense and only changed clips are re-dumped, but
 # a full dump at that density runs to ~100 MB for an 800-tick clip, so each clip's dense
 # dumps are deleted once its row is built. Densifying stops at DEMO_DEFECT_DENSE_MAX_CLIPS
 # clips or DEMO_DEFECT_DENSE_BUDGET_SEC seconds, whichever comes first; rows past either
 # limit stay on the regular samples and say so.
 DENSE_BASE_TREE="${DEMO_DEFECT_DENSE_BASE_TREE:-}"
-DENSE_STEP="${DEMO_DEFECT_DENSE_STEP:-2}"
-DENSE_MAX="${DEMO_DEFECT_DENSE_MAX_CLIPS:-12}"
-DENSE_BUDGET="${DEMO_DEFECT_DENSE_BUDGET_SEC:-480}"
+# A fault that the clip's script excuses is listed as a warning, so a row says when a PR adds one.
+export DEMO_DEFECT_SHOW_EXCUSED=1
+DENSE_STEP="${DEMO_DEFECT_DENSE_STEP:-1,2,1,3}"
+DENSE_MAX="${DEMO_DEFECT_DENSE_MAX_CLIPS:-60}"
+DENSE_BUDGET="${DEMO_DEFECT_DENSE_BUDGET_SEC:-900}"
+JOBS="${DEMO_DEFECT_JOBS:-$(nproc 2>/dev/null || echo 1)}"
 DENSE_START=$SECONDS
-DENSE_COUNT=0
-DENSE_SKIPPED=0
-DENSE_ROOT=""
-if [ -n "$DENSE_BASE_TREE" ]; then
-  DENSE_ROOT="$(mktemp -d)"
-  trap 'rm -rf "$DENSE_ROOT"; [ -z "${DEMO_DEFECT_JSON_DIR_OWNED:-}" ] || rm -rf "$DEMO_DEFECT_JSON_DIR"' EXIT
-fi
+# Each clip's row, and what became of its dense re-dump, in files numbered in the order of the
+# changed list: clips are judged several at once and end in any order.
+WORK_ROOT="$(mktemp -d)"
+trap 'rm -rf "$WORK_ROOT"; [ -z "${DEMO_DEFECT_JSON_DIR_OWNED:-}" ] || rm -rf "$DEMO_DEFECT_JSON_DIR"' EXIT
 
-# densify_clip <name> <divergence-tick> -- dense-dump <name> on both trees into
-# $DENSE_ROOT/dense-base and $DENSE_ROOT/dense-pr. The PR tree's dumper runs against both
+# densify_clip <name> <divergence-tick> <dir> -- dense-dump <name> on both trees into
+# <dir>/dense-base and <dir>/dense-pr. The PR tree's dumper runs against both
 # checkouts, as the regular dump step does. On failure the dumper's log is printed and
 # the caller falls back to the regular samples.
 densify_clip() {
-  local name="$1" div="$2" side tree log
+  local name="$1" div="$2" dir="$3" side tree log
   for side in base pr; do
     if [ "$side" = base ]; then tree="$DENSE_BASE_TREE"; else tree="$PR_TREE"; fi
-    log="$DENSE_ROOT/$side-$name.log"
+    log="$dir/$side.log"
     if ! SPARTA_DUMP_CLIPS="$name" SPARTA_STATE_DENSE_FROM="$div" SPARTA_STATE_DENSE_STEP="$DENSE_STEP" \
         GODOT_BIN="$GODOT_BIN" "$PR_TREE/website/tools/dump-demo-states.sh" \
-        "$DENSE_ROOT/dense-$side" "$tree" > "$log" 2>&1; then
+        "$dir/dense-$side" "$tree" > "$log" 2>&1; then
       echo "::warning::dense re-dump of '$name' ($side) failed; judging it on the regular samples. Dumper log:" >&2
       cat "$log" >&2
       return 1
@@ -295,28 +307,30 @@ densify_clip() {
   done
 }
 
-ROWS=""
-REGRESSION_COUNT=0
-while IFS= read -r name; do
-  [ -n "$name" ] || continue
-  [ -d "$BASELINE_DIR/$name" ] && [ -d "$PR_DIR/$name" ] || continue
+# judge_clip <n> <name> <may-densify: 1|0> -- judge one changed clip on both sides and write its
+# table row to $WORK_ROOT/<n>.row, "dense" or "skipped" to <n>.dense when its samples were in
+# question, and <n>.regression when it is a candidate regression.
+judge_clip() {
+  local n="$1" name="$2" may="$3" script_src base_dir pr_dir div sampling dir
+  local base_fail pr_fail div_label verdict new_in_pr annotated entry
   script_src="$(demo_clip_script_source "$name" "$PR_TREE")"
   base_dir="$BASELINE_DIR/$name"
   pr_dir="$PR_DIR/$name"
   div="$(divergence_tick "$name")"
   sampling=""
+  dir="$WORK_ROOT/dense-$n"
   if [ -n "$DENSE_BASE_TREE" ] && [ -n "$div" ]; then
-    if [ "$DENSE_COUNT" -ge "$DENSE_MAX" ]; then
-      DENSE_SKIPPED=$((DENSE_SKIPPED + 1))
+    if [ "$may" -eq 0 ]; then
+      echo skipped > "$WORK_ROOT/$n.dense"
       sampling="; 60-tick samples (densify clip cap reached)"
     elif [ $((SECONDS - DENSE_START)) -ge "$DENSE_BUDGET" ]; then
-      DENSE_SKIPPED=$((DENSE_SKIPPED + 1))
+      echo skipped > "$WORK_ROOT/$n.dense"
       sampling="; 60-tick samples (densify time budget spent)"
-    elif densify_clip "$name" "$div"; then
-      base_dir="$DENSE_ROOT/dense-base/$name"
-      pr_dir="$DENSE_ROOT/dense-pr/$name"
-      DENSE_COUNT=$((DENSE_COUNT + 1))
-      sampling="; ${DENSE_STEP}-tick samples after it"
+    elif mkdir -p "$dir" && densify_clip "$name" "$div" "$dir"; then
+      base_dir="$dir/dense-base/$name"
+      pr_dir="$dir/dense-pr/$name"
+      echo dense > "$WORK_ROOT/$n.dense"
+      sampling="; samples ${DENSE_STEP//,/\/} ticks apart after it"
     else
       sampling="; 60-tick samples (dense re-dump failed)"
     fi
@@ -337,18 +351,47 @@ while IFS= read -r name; do
         annotated="$annotated$(annotate_metric "$entry" "$base_dir" "$pr_dir"), "
       done <<<"$new_in_pr"
       verdict="**candidate regression**: ${annotated%, }"
-      REGRESSION_COUNT=$((REGRESSION_COUNT + 1))
+      : > "$WORK_ROOT/$n.regression"
     else
       verdict="$(quiet_verdict "$base_fail" "$pr_fail")"
     fi
   fi
-  ROWS="$ROWS| \`$name\` | $div_label | $base_fail | $pr_fail | $verdict |
-"
+  printf '| `%s` | %s | %s | %s | %s |\n' "$name" "$div_label" "$base_fail" "$pr_fail" "$verdict" \
+    > "$WORK_ROOT/$n.row"
   # Dense dumps are only needed for this row; free the disk before the next clip.
-  if [ -n "$DENSE_ROOT" ]; then
-    rm -rf "$DENSE_ROOT/dense-base/$name" "$DENSE_ROOT/dense-pr/$name"
+  rm -rf "$dir"
+}
+
+# The clip cap goes to the first clips of the list, whatever order they end in.
+N=0
+MAY_DENSIFY=0
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  [ -d "$BASELINE_DIR/$name" ] && [ -d "$PR_DIR/$name" ] || continue
+  may=0
+  if [ -n "$(divergence_tick "$name")" ] && [ "$MAY_DENSIFY" -lt "$DENSE_MAX" ]; then
+    may=1
+    MAY_DENSIFY=$((MAY_DENSIFY + 1))
   fi
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do
+    wait -n || true   # a clip that failed leaves no row, which is caught below
+  done
+  judge_clip "$(printf '%04d' "$N")" "$name" "$may" < /dev/null &
+  N=$((N + 1))
 done < "$CHANGED_LIST"
+wait
+
+ROWS="$(cat "$WORK_ROOT"/*.row 2>/dev/null || true)"
+count_of() {
+  find "$WORK_ROOT" -maxdepth 1 -name "$1" | wc -l | tr -d ' '
+}
+REGRESSION_COUNT="$(count_of '*.regression')"
+if [ "$(count_of '*.row')" -ne "$N" ]; then
+  echo "error: $((N - $(count_of '*.row'))) of $N changed clips could not be judged; see the output above" >&2
+  exit 1
+fi
+DENSE_COUNT="$({ cat "$WORK_ROOT"/*.dense 2>/dev/null || true; } | grep -c '^dense$' || true)"
+DENSE_SKIPPED="$({ cat "$WORK_ROOT"/*.dense 2>/dev/null || true; } | grep -c '^skipped$' || true)"
 
 if [ -z "$ROWS" ]; then
   echo "Changed clips had no comparable transcript pairs; no defect delta."
@@ -358,19 +401,19 @@ fi
 {
   printf '\n**Defect delta** (deterministic DemoDefects verdicts on each side, judged by this PR'\''s own analyzer -- a defect firing only on the PR side is a candidate regression; everything else is machine-cleared).\n\n'
   printf 'The **Diverges** column calibrates each row. Both runs are bit-identical up to the divergence tick, so every difference below necessarily developed after it -- the question is how much room it had to develop in. A row that diverges late, with only a few percent of the clip downstream, is reporting a short chaotic tail and is weak evidence about the change; one that diverges early was restructured wholesale, and its delta is far more likely to be real.\n\n'
-  printf '| Demo | Diverges | Merge-base failing | PR failing | Delta |\n|---|---|---|---|---|\n%s' "$ROWS"
+  printf '| Demo | Diverges | Merge-base failing | PR failing | Delta |\n|---|---|---|---|---|\n%s\n' "$ROWS"
   if [ "$REGRESSION_COUNT" -gt 0 ]; then
     printf '\n**%d candidate regression clip(s)** -- review those rows first, weighting each by its Diverges column.\n' "$REGRESSION_COUNT"
   fi
   if [ -n "$DENSE_BASE_TREE" ]; then
-    printf '\nThe Diverges column also says how each row was sampled. The transcripts above sample every 60 ticks, which can step over a facing snap that starts and ends between two samples, so %d changed clip(s) were re-dumped on both sides with a sample every %d ticks from the divergence to the clip end and judged on that.' "$DENSE_COUNT" "$DENSE_STEP"
+    printf '\nThe Diverges column also says how each row was sampled. The transcripts above sample every 60 ticks, which can step over a facing snap that starts and ends between two samples, so %d changed clip(s) were re-dumped on both sides with samples %s ticks apart from the divergence to the clip end and judged on that.' "$DENSE_COUNT" "${DENSE_STEP//,/\/}"
     if [ "$DENSE_SKIPPED" -gt 0 ]; then
       printf ' %d more were past the limit (%d clips or %d s of re-dumping) and use the 60-tick samples.' "$DENSE_SKIPPED" "$DENSE_MAX" "$DENSE_BUDGET"
     fi
     printf '\n'
   fi
   if [ -n "${GITHUB_RUN_ID:-}" ]; then
-    printf '\n<sub>A candidate row quotes the PR side'\''s worst value against the metric'\''s threshold (a floor for overlap and blob, a ceiling for follow error, misslotted and the rest, in the analyzer'\''s own direction per metric), then the merge-base'\''s value, so an exemption reason can cite CI'\''s own numbers. The changed clips'\'' transcripts on both sides and every analyzer JSON are attached to this run as the artifact `website-demo-diff-%s`.</sub>\n' "$GITHUB_RUN_ID"
+    printf '\n<sub>A candidate row quotes the PR side'\''s worst value against the metric'\''s threshold (a floor for overlap and blob, a ceiling for follow error, misslotted and the rest, in the analyzer'\''s own direction per metric), then the ticks at which it was worst and first went past the threshold, then the merge-base'\''s value, so an exemption reason can cite CI'\''s own numbers. The changed clips'\'' transcripts on both sides and every analyzer JSON are attached to this run as the artifact `website-demo-diff-%s`.</sub>\n' "$GITHUB_RUN_ID"
   fi
 } >> "$OUT_MD"
 

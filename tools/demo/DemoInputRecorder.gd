@@ -98,6 +98,8 @@ var _hash_last_tick: int = -1          # last tick hashed, so a frozen tick writ
 var _bit_ticks: Array = []             # ticks to dump raw bits at (SPARTA_DEMO_BITDUMP; empty = off)
 var _bit_dump: FileAccess = null       # raw-bit position dump, opened only when armed
 var _bit_dumped: Dictionary = {}       # tick -> true, mirroring _state_dumped for the bit dump
+var _leavers := DemoLeavers.new()      # units that ran off the map, told in every snapshot after
+var _tells_selected: bool = false      # a check of the clip names what is selected: snapshots say it
 # Why the recording stopped, when a malformed script or a stale spawn stamp stopped it: the
 # exit code a standalone tool run quits with (2 or 4) and the error message. 0 and "" while
 # the recording runs normally. A host that instantiates the recorder (a GUT test) reads these
@@ -148,7 +150,9 @@ static func units_on_block_terrain(units: Array, field: PathField) -> Array[Stri
 ## An input script's optional "rosters": how many regiments of each unit the two sides field, by
 ## roster name, as {"Hastati": 10}. Returns {"rosters": [names, names]}, as the custom battle screen
 ## would hand them on, or {"error": String}. Pure, like parse_tier_band.
-static func parse_rosters(raw) -> Dictionary:
+static func parse_rosters(raw, scenario: Array) -> Dictionary:
+	if not scenario.is_empty():
+		return {"error": "a script has either a scenario or rosters."}
 	if not raw is Array or raw.size() != 2:
 		return {"error": "rosters must be a list of two armies."}
 	var rosters: Array = []
@@ -237,9 +241,7 @@ func _ready() -> void:
 	_scenario = script.get("scenario", [])
 	# Strict like map: the armies decide WHAT battle the clip shows.
 	if script.has("rosters"):
-		var parsed: Dictionary = parse_rosters(script["rosters"])
-		if not _scenario.is_empty():
-			parsed = {"error": "a script has either a scenario or rosters."}
+		var parsed: Dictionary = parse_rosters(script["rosters"], _scenario)
 		if parsed.has("error"):
 			_fail(2, "[demo-input] %s" % parsed["error"])
 			return
@@ -329,6 +331,7 @@ func _ready() -> void:
 	# recorder; the analyzer's own --script validation is where authoring errors
 	# get their loud failure.
 	var raw_expect = script.get("expect", [])
+	_tells_selected = DemoSelection.is_named_in(raw_expect)
 	var state_defaults: Array = DemoFrames.script_array(script, "state")
 	for t in DemoDefects.expect_ticks(raw_expect if raw_expect is Array else []):
 		if not state_defaults.has(t):
@@ -444,6 +447,8 @@ func _on_physics_frame() -> void:
 			or _battle == null or not is_instance_valid(_battle):
 		return
 	var tick: int = _battle.current_tick()
+	if not _state_ticks.is_empty():
+		_leavers.watch(_battle)
 	_apply_camera(tick)
 	for ev in _by_tick.get(tick, []):
 		_fire(ev)
@@ -741,8 +746,12 @@ func _dump_state(tick: int, battle_over: bool = false) -> void:
 ## battle's own name tables and the recorder's full-arrays flag. Kept as its own method so
 ## it stays directly inspectable from tests, as before the extraction.
 func _build_snapshot(tick: int) -> Dictionary:
-	return DemoState.build_snapshot(get_tree(), tick, _battle.ORDER_MODE_NAMES,
+	var snapshot: Dictionary = DemoState.build_snapshot(get_tree(), tick, _battle.ORDER_MODE_NAMES,
 			_battle.SPEED_SCALE, _state_full)
+	_leavers.add_to(snapshot)
+	if _tells_selected:
+		snapshot["selected"] = DemoSelection.uids(_sel._selected)
+	return snapshot
 
 
 ## One unit's readable record: the shared DemoState.unit_record, fed this battle's own
@@ -791,6 +800,9 @@ func _fire(ev: Dictionary) -> void:
 				_toggle_fog_session()
 			elif _hud != null and is_instance_valid(_hud):
 				_hud._unhandled_input(k)
+		"cancel_order":
+			# What the cross beside an order in the unit panel does (HUD), which no world click reaches.
+			_sel.cancel_selected_order_at(int(ev["index"]))
 		"hold_space":
 			# Update hardware key state so Input.is_key_pressed(KEY_SPACE) returns true
 			# for the rest of the recording — enabling the orders overlay draw path.
@@ -857,6 +869,8 @@ func _schedule(steps: Array) -> void:
 			_at(tick, {"kind": "key", "keycode": OS.find_keycode_from_string(str(step["key"])),
 					"ctrl": bool(step.get("ctrl", false)), "shift": bool(step.get("shift", false)),
 					"alt": bool(step.get("alt", false))})
+		elif step.has("cancel_order"):
+			_at(tick, {"kind": "cancel_order", "index": int(step["cancel_order"])})
 		elif step.has("hold_space"):
 			# Hold Space for the rest of the recording so the orders overlay is visible.
 			# Uses Input.parse_input_event (not _unhandled_input) so Input.is_key_pressed()

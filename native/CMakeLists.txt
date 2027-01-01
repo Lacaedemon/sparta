@@ -2,6 +2,8 @@
 # Run it through tools/native/build.sh.
 cmake_minimum_required(VERSION 3.17)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "One library for either kind of Mac")
+# Else it is built for the macOS of the machine that compiles it, and an older one may not load it.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "As old as Godot's own builds: Apple silicon takes it as 11.0")
 project(sparta_native LANGUAGES CXX)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -30,6 +32,7 @@ add_library(sparta_native SHARED
 	src/pairs.cpp
 	src/push_back.cpp
 	src/register_types.cpp
+	src/standoff.cpp
 	src/stop_short.cpp
 )
 target_compile_features(sparta_native PRIVATE cxx_std_17)

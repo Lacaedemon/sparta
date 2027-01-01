@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "A change to the developers' check script (tools/check.sh) only. Nothing in the game changes."
+}

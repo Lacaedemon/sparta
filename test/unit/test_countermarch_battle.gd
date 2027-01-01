@@ -86,5 +86,5 @@ func test_live_dispatched_countermarch_arms_the_about_face_exactly_once() -> voi
 			% worst_step)
 	assert_true(u.facing.is_equal_approx(-start_facing),
 		"the unit ended facing the reverse of its start heading")
-	assert_lt(u.position.y, SPAWN.y - 10.0,
-		"Macedonian: the regiment advanced toward the new-facing ground (y decreased)")
+	assert_gt(u.position.y, SPAWN.y + 10.0,
+		"Macedonian: the block stands before its old front (y grew)")

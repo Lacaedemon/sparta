@@ -1,0 +1,8 @@
+{
+	"input": "demos/inputs/two-lines-go-in-2489.json",
+	"caption": "A Roman army in two lines (red) attacks a line of phalanx. The front line breaks and falls back on the second, which then goes in.",
+	"fixed_fps": 30,
+	"max_frames": 950,
+	"fps": 15,
+	"width": 720
+}

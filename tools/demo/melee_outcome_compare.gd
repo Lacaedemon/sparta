@@ -4,8 +4,8 @@ extends SceneTree
 ##
 ##   godot --headless --path . -s tools/demo/melee_outcome_compare.gd -- <base-root> \
 ##       <head-root> [--clips a,b] [--seeds-base 1,2,..] [--seeds-head 1,2,..] [--step S] \
-##       [--alpha A] [--correction bh|by] [--min-effect E] [--floor-ticks T] \
-##       [--floor-metres M] [--floor-men N] [--min-pp P] [--min-runs R] [--metrics <regex>] \
+##       [--alpha A] [--correction bh|by] [--family testable|all] [--min-effect E] \
+##       [--floor-ticks T] [--floor-metres M] [--floor-men N] [--min-pp P] [--min-runs R] [--metrics <regex>] \
 ##       [--travel 60,150,300] [--markdown <out.md>] [--label <text>]
 ##   godot --headless --path . -s tools/demo/melee_outcome_compare.gd -- --extract <run-dir> \
 ##       --end <tick> --step <ticks> [--travel 60,150,300]
@@ -82,6 +82,11 @@ func _init() -> void:
 				_fail("--correction must be bh or by, got '%s'" % value)
 				return
 			config["correction"] = value
+		elif flag == "--family":
+			if value != "testable" and value != "all":
+				_fail("--family must be testable or all, got '%s'" % value)
+				return
+			config["family"] = value
 		elif flag == "--metrics":
 			if value != "" and not RegEx.create_from_string(value).is_valid():
 				_fail("--metrics is not a valid regular expression: '%s'" % value)

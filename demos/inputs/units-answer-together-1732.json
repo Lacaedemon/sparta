@@ -1,0 +1,197 @@
+{
+ "_comment": "Three blocks on open ground are sent together onto rock. Each stops short of it, and they answer on one line. On the march they are ordered to wheel (C), and answer together that they cannot. Orders arrive at once here, and the one enemy block stands idle, near enough that the men are drawn up one by one.",
+ "seed": "17321",
+ "all_teams_control": true,
+ "map": {
+  "terrain": [
+   {
+    "rect": [
+     500,
+     1000,
+     1300,
+     260
+    ],
+    "type": "hill",
+    "kind": "block"
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 760,
+   "y": 700,
+   "count": 60
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 1120,
+   "y": 700,
+   "count": 60
+  },
+  {
+   "team": 0,
+   "type": "Archers",
+   "x": 1480,
+   "y": 700,
+   "count": 60
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1120,
+   "y": 400,
+   "count": 60
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 980,
+   "y": 800,
+   "zoom": 0.8
+  }
+ ],
+ "steps": [
+  {
+   "tick": 20,
+   "box": {
+    "from": [
+     520,
+     560
+    ],
+    "to": [
+     1760,
+     840
+    ]
+   }
+  },
+  {
+   "tick": 60,
+   "rmb_click": [
+    1120,
+    1130
+   ]
+  },
+  {
+   "tick": 220,
+   "key": "C"
+  }
+ ],
+ "state": [
+  8,
+  70,
+  120,
+  226,
+  300,
+  500,
+  700,
+  900
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    760,
+    700
+   ]
+  },
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    1120,
+    700
+   ]
+  },
+  {
+   "tick": 8,
+   "uid": 2,
+   "field": "position",
+   "value": [
+    1480,
+    700
+   ]
+  },
+  {
+   "tick": 226,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 226,
+   "uid": 1,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 226,
+   "uid": 2,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 900,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 900,
+   "uid": 1,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 900,
+   "uid": 2,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 900,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    null,
+    860
+   ],
+   "max": [
+    null,
+    1000
+   ]
+  },
+  {
+   "tick": 900,
+   "uid": 1,
+   "field": "position",
+   "min": [
+    null,
+    860
+   ],
+   "max": [
+    null,
+    1000
+   ]
+  },
+  {
+   "tick": 900,
+   "uid": 2,
+   "field": "position",
+   "min": [
+    null,
+    860
+   ],
+   "max": [
+    null,
+    1000
+   ]
+  }
+ ]
+}

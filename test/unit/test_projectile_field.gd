@@ -323,7 +323,7 @@ func test_the_arc_reads_each_mans_own_heading_not_his_regiments() -> void:
 	# gate must follow the bodies: a wall is only as covered as the men actually standing in it.
 	var s: Array = _shot_from_the_north(Vector2.UP)
 	var target: Unit = s[3]
-	target._sim_soldier_facing.fill(Vector2.DOWN)
+	target._sim_body_facing.fill(Vector2.DOWN)
 	var field: ProjectileField = s[0]
 	field.shield_block_scale = 10.0
 	field.launch(s[2].position, target.position, s[2].uid, target.uid, 8, 1.0, ProjectilePhysics.ANGLE_ARCED)

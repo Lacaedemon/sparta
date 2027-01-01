@@ -1,0 +1,173 @@
+{
+ "_comment": "The plan of an enemy general whose army stands in two lines. His plan sends both lines in from the start (lines_first 2), as one a model may make before the battle. Two blocks of spears are in front, with a block of swordsmen 200 wu (10 m) behind and outside each, on open ground 120 m by 80 m. Two blue blocks stand before them. With lines_first 1 the swordsmen wait until the men in front lose heart, and have not struck a blow by tick 1200.",
+ "seed": "248801",
+ "fog_of_war": false,
+ "map": {
+  "field": [
+   2400,
+   1600
+  ],
+  "terrain": []
+ },
+ "general_plan": {
+  "plan": "advance_line",
+  "lines_first": 2,
+  "reserve_commit_morale": 30,
+  "pursue_routers": true,
+  "skirmisher_screen": false,
+  "reserve_instructions": [],
+  "reason": "We are the stronger, so all go in at once."
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 1000,
+   "y": 600,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 1400,
+   "y": 600,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 1000,
+   "y": 900,
+   "count": 60,
+   "facing": [
+    0,
+    -1
+   ],
+   "line": 0
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 1400,
+   "y": 900,
+   "count": 60,
+   "facing": [
+    0,
+    -1
+   ],
+   "line": 0
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 740,
+   "y": 1100,
+   "count": 60,
+   "facing": [
+    0,
+    -1
+   ],
+   "line": 1
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1660,
+   "y": 1100,
+   "count": 60,
+   "facing": [
+    0,
+    -1
+   ],
+   "line": 1
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 1200.0,
+   "y": 850.0,
+   "zoom": 0.7
+  }
+ ],
+ "steps": [],
+ "state": [
+  8,
+  120,
+  240,
+  360,
+  480,
+  600,
+  720,
+  840,
+  960,
+  1080,
+  1200
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 4,
+   "field": "position",
+   "value": [
+    740,
+    1100
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 8,
+   "uid": 5,
+   "field": "position",
+   "value": [
+    1660,
+    1100
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 240,
+   "uid": 4,
+   "field": "current_order",
+   "value": "ATTACK"
+  },
+  {
+   "tick": 240,
+   "uid": 5,
+   "field": "current_order",
+   "value": "ATTACK"
+  },
+  {
+   "tick": 1200,
+   "uid": 2,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1200,
+   "uid": 3,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1200,
+   "uid": 4,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1200,
+   "uid": 5,
+   "field": "state",
+   "value": "FIGHTING"
+  }
+ ]
+}

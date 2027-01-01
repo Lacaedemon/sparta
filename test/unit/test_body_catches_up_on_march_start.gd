@@ -404,6 +404,24 @@ func test_the_blended_target_keeps_its_length_in_step() -> void:
 	assert_gt(worst, -1e-3, "the blended target is never shorter than both ends (worst %.4f wu)" % worst)
 
 
+## A turn of a heading at one speed reads a hair longer or shorter from step to step, by rounding.
+func test_a_turn_at_a_steady_speed_gives_the_share_on_every_step() -> void:
+	var u: Unit = Unit.new()
+	add_child_autofree(u)
+	var way := Vector2(34.0, 0.0)
+	var shorter := 0
+	for k in range(1, 201):
+		var next: Vector2 = Vector2(34.0, 0.0).rotated(k * 0.0137)
+		shorter += int(next.length_squared() < way.length_squared())
+		u._body_march_ff_prev = way
+		assert_almost_eq(SoldierBodies.march_accel_budget(u, next, 600.0, TICK),
+				(next - way).length() / TICK, 1e-3, "step %d of the turn" % k)
+		way = next
+	assert_between(shorter, 20, 180, "sanity: on some steps the speed reads lower")
+	u._body_march_ff_prev = way
+	assert_eq(SoldierBodies.march_accel_budget(u, way * 0.999, 600.0, TICK), 0.0, "a march that slows gives none")
+
+
 func test_march_share_frac_ramps_from_half_a_pitch_to_a_pitch() -> void:
 	assert_eq(SoldierBodies.march_share_frac(4.0, 18.0, 0.5, 1.0), 0.0, "inside half a pitch: none")
 	assert_eq(SoldierBodies.march_share_frac(9.0, 18.0, 0.5, 1.0), 0.0, "at half a pitch: none")

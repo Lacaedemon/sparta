@@ -572,6 +572,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
 			if i < unit._sim_soldier_facing.size():
 				unit._sim_soldier_facing.remove_at(i)   # and the way he faces
+			if i < unit._sim_body_facing.size():
+				unit._sim_body_facing.remove_at(i)   # and how far his body has come round to it
 			if i < unit._sim_pressed.size():
 				unit._sim_pressed.remove_at(i)   # and the press he felt from the man he dresses on
 			if i < unit._sim_soldier_file.size():

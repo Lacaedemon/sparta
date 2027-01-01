@@ -1,0 +1,262 @@
+{
+ "_comment": "Orders by a trumpet that every unit in earshot obeys (carried_by trumpet_to_all). Four blocks of foot stand in line, the last behind a hill from the general. Only the second is clicked and sent at the foe before it. All four go in, each at the foe nearest it: the first three hear the general's own call, and the fourth hears it from the trumpeter of the block beside it, two seconds later.",
+ "seed": "226207",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   2400,
+   1700
+  ],
+  "terrain": [
+   {
+    "rect": [
+     1450,
+     280,
+     70,
+     170
+    ],
+    "type": "hill",
+    "kind": "block"
+   }
+  ],
+  "orders": {
+   "carried_by": "trumpet_to_all"
+  }
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 480,
+   "y": 520,
+   "count": 64,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 900,
+   "y": 520,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1320,
+   "y": 520,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 1800,
+   "y": 520,
+   "count": 64,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 480,
+   "y": 1150,
+   "count": 50,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 900,
+   "y": 1150,
+   "count": 50,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1320,
+   "y": 1150,
+   "count": 50,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1800,
+   "y": 1150,
+   "count": 50,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 950,
+   "y": 800,
+   "zoom": 0.5
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    900,
+    520
+   ]
+  },
+  {
+   "tick": 60,
+   "rmb_click": [
+    900,
+    1150
+   ]
+  }
+ ],
+ "state": [
+  8,
+  60,
+  80,
+  100,
+  120,
+  140,
+  160,
+  180,
+  200,
+  220,
+  240,
+  260,
+  280,
+  300,
+  320,
+  340,
+  360,
+  380,
+  400,
+  420,
+  440,
+  460,
+  480,
+  500,
+  520,
+  540,
+  560,
+  580,
+  600,
+  620,
+  640,
+  660,
+  680,
+  700,
+  720,
+  740,
+  760,
+  780,
+  800,
+  820,
+  840,
+  860,
+  880,
+  900
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    900,
+    520
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 8,
+   "uid": 3,
+   "field": "position",
+   "value": [
+    1800,
+    520
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 160,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 160,
+   "uid": 0,
+   "field": "target_enemy_uid",
+   "value": 4
+  },
+  {
+   "tick": 160,
+   "uid": 1,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 160,
+   "uid": 1,
+   "field": "target_enemy_uid",
+   "value": 5
+  },
+  {
+   "tick": 160,
+   "uid": 2,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 160,
+   "uid": 2,
+   "field": "target_enemy_uid",
+   "value": 6
+  },
+  {
+   "tick": 160,
+   "uid": 3,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 300,
+   "uid": 3,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 300,
+   "uid": 3,
+   "field": "target_enemy_uid",
+   "value": 7
+  }
+ ]
+}

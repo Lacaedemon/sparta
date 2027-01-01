@@ -39,8 +39,14 @@
 #                            output is printed when it is done, and after a failure no new
 #                            clip is started.
 #   SPARTA_STATE_TICK_STEP   Tick sampling cadence (default 60 -- once per sim second).
-#   SPARTA_STATE_DENSE_FROM  When set, also sample every SPARTA_STATE_DENSE_STEP ticks
-#                            (default 2) from this tick through the clip's end, on top of
+#   SPARTA_STATE_DENSE_STEP  The gaps in ticks between the close samples: one number, or a
+#                            comma list that is gone through again and again (default
+#                            1,2,1,3). One fixed gap sees nothing of a heading that
+#                            flickers in step with it: at every 2nd tick, a heading that
+#                            changes each tick reads as steady. Keep every gap at 4 or
+#                            less, since DemoDefects drops a flicker over a longer one.
+#   SPARTA_STATE_DENSE_FROM  When set, also take samples SPARTA_STATE_DENSE_STEP apart
+#                            from this tick through the clip's end, on top of
 #                            the regular cadence. The demo diff sets it to a changed clip's
 #                            first divergent tick, so a facing snap that starts and ends
 #                            between two regular samples is still seen by DemoDefects.
@@ -73,22 +79,26 @@ GODOT_BIN="${GODOT_BIN:-godot}"
 DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 TICK_STEP="${SPARTA_STATE_TICK_STEP:-60}"
 DENSE_FROM="${SPARTA_STATE_DENSE_FROM:-}"
-DENSE_STEP="${SPARTA_STATE_DENSE_STEP:-2}"
+DENSE_STEP="${SPARTA_STATE_DENSE_STEP:-1,2,1,3}"
 case "$DENSE_FROM" in
   *[!0-9]*) echo "SPARTA_STATE_DENSE_FROM must be a tick number, got '$DENSE_FROM'" >&2; exit 2 ;;
 esac
 # Digits only, then read as base 10: a zero-padded value would otherwise be octal, so
 # "08" aborts the arithmetic and "00" is a zero step that never advances the loop.
-case "$DENSE_STEP" in
-  ''|*[!0-9]*) echo "SPARTA_STATE_DENSE_STEP must be a positive tick count, got '$DENSE_STEP'" >&2; exit 2 ;;
-esac
-if [ $(( 10#$DENSE_STEP )) -le 0 ]; then
-  echo "SPARTA_STATE_DENSE_STEP must be a positive tick count, got '$DENSE_STEP'" >&2
+bad_dense_step() {
+  echo "SPARTA_STATE_DENSE_STEP must be a positive tick count or a comma list of them, got '$DENSE_STEP'" >&2
   exit 2
-fi
-DENSE_STEP=$(( 10#$DENSE_STEP ))
+}
+case ",$DENSE_STEP," in
+  *,,*|*[!0-9,]*) bad_dense_step ;;
+esac
+IFS=, read -r -a DENSE_GAPS <<< "$DENSE_STEP"
+for i in "${!DENSE_GAPS[@]}"; do
+  DENSE_GAPS[i]=$(( 10#${DENSE_GAPS[i]} ))
+  [ "${DENSE_GAPS[i]}" -gt 0 ] || bad_dense_step
+done
 ONLY_CLIPS="${SPARTA_DUMP_CLIPS:-}"
-if [ -n "${CI:-}" ]; then
+if [ "${CI:-false}" != false ]; then
   DUMP_ATTEMPTS="${SPARTA_DUMP_ATTEMPTS:-1}"
 else
   DUMP_ATTEMPTS="${SPARTA_DUMP_ATTEMPTS:-3}"
@@ -144,7 +154,7 @@ GODOT_VERSION="$("$GODOT_BIN" --version 2>/dev/null | tail -n1 || true)"
 
 # Import so autoloads / class_name globals resolve in the target project -- under the
 # project's import lock, and only when the cache is stale for this tree and this Godot,
-# so parallel dumps of one project never import at the same time: at most two imports,
+# so parallel dumps of one project never import at the same time: two imports were seen,
 # one after the other, on a cold project and none on a warm one. The lock serialises
 # imports only, not an import against another run's dump
 # (tools/lib/godot-import-lock.sh has the measurements). An import that times out fails
@@ -152,11 +162,7 @@ GODOT_VERSION="$("$GODOT_BIN" --version 2>/dev/null | tail -n1 || true)"
 # ::warning:: with the tail of .godot/sparta-import.log and the dumps go on, as before.
 # With the version unknown the
 # stamp content is empty, which always imports rather than trust a cache it cannot match.
-IMPORT_STAMP=""
-if [ -n "$GODOT_VERSION" ]; then
-  IMPORT_STAMP="godot=$GODOT_BIN version=$GODOT_VERSION"
-fi
-godot_import_once "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR" "$IMPORT_STAMP"
+godot_import_project "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR"
 {
   printf 'os=%s\n' "$(uname -s)"
   printf 'godot=%s\n' "${GODOT_VERSION:-unknown}"
@@ -169,7 +175,7 @@ godot_import_once "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR" "$IMPORT_STAMP"
 
 # The tick list for a clip: 8 (an early sanity sample, past spawn), then every TICK_STEP
 # ticks through the covered range, always including the final covered tick. With
-# DENSE_FROM set, every DENSE_STEP ticks from there through the covered range are added,
+# DENSE_FROM set, samples the DENSE_STEP gaps apart from there through the covered range are added,
 # and the merged list is sorted and de-duplicated.
 tick_list() {
   local fixed_fps="$1" max_frames="$2"
@@ -182,9 +188,11 @@ tick_list() {
   ticks="$ticks,$covered"
   if [ -n "$DENSE_FROM" ]; then
     t=$(( 10#$DENSE_FROM ))
+    local gap=0
     while [ "$t" -lt "$covered" ]; do
       ticks="$ticks,$t"
-      t=$(( t + DENSE_STEP ))
+      t=$(( t + DENSE_GAPS[gap % ${#DENSE_GAPS[@]}] ))
+      gap=$(( gap + 1 ))
     done
     ticks="$(printf '%s\n' "$ticks" | tr ',' '\n' | sort -n -u | paste -sd, -)"
   fi
@@ -207,13 +215,13 @@ fresh_clip_out() {
   # tried 3 times, 1 s apart. If it still fails, that fails the whole run
   # (run_bounded_retry stops on a failed prepare step) rather than letting the next
   # attempt append to the last one's hash_stream.jsonl.
-  local try
+  local try why
   for try in 1 2 3; do
-    if rm -rf "$CLIP_OUT" 2>/dev/null && [ ! -e "$CLIP_OUT" ]; then
+    if why="$(rm -rf "$CLIP_OUT" 2>&1)" && [ ! -e "$CLIP_OUT" ]; then
       break
     fi
     if [ "$try" -eq 3 ]; then
-      echo "::error::could not clear $CLIP_OUT before dumping '$NAME' (3 tries); failing the run" >&2
+      echo "::error::could not clear $CLIP_OUT before dumping '$NAME' (3 tries); failing the run: ${why:-it is still there}" >&2
       return 1
     fi
     sleep 1

@@ -2,6 +2,8 @@
   "_comment": "How a body wades, and how deep (docs/terrain-design.md, Rivers and fords, and Wading). Every value belongs to a body, a man on foot or a horse with its rider, or to water itself; none belongs to a unit type. Lengths are metres, masses kilograms. Drag widths are drag coefficient times width facing the water. weight_on_feet lists [depth in metres, share of the body's own weight still on its feet].",
   "water_density_kg_m3": 1000.0,
   "muscle_efficiency": 0.25,
+  "bottom_hold": 0.4,
+  "bottom_hold_source": "Friction of feet on a river bed, as a share of the weight on them. Flood studies use 0.3 to 0.65 (0.3 in Arrighi et al. 2017). With 0.4 a man of 75 kg without armour is carried off in water 0.3 to 1.2 m deep at a depth times speed of 0.73 to 1.03 square metres a second, inside the 0.6 to 2.1 measured on adults (Australian Rainfall and Runoff, people and vehicle stability)",
   "bodies": {
     "foot": {
       "leg_drag_width_m": 0.29,

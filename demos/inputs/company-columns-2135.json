@@ -1,0 +1,275 @@
+{
+ "_comment": "Company columns over broken ground (Xenophon, Anabasis 4.8.10-13). Four companies of ninety-six spearmen stand in an ordinary line, sixteen abreast. They are box-selected and dragged out along a line farther on with the company-columns split on (form_up_dist 7). Each is drawn up six abreast and sixteen deep, the outermost at the two ends of the dragged line. The two middle ones have an outcrop of rock ahead of them, and each goes round it by itself. The click at tick 100 lets go of them, so that the unit panel does not cover the left column. No enemy: a drill.",
+ "seed": "401048",
+ "drill": true,
+ "form_up_dist": 7,
+ "map": {
+  "field": [
+   1600,
+   1300
+  ],
+  "terrain": [
+   {
+    "rect": [
+     560,
+     640,
+     90,
+     60
+    ],
+    "type": "hill",
+    "kind": "block"
+   },
+   {
+    "rect": [
+     940,
+     600,
+     110,
+     70
+    ],
+    "type": "hill",
+    "kind": "block"
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 335,
+   "y": 980,
+   "count": 96,
+   "frontage": 16,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 645,
+   "y": 980,
+   "count": 96,
+   "frontage": 16,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 955,
+   "y": 980,
+   "count": 96,
+   "frontage": 16,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 1265,
+   "y": 980,
+   "count": 96,
+   "frontage": 16,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 800,
+   "y": 700,
+   "zoom": 0.85
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "box": {
+    "from": [
+     120,
+     800
+    ],
+    "to": [
+     1480,
+     1160
+    ]
+   }
+  },
+  {
+   "tick": 60,
+   "rmb_drag": {
+    "from": [
+     180,
+     440
+    ],
+    "to": [
+     1420,
+     440
+    ]
+   }
+  },
+  {
+   "tick": 100,
+   "click": [
+    800,
+    1240
+   ]
+  }
+ ],
+ "state": [
+  40,
+  300,
+  700,
+  1100,
+  1500,
+  1900,
+  2200,
+  2500
+ ],
+ "expect": [
+  {
+   "tick": 40,
+   "uid": 0,
+   "field": "frontage",
+   "value": 16
+  },
+  {
+   "tick": 2500,
+   "uid": 0,
+   "field": "frontage",
+   "value": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    203,
+    440
+   ],
+   "tol": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 2500,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 96
+  },
+  {
+   "tick": 40,
+   "uid": 1,
+   "field": "frontage",
+   "value": 16
+  },
+  {
+   "tick": 2500,
+   "uid": 1,
+   "field": "frontage",
+   "value": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    601,
+    440
+   ],
+   "tol": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 1,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 2500,
+   "uid": 1,
+   "field": "soldiers",
+   "value": 96
+  },
+  {
+   "tick": 40,
+   "uid": 2,
+   "field": "frontage",
+   "value": 16
+  },
+  {
+   "tick": 2500,
+   "uid": 2,
+   "field": "frontage",
+   "value": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 2,
+   "field": "position",
+   "value": [
+    999,
+    440
+   ],
+   "tol": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 2,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 2500,
+   "uid": 2,
+   "field": "soldiers",
+   "value": 96
+  },
+  {
+   "tick": 40,
+   "uid": 3,
+   "field": "frontage",
+   "value": 16
+  },
+  {
+   "tick": 2500,
+   "uid": 3,
+   "field": "frontage",
+   "value": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 3,
+   "field": "position",
+   "value": [
+    1397,
+    440
+   ],
+   "tol": 6
+  },
+  {
+   "tick": 2500,
+   "uid": 3,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 2500,
+   "uid": 3,
+   "field": "soldiers",
+   "value": 96
+  }
+ ]
+}
