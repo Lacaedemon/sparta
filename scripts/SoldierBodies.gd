@@ -171,6 +171,7 @@ static func seed(unit: Unit) -> void:
 	unit._sim_soldier_stamina = PackedFloat32Array()
 	unit._sim_soldier_stamina.resize(unit._sim_soldier_pos.size())
 	unit._sim_soldier_stamina.fill(unit.combat_profile()["max_stamina"])
+	unit._sim_soldier_cold.clear()
 	unit._sim_soldier_broken = PackedByteArray()
 	unit._sim_soldier_broken.resize(unit._sim_soldier_pos.size())   # 0 = holding formation
 	# Loadout type ids: every soldier carries its unit's interned weapon/shield
@@ -320,6 +321,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# A river's men wade each at his own pace, and pay for the water as for slow ground (WaterUnderfoot).
 	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
+	ColdWater.step(unit, n, delta)
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)

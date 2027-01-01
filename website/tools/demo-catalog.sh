@@ -81,6 +81,7 @@ DEMOS=(
   "between_two_rivers|demos/inputs/round-each-other-between-rivers-2364.json|30|1300|720|input"
   "wading|demos/inputs/wading-two-fords.json|30|1200|720|input"
   "swift_ford|demos/inputs/foot-go-round-a-swift-ford-2341.json|30|1760|720|input"
+  "cold_river|demos/inputs/out-of-a-cold-river-2342.json|30|1260|720|input"
   "strung_out|demos/inputs/column-strung-out-in-the-water-2130.json|30|1660|720|input"
   "pin_down|demos/inputs/pin-down-attack.json|30|320|640|input"
   "sweep_routers|demos/inputs/sweep-past-the-fight-1753.json|30|190|720|input"

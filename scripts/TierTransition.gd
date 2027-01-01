@@ -126,6 +126,7 @@ static func demote(u: Unit) -> void:
 	# the bodies left off, and promotion re-seeds them from it. Read BEFORE the tier
 	# flips, since mean_soldier_stamina reads the aggregate once the unit is far-tier.
 	u.far_stamina = u.mean_soldier_stamina()
+	u.far_cold = ColdWater.mean(u)   # and how cold they are (ColdWater)
 	# An explicatio under way ends with the grid laid on the men, while there are men to lay it on.
 	u._end_explicatio_drill()
 	u.tier = FormationTier.FAR
@@ -136,6 +137,7 @@ static func demote(u: Unit) -> void:
 	u._sim_prone = PackedFloat32Array()
 	u._sim_attack_cd = PackedFloat32Array()
 	u._sim_soldier_stamina = PackedFloat32Array()
+	u._sim_soldier_cold = PackedFloat32Array()
 	u._sim_soldier_weapon_id = PackedInt32Array()
 	u._sim_soldier_shield_id = PackedInt32Array()
 	u._sim_soldier_shield_hold_angle = PackedFloat32Array()

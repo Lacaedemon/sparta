@@ -303,9 +303,9 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	var stam_d: float = defender._sim_soldier_stamina[target] \
 			if target < defender._sim_soldier_stamina.size() else en_maxstam
 	var cond_a: float = SoldierCombat.condition(attacker._sim_soldier_hp[ai], my_maxhp) \
-			* SoldierCombat.stamina_factor(stam_a, my_maxstam)
+			* SoldierCombat.stamina_factor(stam_a, my_maxstam) * ColdWater.strength_of(attacker, ai)
 	var cond_d: float = SoldierCombat.condition(defender._sim_soldier_hp[target], en_maxhp) \
-			* SoldierCombat.stamina_factor(stam_d, en_maxstam)
+			* SoldierCombat.stamina_factor(stam_d, en_maxstam) * ColdWater.strength_of(defender, target)
 	# Strike-time loadout reads, through the per-soldier id arrays: the
 	# attacker's weapon sets the blow's lethality and piercing nature, the struck
 	# soldier's shield adds its block value to the defender's stance residual.
@@ -538,6 +538,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_shut_out.remove_at(i)   # and how long he has found his place taken
 			if i < unit._sim_soldier_stamina.size():
 				unit._sim_soldier_stamina.remove_at(i)   # and the stamina pool
+			if i < unit._sim_soldier_cold.size():
+				unit._sim_soldier_cold.remove_at(i)   # and how cold he is
 			if i < unit._sim_soldier_weapon_id.size():
 				unit._sim_soldier_weapon_id.remove_at(i)   # and the loadout type ids
 			if i < unit._sim_soldier_shield_id.size():

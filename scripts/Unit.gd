@@ -355,6 +355,9 @@ var fatigue: float = 0.0   # 0 fresh .. 100 exhausted; rotated out by relief
 # close-tier one does instead of arriving rested. Negative means "never demoted", and a
 # promotion then reads full stamina, matching a unit that spawned close-tier.
 var far_stamina: float = -1.0
+# How many degrees its men's muscles have lost in cold water, as a whole: what men who step out of the far tier, or
+# on to the field, start with (ColdWater).
+var far_cold: float = 0.0
 var cohesion: float = 1.0   # 1.0 gelled; drops on a merge, then ramps back
 var state: int = State.IDLE
 var facing: Vector2 = Vector2.DOWN
@@ -9143,6 +9146,9 @@ var _strike_easing_active: bool = false
 # per second in SoldierBodies.step). Low stamina reduces both offence and active
 # defence through SoldierCombat.stamina_factor (g(sigma)).
 var _sim_soldier_stamina: PackedFloat32Array = PackedFloat32Array()
+# How many degrees each man's muscles have lost in cold water (ColdWater), index-aligned with
+# _sim_soldier_pos. Empty while no man of the unit has been chilled.
+var _sim_soldier_cold: PackedFloat32Array = PackedFloat32Array()
 
 # Per-soldier "broken from the shield-lock" flag (1 = broken, 0 = holding), index-aligned
 # with _sim_soldier_pos: recomputed every tick by SoldierEncirclement.accumulate for a
@@ -9814,7 +9820,8 @@ func to_slot_frame(points: PackedVector2Array) -> PackedVector2Array:
 ## the interleaved assignment (install_file_assignment) -- and the render-only progress
 ## arrays resize lazily on the next draw, as they do after a reap.
 func append_soldier_bodies(other: Unit) -> void:
-	_sim_attack_cd.resize(_sim_soldier_pos.size())
+	var own: int = _sim_soldier_pos.size()
+	_sim_attack_cd.resize(own)
 	_sim_attack_cd.append_array(other._sim_attack_cd)
 	_sim_soldier_pos.append_array(other._sim_soldier_pos)
 	_sim_body_vel.append_array(other._sim_body_vel)
@@ -9822,6 +9829,10 @@ func append_soldier_bodies(other: Unit) -> void:
 	_sim_soldier_hp.append_array(other._sim_soldier_hp)
 	_sim_prone.append_array(other._sim_prone)
 	_sim_soldier_stamina.append_array(other._sim_soldier_stamina)
+	if not (_sim_soldier_cold.is_empty() and other._sim_soldier_cold.is_empty()):
+		_sim_soldier_cold.resize(own)   # a man with no entry is warm
+		_sim_soldier_cold.append_array(other._sim_soldier_cold)
+		_sim_soldier_cold.resize(_sim_soldier_pos.size())
 	_sim_soldier_broken.append_array(other._sim_soldier_broken)
 	_sim_soldier_weapon_id.append_array(other._sim_soldier_weapon_id)
 	_sim_soldier_shield_id.append_array(other._sim_soldier_shield_id)
@@ -12863,6 +12874,7 @@ func _tick_far_stamina(delta: float) -> void:
 		return
 	var pool: float = far_stamina if far_stamina >= 0.0 else max_stamina
 	far_stamina = StaminaFlow.apply(pool, stamina_flow_per_s(), delta, max_stamina)
+	ColdWater.step_far(self, delta)
 
 
 ## The lethality of the weapon soldier `i` carries: the per-soldier weapon id
@@ -14825,7 +14837,7 @@ func to_snapshot_dict() -> Dictionary:
 		"formation_mode": formation_mode, "squared_up_from": squared_up_from,
 		"rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
-		"engage_reshape_mode": engage_reshape_mode, "tier": tier, "far_stamina": far_stamina,
+		"engage_reshape_mode": engage_reshape_mode, "tier": tier, "far_stamina": far_stamina, "far_cold": far_cold,
 		"frontage_override": frontage_override,
 		"frontage_anchor_offset": frontage_anchor_offset,
 		"last_reshape_tick": _last_reshape_tick,
@@ -15031,6 +15043,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_felt": _sim_felt.duplicate(true),
 		"sim_shut_out": _sim_shut_out.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
+		"sim_soldier_cold": _sim_soldier_cold.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
 		"sim_body_facing": _sim_body_facing.duplicate(),
 		"sim_soldier_file": _sim_soldier_file.duplicate(),
@@ -15203,6 +15216,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	# Absent from snapshots written before the far tier carried stamina: read as "never
 	# demoted", the same value a fresh unit starts with.
 	far_stamina = float(d.get("far_stamina", -1.0))
+	far_cold = float(d.get("far_cold", 0.0))
 	frontage_override = int(d["frontage_override"])
 	frontage_anchor_offset = float(d["frontage_anchor_offset"])
 	_last_reshape_tick = int(d["last_reshape_tick"])
@@ -15424,6 +15438,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 		_sim_felt.append(PackedInt32Array(felt))
 	_sim_shut_out = PackedFloat32Array(d.get("sim_shut_out", PackedFloat32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
+	_sim_soldier_cold = PackedFloat32Array(d.get("sim_soldier_cold", PackedFloat32Array()))
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
 	_sim_body_facing = PackedVector2Array(d.get("sim_body_facing", _sim_soldier_facing))
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()
