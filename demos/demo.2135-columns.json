@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/company-columns-2135.json",
+  "caption": "Company columns, as Xenophon's men climbed on the Colchians (Anabasis 4.8.10-13): four companies of spearmen in an ordinary line are dragged out with the new company-columns split. Each draws itself up six abreast and sixteen deep, and the outermost make for the two ends of the dragged line. Two outcrops of rock lie in the way: the two middle columns each go round one by themselves, and all four come to the line with open ground between them.",
+  "fixed_fps": 30,
+  "max_frames": 1250,
+  "fps": 15,
+  "width": 720
+}

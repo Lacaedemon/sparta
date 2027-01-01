@@ -28,17 +28,18 @@ const UnitRef = preload("res://scripts/Unit.gd")
 ## speeds by running fewer ticks a second (SimClock), so that it stays the same battle.
 const SLOWMO_PRESETS: Array[float] = [1.0, 0.5, 0.25, 0.1]
 
-# Stable ids for the Menu popup's items (independent of index / separators). The seven
-# MENU_FORMUP_EQUAL_*/MENU_FORMUP_CHECKERBOARD/MENU_FORMUP_ECHELON_* ids set the default
+# Stable ids for the Menu popup's items (independent of index / separators). The eight
+# MENU_FORMUP_EQUAL_*/_CHECKERBOARD/_ECHELON_*/_COMPANY_COLUMNS ids set the default
 # multi-unit form-up distribution (radio-checked); the matching MENU_FORMUP_CYCLE_* ids
 # toggle Y-key cycle membership (see _FORMUP_ENTRIES below).
 enum { MENU_RESTART, MENU_RESTART_REPLAY, MENU_LOAD, MENU_EDGE_SCROLL, MENU_SFX,
 		MENU_FORMUP_EQUAL_DEPTH_SPACE, MENU_FORMUP_EQUAL_DEPTH,
 		MENU_FORMUP_EQUAL_WIDTH, MENU_FORMUP_EQUAL_WIDTH_COUNT, MENU_FORMUP_CHECKERBOARD,
-		MENU_FORMUP_ECHELON_RIGHT, MENU_FORMUP_ECHELON_LEFT,
+		MENU_FORMUP_ECHELON_RIGHT, MENU_FORMUP_ECHELON_LEFT, MENU_FORMUP_COMPANY_COLUMNS,
 		MENU_FORMUP_CYCLE_DEPTH_SPACE, MENU_FORMUP_CYCLE_DEPTH,
 		MENU_FORMUP_CYCLE_WIDTH, MENU_FORMUP_CYCLE_WIDTH_COUNT, MENU_FORMUP_CYCLE_CHECKERBOARD,
 		MENU_FORMUP_CYCLE_ECHELON_RIGHT, MENU_FORMUP_CYCLE_ECHELON_LEFT,
+		MENU_FORMUP_CYCLE_COMPANY_COLUMNS,
 		MENU_DISTANCE_LEGEND, MENU_ORDER_DISTANCE,
 		MENU_UNIT_SPEED, MENU_SOLDIER_IDS, MENU_ENGAGED_HIGHLIGHT, MENU_POSITION_ANCHOR,
 		MENU_COMBAT_STATE_RINGS, MENU_SHOW_FPS,
@@ -173,6 +174,8 @@ const _FORMUP_ENTRIES := [
 		"default_id": MENU_FORMUP_ECHELON_RIGHT, "cycle_id": MENU_FORMUP_CYCLE_ECHELON_RIGHT},
 	{"mode": SelectionManagerRef.FormUpDist.ECHELON_LEFT, "label": "Echelon (left leads)",
 		"default_id": MENU_FORMUP_ECHELON_LEFT, "cycle_id": MENU_FORMUP_CYCLE_ECHELON_LEFT},
+	{"mode": SelectionManagerRef.FormUpDist.COMPANY_COLUMNS, "label": "Company columns",
+		"default_id": MENU_FORMUP_COMPANY_COLUMNS, "cycle_id": MENU_FORMUP_CYCLE_COMPANY_COLUMNS},
 ]
 
 # Which screen corner the frame-rate counter can render in, radio-picked from the

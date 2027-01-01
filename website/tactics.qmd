@@ -789,6 +789,29 @@ payoff (concentrating force where you choose) isn't yet balanced by
 the historical downside (a flank that isn't in the fight yet is a
 flank an enemy could exploit before it arrives).
 
+## Company columns
+
+A long line that climbs a rough hill is soon pulled apart, because one part finds easy going and another does not.
+Xenophon faced this when the Colchians held a hill across his road.
+He told his captains to leave the line and go up in **company columns** instead: each company deep and narrow, with so much ground between them that the outermost reached past the enemy's wings
+([*Anabasis* 4.8.10--13](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.8.8-4.8.14)).
+Each captain could then lead his men where the going was good, and a company in trouble could look to its neighbor for help.
+
+The **Company columns** form-up split does this, with each of your units as one company.
+It is off by default: enable it in **☰ Menu → Form-up**, or cycle to it with <kbd>Y</kbd> once enabled.
+Four units go forward this way in [How to play: company columns](how-to-play.qmd#fig-company-columns).
+
+- **Use it to cross ground that is broken up by rocks or woods.**
+  Each unit finds its own way, and a narrow one needs less room to pass.
+- **Drag the line wider than the enemy's.**
+  The outermost columns then come up beyond the enemy's wings.
+- **Look to your flanks and the gaps.**
+  Few men stand in front of each column, and nothing but your other units guards the ground between.
+  Form up in a line again with another split before a long fight.
+
+Xenophon does not say how many men stood abreast.
+Three times as deep as wide is the game's own reading.
+
 ## Stamina
 
 Every soldier carries a **stamina pool** that drains through combat and refills at rest.
