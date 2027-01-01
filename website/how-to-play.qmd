@@ -44,6 +44,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Group-order mode | <kbd>X</kbd> cycles focused ↔ distributed (<kbd>Shift</kbd> + <kbd>X</kbd> cycles the other way) · or **control bar** --- spreads a multi-unit attack across nearby enemies, or a multi-unit relief across nearby engaged friendlies ([passage of lines](tactics.qmd#passage-of-lines)) |
 | Relieve a friendly | **Right-click** an engaged friendly outside the selection --- the fresh unit takes over the fight and the tired one falls back. With several fresh units selected and distributed mode on, each pairs with its own nearby engaged friendly instead of piling onto the one clicked |
 | Add waypoint | **Shift + Right-click** (chain several move points). A unit sent back the way it came [turns about first](tactics.qmd#fig-there-and-back) |
+| Order that waits for the signal | <kbd>Alt+G</kbd> makes the next order wait (press again, or <kbd>Esc</kbd>, to take that back) · <kbd>Alt+Shift+G</kbd> gives the signal to the selection, or to every unit that waits when none is selected. See [Tactics](tactics.qmd#on-the-signal) |
 | Order stance | <kbd>H</kbd> hold · <kbd>F</kbd> flank · <kbd>R</kbd> rear · <kbd>K</kbd> skirmish · <kbd>G</kbd> support · <kbd>J</kbd> cycle charge · <kbd>Esc</kbd> clear |
 | Set stance in place | <kbd>Ctrl</kbd> + a stance key writes that stance on the selection immediately --- no move/attack order needed |
 | Rank relief (discipline) | <kbd>I</kbd> toggles rank cycling for the selection (on by default; see [Tactics](tactics.qmd#rank-cycling-trained-units)) |

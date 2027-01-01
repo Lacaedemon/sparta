@@ -254,6 +254,8 @@ var _armed_knockback_indefinite: bool = false
 ## outside the selection orders the selection to file into it along this Battle.ReinforceAxis.
 ## NONE when idle; clears on issue and on Esc, like the stance arms.
 var _armed_reinforce: int = BattleRef.ReinforceAxis.NONE
+# The next march, attack or dragged line waits for the signal (SignalOrders); a further leg leaves it armed.
+var _armed_on_signal: bool = false
 
 # Deterministic cursor injection. Normally null (the cursor follows the live OS mouse). A
 # demo-recording tool or a test sets a world position here so the selection/order logic and
@@ -439,6 +441,12 @@ func _dispatch_fixed_chord(event: InputEventKey) -> bool:
 ## caller records the keystroke for the demo overlay), false for an unhandled key.
 func _dispatch_key(event: InputEventKey) -> bool:
 	if _dispatch_explicatio_choice(event):
+		return true
+	if event.alt_pressed and _is_key(event, KEY_G):
+		if event.shift_pressed:
+			_give_signal()
+		else:
+			_arm_on_signal()
 		return true
 	if event.alt_pressed and event.shift_pressed and _is_key(event, KEY_N):
 		_step_close_order()
@@ -769,6 +777,12 @@ func _issue_order(world_pos: Vector2, append: bool = false, gait: int = -1) -> v
 			uids.append(unit.uid)
 	if uids.is_empty():
 		return
+	var on_signal: bool = _armed_on_signal and target_uid != BattleRef.ORDER_APPEND_WAYPOINT
+	var bar: String = SignalOrders.refusal(relief_click or reinforce != BattleRef.ReinforceAxis.NONE)
+	if on_signal and bar != "":
+		if _hud != null:
+			_hud.flash_message(bar)
+		return
 	# Apply group-attack distribution for multi-unit attacks on enemy units, and for
 	# multi-unit line-relief orders on an engaged friendly line -- the same toggle
 	# spreads a passage-of-lines relief across distinct tired units instead of every
@@ -778,8 +792,31 @@ func _issue_order(world_pos: Vector2, append: bool = false, gait: int = -1) -> v
 	if uids.size() > 1 and (enemy != null or relief_click):
 		group_attack = _group_attack_mode
 	_battle.enqueue_order(uids, world_pos, target_uid, _armed_mode, group_attack, gait,
-			_armed_knockback_indefinite, reinforce)
+			_armed_knockback_indefinite, reinforce, on_signal)
+	if on_signal:
+		_armed_on_signal = false
 	Sfx.play(&"order")
+
+
+## The next order waits until the general gives the signal. The same key again takes that back.
+func _arm_on_signal() -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK or not has_selection():
+		return
+	_armed_on_signal = not _armed_on_signal
+	if _hud != null:
+		_hud.flash_message("The next order waits for the signal (Alt+Shift+G gives it)" if _armed_on_signal
+				else "The next order goes at once")
+
+
+## Give the signal to the selected units that wait for one, or to every one that does when none is selected.
+func _give_signal() -> void:
+	var units: Array = _live_selected_units()
+	if units.is_empty():
+		units = get_tree().get_nodes_in_group("units").filter(_battle.is_player_commanded)
+	if _battle.enqueue_signal(units.map(func(u: Unit) -> int: return u.uid)):
+		Sfx.play(&"order")
+	elif _hud != null:
+		_hud.flash_message("No unit here waits for a signal")
 
 
 ## Arm a one-shot reinforcement insertion along `axis` (FILES or RANKS) for the next right-click
@@ -897,7 +934,8 @@ func _issue_form_up(a: Vector2, b: Vector2, by_selection_order: bool = false) ->
 	for slice in slices:
 		_battle.enqueue_form_up([slice["unit"].uid], slice["center"], face, slice["files"],
 				_armed_mode, _armed_knockback_indefinite, group_id,
-				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)))
+				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)), _armed_on_signal)
+	_armed_on_signal = false
 	Sfx.play(&"order")
 
 
@@ -2490,6 +2528,7 @@ func _order_mode_for_keycode(physical_keycode: Key) -> int:
 func _set_armed_mode(mode: int) -> void:
 	if mode == BattleRef.OrderMode.NORMAL:
 		_armed_reinforce = BattleRef.ReinforceAxis.NONE   # Esc clears the insertion arm too
+		_armed_on_signal = false
 	if mode == _armed_mode:
 		return
 	_armed_mode = mode
