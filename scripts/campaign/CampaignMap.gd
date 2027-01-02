@@ -21,6 +21,7 @@ const CampaignProjectionRef = preload("res://scripts/campaign/CampaignProjection
 const Marches = preload("res://scripts/campaign/CampaignMarches.gd")
 const MarchesEnd = preload("res://scripts/campaign/MarchesEnd.gd")
 const MarchNews = preload("res://scripts/campaign/MarchNews.gd")
+const FoodNews = preload("res://scripts/campaign/FoodNews.gd")
 const RealTime = preload("res://scripts/campaign/RealTime.gd")
 const CampaignSightRef = preload("res://scripts/campaign/CampaignSight.gd")
 const DistanceLegendRef = preload("res://scripts/DistanceLegend.gd")
@@ -63,6 +64,7 @@ func _ready() -> void:
 		_hud.speed_pressed.connect(_on_speed_pressed)
 		_hud.fog_toggled.connect(_show_anew)
 		_hud.real_time_toggled.connect(_show_anew)
+		_hud.food_toggled.connect(_show_anew)
 	# Build the state synchronously so _draw always has a valid map, but defer the
 	# first HUD push: this node's _ready runs before its sibling HUD's, so the HUD's
 	# labels don't exist yet here.
@@ -100,6 +102,7 @@ func _build_state() -> void:
 		# nothing crashes; the draw/input/HUD paths guard against an empty map.
 		push_error("Campaign: default map '%s' is also unreadable." % Campaigns.DEFAULT_PATH)
 	_state = CampaignStateRef.new(_map)
+	_state.food.on = CampaignBattle.armies_eat
 	_raised = 0
 	_selected = -1
 	_build_substrate()
@@ -153,6 +156,7 @@ func _live_to_now() -> void:
 		_raised = told["men"] if told["men"] > 0 else _raised
 		if _hud != null and not told["news"].is_empty():
 			_hud.flash("\n".join(told["news"]))
+		_tell_of_the_hungry()
 		var battle: Dictionary = _settle_what_is_due()
 		if not battle.is_empty():
 			_clock.set_tick(_lived, _clock.seconds_past())
@@ -179,6 +183,12 @@ func _settle_what_is_due() -> Dictionary:
 func _tell_of_a_march(result: Dictionary) -> void:
 	_charge_battle(result)
 	var text: String = MarchNews.came_of_it(_state, result, PLAYER_FACTION)
+	if _hud != null and text != "":
+		_hud.flash(text)
+
+
+func _tell_of_the_hungry() -> void:
+	var text: String = FoodNews.of_the_hungry(_state, PLAYER_FACTION)
 	if _hud != null and text != "":
 		_hud.flash(text)
 
@@ -457,6 +467,7 @@ func _finish_battle_resume() -> void:
 
 
 func _show_anew() -> void:
+	_state.food.on = CampaignBattle.armies_eat
 	_refresh_hud()
 	queue_redraw()
 
@@ -485,6 +496,7 @@ func _on_end_turn() -> void:
 		if _check_winner():
 			return
 		_state.end_turn()
+	_tell_of_the_hungry()
 	_refresh_hud()
 	queue_redraw()
 
@@ -502,10 +514,10 @@ func _run_ai_diplomacy() -> void:
 	_hud.flash("\n".join(messages))
 
 
-## The current AI faction's moves: first each ready army that can win attacks, then the rest
-## gather (CampaignCommand).
+## The current AI faction's moves: first each ready army that can win attacks, then those
+## short of food look for it, and the rest gather (CampaignCommand).
 func _run_enemy_ai() -> void:
-	for orders: Callable in [CampaignCommandRef.attack, CampaignCommandRef.gather]:
+	for orders: Callable in CampaignCommandRef.orders():
 		for id: int in _state.movable_provinces(_state.current_faction):
 			var to: int = orders.call(_state, id)
 			if to != CampaignCommandRef.STAY and _state.can_move(id, to):
@@ -541,8 +553,9 @@ func _refresh_hud() -> void:
 	_hud.update_diplomacy(_diplomacy_entries())
 	_hud.update_real_time(_state.marches.is_empty())
 	if _selected != -1:
-		_hud.update_selection("Selected: %s: %s. Pick an adjacent province to move or attack." \
-				% [_province_name(_selected), CampaignArmyRef.label(_state.regiments_of(_selected))])
+		_hud.update_selection("Selected: %s: %s%s. Pick an adjacent province to move or attack." \
+				% [_province_name(_selected), CampaignArmyRef.label(_state.regiments_of(_selected)),
+				FoodNews.of_an_army(_state, _selected)])
 	else:
 		_hud.update_selection("%sClick one of your armies (blue), then an adjacent province." \
 				% ("" if _raised == 0 else "%s joined your armies. " % CampaignArmyRef.count_label(_raised)))
@@ -716,6 +729,10 @@ func _draw() -> void:
 			var country: String = Country.display_name(str(p["country"]))
 			draw_string(font, label + Vector2(-country.length() * 2.8, 32), country,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+		if _state.food.on:
+			var food: String = FoodNews.of_a_province(_state, id)
+			draw_string(font, label + Vector2(-food.length() * 2.8, 46), food,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.9, 0.55))
 	for river in _map.get("rivers", []):
 		_draw_river(river["name"], river["course"])
 	for column: Dictionary in _state.marches:

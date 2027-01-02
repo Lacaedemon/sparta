@@ -60,6 +60,11 @@ static func hardened(training: float, learnt: float = LEARNT_IN_A_FIGHT) -> floa
 	return minf(1.0, training + (1.0 - training) * learnt)
 
 
+## The regiment `r` as a fight leaves it, `men_left` strong.
+static func after_a_fight(r: Dictionary, men_left: int, morale: float, learnt: float) -> Dictionary:
+	return r.merged({"count": men_left, "morale": morale, "training": hardened(float(r["training"]), learnt)}, true)
+
+
 ## The army after a rest that gives each regiment back `morale`.
 static func rested(army: Array, morale: float) -> Array:
 	return army.map(func(r: Dictionary) -> Dictionary:
