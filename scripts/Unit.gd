@@ -618,6 +618,10 @@ var keep_guide_file: int = -1
 ## Whether a reserve's file is coming up to the guide's right, to whose head he gives the role once
 ## the man stands level with him (SoldierKeepingGuide.give_to_the_right).
 var guide_awaits_right: bool = false
+# Whom each man keeps on, as last worked out (SoldierKeepingPlan.of), and what it was worked out from.
+# Worked out again whenever that differs, so it is not saved.
+var _keeping_plan: Dictionary = {}
+var _keeping_plan_for: Array = []
 ## Whether a block marching on its guide first wheels onto the way it is to go (GuideWheel). False
 ## marches it obliquely, its front kept.
 var guide_wheels: bool = true
@@ -9539,23 +9543,11 @@ func live_soldiers_near(local_point: Vector2, count: int) -> PackedVector2Array:
 ## Every man's slot in world space. `apply_relief_corridor` as formation_slots: false keeps the
 ## grid's own shape, reading no relief partner.
 func soldier_world_slots(count: int, apply_relief_corridor: bool = true) -> PackedVector2Array:
-	var out := PackedVector2Array()
 	var slots := formation_slots(count, apply_relief_corridor)
 	# _formation_angle lets a quarter-turn rotate every soldier's facing without moving the
 	# grid: it cancels the heading rotation here, so the slots (and the men) stay put.
 	var ang: float = facing.angle() + PI * 0.5 + grid_fold()
-	for i in range(slots.size()):
-		var slot: Vector2 = slots[i]
-		if _formation_mirror_x:
-			# A countermarch reform: negate the local file (x) coordinate before rotating by
-			# the CURRENT ang, instead of just rotating the raw slot. A plain rotation by ang
-			# is a point reflection of the pre-reform grid (it swaps a soldier to the opposite
-			# flank -- see the _formation_mirror_x field doc); negating x first turns that into
-			# a depth-only reflection, so a body keeps its own flank and only trades its rank
-			# (front <-> rear) -- a real countermarch, not a mirror-image swap.
-			slot.x = -slot.x
-		out.push_back(position + slot.rotated(ang))
-	return out
+	return SoldierSlotsLaidOut.laid_out(slots, _formation_mirror_x, ang, position)
 
 
 ## The file count (frontage) UNDER THE CURRENT formation_mode, for `count` soldiers.

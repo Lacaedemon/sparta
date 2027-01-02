@@ -19,11 +19,16 @@ enum {UNREAD, OUT, IN_LINE, IN_PLACE}
 ## the next one toward the guide, and so on to the guide, who stands in his; and "stands", one of the
 ## above for each. A man whose leader is out of the line dresses on nobody: he covers behind him. The
 ## rest are as for SoldierKeeping.places.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func read(bodies: PackedVector2Array, facings: PackedVector2Array,
 		files: PackedInt32Array, ranks: PackedInt32Array, keeping: Dictionary,
 		file_pitch: float, rank_pitch: float, past: float) -> Dictionary:
 	var next: PackedInt32Array = keeping["dressers"]
 	var leaders: PackedInt32Array = keeping["leaders"]
+	var native: RefCounted = NativeSim.keeping()
+	if native != null:
+		native.read_men(facings, files, ranks, leaders, next)
+		return native.dressing(bodies, file_pitch, rank_pitch, past)
 	var out: PackedInt32Array = next.duplicate()
 	var stands := PackedByteArray()
 	stands.resize(next.size())

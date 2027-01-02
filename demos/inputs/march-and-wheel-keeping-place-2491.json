@@ -1,0 +1,19 @@
+{
+	"_comment": "Seventy infantrymen, ten files wide, march east, then are sent off to the south and wheel round. Each man keeps his place on the men beside and before him, not on a mark on the ground, so the block comes round with its ranks and files kept. How each man reads his place is what the optional C++ library (native/README.md) also works out.",
+	"seed": "551903",
+	"drill": true,
+	"map": {"field": [1600, 1300], "terrain": []},
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 420, "y": 380, "count": 70, "frontage": 10, "facing": [1, 0], "relational_keeping": true}
+	],
+	"camera": [{"tick": 0, "x": 640, "y": 520, "zoom": 0.95}],
+	"steps": [
+		{"tick": 10, "click": [420, 380]},
+		{"tick": 20, "rmb_click": [640, 380]},
+		{"tick": 620, "rmb_click": [790, 640]}
+	],
+	"state": [8, 200, 400, 600, 800, 1000, 1200, 1400, 1600],
+	"expect": [
+		{"tick": 8, "uid": 0, "field": "position", "value": [420, 380], "tol": 3}
+	]
+}
