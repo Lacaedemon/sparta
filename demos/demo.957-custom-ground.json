@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/choose-the-ground-957.json",
+  "caption": "A custom battle on ground picked in the setup screen: woods and marsh, with the armies 40 m apart instead of the usual 18 m. The player's foot march out, the enemy comes on, and the lines meet half way between them.",
+  "fixed_fps": 30,
+  "max_frames": 660,
+  "fps": 15,
+  "width": 720
+}

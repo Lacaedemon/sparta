@@ -91,8 +91,8 @@ var spawn_line_ys: Array = SPAWN_LINE_YS
 # the line. <= 0 (the default) keeps `spawn_line_ys`/`field` exactly as set, so every
 # existing battle, demo, and replay is unchanged. Settable BEFORE the node enters the
 # tree, like the map fields above: a campaign clash fills it from CampaignBattle.pending's
-# deployment_gap_m (the defended province's own value), the demo recorder from an input
-# script's field of the same name. Authored in metres, like the loadout's reaches and
+# deployment_gap_m (the defended province's own value), a custom battle from what the player
+# picked (CustomMatchup.ground), the demo recorder from an input script's field of the same name. Authored in metres, like the loadout's reaches and
 # gaits, and converted once at the spawn boundary in _ready.
 var deployment_gap_m: float = -1.0
 # The kind of country the battle is fought in (Country, data/countries.json), and the seed of the
@@ -731,14 +731,16 @@ func _ready() -> void:
 	assert(is_finite(deployment_gap_m),
 			"Battle.deployment_gap_m must be a finite number of metres (<= 0 for unset)")
 	# A campaign clash may carry its own deployment distance (the defended province's
-	# deployment_gap_m). It fills the field only when a caller left it unset, so a
-	# demo/test that staged its own gap before entering the tree keeps that value.
-	if CampaignBattle.active and CampaignBattle.pending.has("deployment_gap_m") and deployment_gap_m <= 0.0:
-		deployment_gap_m = float(CampaignBattle.pending["deployment_gap_m"])
-	# The country of the defended province likewise.
-	if CampaignBattle.active and CampaignBattle.pending.has("country") and country == "":
-		country = str(CampaignBattle.pending["country"])
-		country_seed = int(CampaignBattle.pending["country_seed"])
+	# deployment_gap_m), and the player may pick one for a custom battle. It fills the field
+	# only when a caller left it unset, so a demo/test that staged its own gap before
+	# entering the tree keeps that value.
+	var asked_for: Dictionary = CampaignBattle.pending if CampaignBattle.active else CustomMatchup.ground()
+	if asked_for.has("deployment_gap_m") and deployment_gap_m <= 0.0:
+		deployment_gap_m = float(asked_for["deployment_gap_m"])
+	# The country of the defended province, or the one picked, likewise.
+	if asked_for.has("country") and country == "":
+		country = str(asked_for["country"])
+		country_seed = int(asked_for["country_seed"])
 	# Re-derive the spawn lines and the field from the gap BEFORE the map is published to
 	# the recording below, so the replay header carries the widened map and playback
 	# rebuilds it. Playback itself skips this: the recorded map already holds the result.
