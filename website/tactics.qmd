@@ -3916,8 +3916,8 @@ With **Armies need food** switched on, a large army is strong for a few weeks an
 - **Look at his land before you go in.**
   A province that his army has just left is no place to feed yours.
 
-The figures for what a man and a horse eat, about 3 lb of grain and 10 lb of feed a day, are those that Donald Engels reckoned for Alexander's army
-([summary in a history textbook](https://digfir-published.macmillanusa.com/hunt5e/hunt5e_ch04_45.html)).
+The figures for what a man and a horse eat, about 3 lb and 10 lb of grain a day, are those that Donald Engels reckoned for Alexander's army
+(his pages 9 and 18, as quoted for [the man](https://legioilynx.com/2016/10/11/to-india-and-beyond/) and for [the horse](https://legioilynx.com/2012/02/09/horses-camels-elephants-oh-my/)).
 The harvest in summer follows the ancient accounts.
 The Spartans marched into Attica when its grain stood ripe
 ([Thucydides 2.19](https://cts.perseids.org/read/greekLit/tlg0003/tlg001/1st1K-eng1/2.19.1-2.19.2)),
