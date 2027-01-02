@@ -242,6 +242,16 @@ var enemy_general_stands: int = 0:
 			_save()
 			changed.emit()
 
+# What you command, from the next battle on (YourCommand.Part). Default the whole army.
+var your_part: int = 0:
+	set(value):
+		if value == your_part or not YourCommand.LABELS.has(value):
+			return
+		your_part = value
+		if not _loading:
+			_save()
+			changed.emit()
+
 # Whether the enemy's general plans with the player's own Claude Code before each battle (ModelGeneral),
 # read as a battle begins. Default off: the built-in general plans as he always has.
 var model_general: bool = false:
@@ -478,6 +488,7 @@ func _to_storage_dict() -> Dictionary:
 		"order_carriage": order_carriage,
 		"general_stands": general_stands,
 		"enemy_general_stands": enemy_general_stands,
+		"your_part": your_part,
 		"model_general": model_general,
 		"show_fps": show_fps,
 		"show_performance_graph": show_performance_graph,
@@ -509,6 +520,7 @@ func _load(path: String = SAVE_PATH) -> void:
 	order_carriage = loaded.get("order_carriage", order_carriage)
 	general_stands = loaded.get("general_stands", general_stands)
 	enemy_general_stands = loaded.get("enemy_general_stands", enemy_general_stands)
+	your_part = loaded.get("your_part", your_part)
 	model_general = loaded.get("model_general", model_general)
 	show_fps = loaded.get("show_fps", show_fps)
 	show_performance_graph = loaded.get("show_performance_graph", show_performance_graph)

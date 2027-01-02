@@ -24,6 +24,7 @@ const SECTIONS := {
 	"order_carriage": "gameplay",
 	"general_stands": "gameplay",
 	"enemy_general_stands": "gameplay",
+	"your_part": "gameplay",
 	"model_general": "gameplay",
 	"fps_corner": "camera",
 }

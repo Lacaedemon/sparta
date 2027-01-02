@@ -671,7 +671,7 @@ func _finish_selection() -> void:
 			var unit = node as UnitRef
 			if unit == null or not _is_own_team(unit.team) or unit.state == UnitRef.State.DEAD:
 				continue
-			if not unit.visible:
+			if not unit.visible or _leads_it_for_you(unit):
 				continue
 			if unit.intersects_rect(rect):
 				_select(unit)
@@ -706,8 +706,14 @@ func _select_same_type(proto) -> void:
 		var unit = node as UnitRef
 		if unit == null or not _is_own_team(unit.team) or unit.state == UnitRef.State.DEAD:
 			continue
-		if _same_type(unit, proto):
+		if _same_type(unit, proto) and _leads_it_for_you(unit) == _leads_it_for_you(proto):
 			_select(unit)
+
+
+## Whether the player's general leads `u` while the player commands a wing (YourCommand). A box leaves such a unit
+## out, so that an order to the wing asks for nobody else's men. A click still picks it.
+func _leads_it_for_you(u: Unit) -> bool:
+	return _battle is BattleRef and _battle.your_command.answers_to_him(u)
 
 
 ## Two units are the "same type" when their cavalry/anti-cavalry/ranged roles
@@ -2440,10 +2446,10 @@ func _hand_to_general() -> void:
 	if units.is_empty():
 		return
 	var back: bool = OwnGeneral.led(units).size() == units.size()
+	if _hud != null:   # first, so that his answer about units he keeps (YourCommand) is what stays
+		_hud.flash_message("You take command" if back else "Your general takes command")
 	_battle.enqueue_delegation(units.map(func(u: Unit) -> int: return u.uid),
 			Unit.UNDELEGATED if back else OwnGeneral.GROUP)
-	if _hud != null:
-		_hud.flash_message("You take command" if back else "Your general takes command")
 	Sfx.play(&"order")
 
 

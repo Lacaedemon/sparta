@@ -488,6 +488,9 @@ var _officers_view := OfficersView.new()   # what each enemy officer knows of th
 var _wings_sent := WingsSent.new()
 var _in_reserve := FollowsInReserve.new()   # whom each unit held back follows
 var _own_general := OwnGeneral.new()   # the player's, who leads those handed to him
+## What the player commands (YourCommand.Part): the whole army, or a part of it under his general.
+var your_part: int = Settings.your_part
+var your_command := YourCommand.new()
 var _who_led := WhoLed.new()           # he or the player, for the campaign's news
 var _word := WordToGeneral.new()
 # The news that a general has fallen, on its way through his army.
@@ -953,6 +956,7 @@ func _ready() -> void:
 		_spawn_campaign_army("attacker", 0, Vector2.DOWN)
 		_spawn_campaign_army("defender", 1, Vector2.UP)
 		if CampaignBattle.general_leads:
+			your_part = YourCommand.Part.ALL   # he has it all from the start, and gives back any
 			_hand_over_all.call_deferred()
 	else:
 		# Player army (team 0) deploys along the top, facing down.
@@ -965,6 +969,9 @@ func _ready() -> void:
 		# from the first tick (see FIELD).
 		if not drill_mode:
 			_spawn_line(1, Vector2.UP, float(spawn_line_ys[1]), _default_loadout())
+
+	if your_part != YourCommand.Part.ALL and not drill_mode:
+		_take_your_place.call_deferred()
 
 	var pennants := preload("res://scripts/SignalLayer.gd").new()
 	pennants.name = "Pennants"
@@ -3063,6 +3070,8 @@ func _on_soldier_tick() -> void:
 ##
 ## An order a messenger has to take is left for the tick, live as on replay, which sends it off.
 func _apply_order_live(cmd: Dictionary) -> void:
+	if not _taken_from_you(cmd):
+		return
 	if _dispatch != null and OrderParcel.is_carried(cmd):
 		_revoke_delegation(cmd["units"])
 		cmd["taken_back"] = true
@@ -3116,7 +3125,8 @@ func _call_to_all(cmd: Dictionary, team: int, parcels: Array) -> Dictionary:
 	var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
 	if not OrderParcel.can_signal(cmd, target, team, _unit_by_uid):
 		return {}
-	var own: Array = _team_units(team)
+	var own: Array = _team_units(team).filter(
+			func(u: Unit) -> bool: return not your_command.answers_to_him(u))
 	var heard: Dictionary = _dispatch.hearers(team, own)
 	# At the signal, only those who wait for one have anything to do.
 	var spoken_to: Array = own if int(cmd["target"]) != ORDER_ON_SIGNAL else own.filter(waits_for_signal)
@@ -3378,6 +3388,8 @@ func enqueue_order(uids: Array, world_pos: Vector2, target_uid: int,
 	# takes the order, a waypoint is only sent for (_apply_order_live), like any other.
 	if target_uid != ORDER_APPEND_WAYPOINT or _dispatch != null:
 		_apply_order_live(cmd)
+	else:
+		_taken_from_you(cmd)
 
 
 ## Give the signal to those of `uids` that wait for one. Returns whether any did.
@@ -5115,6 +5127,38 @@ func _run_player_delegated_ai() -> void:
 			elif _has_nothing_to_do(u, directive):
 				idle.append(u)
 	_look_for_foes(0, idle)
+
+
+## The player takes his part of the line, and his general the rest.
+func _take_your_place() -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return   # the recording hands the rest over
+	var army: Array = _team_units(0)
+	var yours: Array = YourCommand.of(army, your_part)
+	var his: Array = army.filter(func(u: Unit) -> bool: return not yours.has(u))
+	enqueue_delegation(his.map(func(u: Unit) -> int: return u.uid), OwnGeneral.GROUP)
+	for u: Unit in his:
+		your_command.his[u.uid] = true
+	if _hud != null and not his.is_empty():
+		_hud.flash_message("You command %s. Your general leads the rest." % YourCommand.LABELS[your_part].to_lower())
+
+
+## Leave out of the player's order `cmd` those units his general keeps (YourCommand), and drop it if nobody is left.
+## Only orders that are carried out are recorded, so a replay asks nobody. Returns whether the order stands.
+func _taken_from_you(cmd: Dictionary) -> bool:
+	if your_command.his.is_empty() or (int(cmd["target"]) == ORDER_DELEGATION_ONLY and int(cmd["frontage"]) > 0):
+		return true
+	var asked: Array = cmd["units"].map(func(uid) -> Unit: return _unit_by_uid(int(uid))).filter(
+			func(u: Unit) -> bool: return u != null)
+	var say: Callable = _hud.flash_message if _hud != null else func(_words: String) -> void: pass
+	var granted: Array = your_command.granted(asked, _team_units(0), _own_general.reserve,
+			_ai_perceptible_units(0).filter(func(u: Unit) -> bool: return u.team != 0), say)
+	cmd["units"] = granted.map(func(u: Unit) -> int: return u.uid)
+	if cmd.has("abreast"):
+		cmd["abreast"] = cmd["abreast"].filter(func(uid) -> bool: return cmd["units"].has(int(uid)))
+	if granted.is_empty():
+		_pending_orders.erase(cmd)
+	return not granted.is_empty()
 
 
 ## The player's general leads his whole army, as he chose on the campaign map.
