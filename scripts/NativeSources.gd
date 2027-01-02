@@ -9,7 +9,7 @@ const RECIPE: Array[String] = ["res://native/CMakeLists.txt", "res://native/buil
 const SCRIPTS := "res://scripts"
 ## The scripts it copies parts of, besides the push-back's (PushBack*.gd).
 const COPIED: Array[String] = ["PathField.gd", "SoldierBodies.gd", "SoldierCollision.gd",
-		"SoldierKeepingGuide.gd"]
+		"SoldierKeepingGuide.gd", "SoldierSpatialHash.gd", "SoldierSteering.gd"]
 const NOTE := "res://addons/sparta_native/built_from.txt"
 
 

@@ -9,17 +9,19 @@ extends RefCounted
 ##                  station. It is none of the three countermarches, and the sources do not say
 ##                  which they mean; this reading is the sim's inference
 ##                  (docs/historical-reshaping-maneuvers.md).
-## Under either reading the column goes back with its rear man leading (march_plan), since its
+##   TWO_COUNTERMARCHES -- each column does a Laconian and then a Cretan (TwoCountermarches).
+## Under the first two the column goes back with its rear man leading (march_plan), since its
 ## head cannot go back through the men of his column behind him: also the sim's inference.
 ## A man turns through his own facing at CONVERSIO_TURN_RATE, never in a snap. Pure: functions of
 ## their arguments only.
 
-enum Reading { WALK, FACE_ABOUT }
+enum Reading { WALK, FACE_ABOUT, TWO_COUNTERMARCHES }
 
-const READINGS := [Reading.WALK, Reading.FACE_ABOUT]
+const READINGS := [Reading.WALK, Reading.FACE_ABOUT, Reading.TWO_COUNTERMARCHES]
 const NAMES := {
 	Reading.WALK: "walk",
 	Reading.FACE_ABOUT: "face about",
+	Reading.TWO_COUNTERMARCHES: "two countermarches",
 }
 
 

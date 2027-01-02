@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/over-the-rise-2134.json",
+  "caption": "A hill that men can climb. Two blocks of 48 infantry march the same distance, the right one over a rise 1.2 m high. Each man pays for the slope under his own feet: the block climbs at a third of its pace, its ranks draw apart as the first men come over the top and stride on, and the left block on level ground has long arrived when the right one reaches the foot.",
+  "fixed_fps": 30,
+  "max_frames": 850,
+  "fps": 15,
+  "width": 720
+}

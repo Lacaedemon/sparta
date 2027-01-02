@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/arrows-from-three-sides-2527.json",
+  "caption": "The same volleys from the front, the side and behind. Three blocks of 60 foot stand still, each under fire from its own 72 archers: the left one faces them, the middle one has its right side to them and the right one its back. As many arrows now come at each, and only the shields make the difference, so the left block loses the fewest men and the block shot in the back no longer loses twice over.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

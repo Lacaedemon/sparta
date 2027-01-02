@@ -28,6 +28,10 @@ const UnitRef = preload("res://scripts/Unit.gd")
 ## speeds by running fewer ticks a second (SimClock), so that it stays the same battle.
 const SLOWMO_PRESETS: Array[float] = [1.0, 0.5, 0.25, 0.1]
 
+## Speeds to watch a battle at, cycled by F8. More ticks go by each second, each as long as ever
+## (SimClock.watch_at), so the fight is the same one in less time and a replay has nothing to record.
+const FAST_PRESETS: Array[float] = [1.0, 2.0, 4.0]
+
 # Stable ids for the Menu popup's items (independent of index / separators). The eight
 # MENU_FORMUP_EQUAL_*/_CHECKERBOARD/_ECHELON_*/_COMPANY_COLUMNS ids set the default
 # multi-unit form-up distribution (radio-checked); the matching MENU_FORMUP_CYCLE_* ids
@@ -42,13 +46,15 @@ enum { MENU_RESTART, MENU_RESTART_REPLAY, MENU_LOAD, MENU_EDGE_SCROLL, MENU_SFX,
 		MENU_FORMUP_CYCLE_COMPANY_COLUMNS,
 		MENU_DISTANCE_LEGEND, MENU_ORDER_DISTANCE,
 		MENU_UNIT_SPEED, MENU_SOLDIER_IDS, MENU_ENGAGED_HIGHLIGHT, MENU_POSITION_ANCHOR,
-		MENU_COMBAT_STATE_RINGS, MENU_SHOW_FPS,
+		MENU_COMBAT_STATE_RINGS, MENU_PHOTO_GROUND, MENU_SHOW_FPS,
 		MENU_PERFORMANCE_GRAPH, MENU_UNIT_CARD_TRAY, MENU_FOG_OF_WAR,
 		MENU_FPS_CORNER_TOP_LEFT, MENU_FPS_CORNER_TOP_RIGHT, MENU_FPS_CORNER_BOTTOM_LEFT,
 		MENU_FPS_CORNER_BOTTOM_RIGHT, MENU_KEYBINDINGS, MENU_SHORTCUTS,
 		MENU_QUIT_TO_MENU }
 # The "how orders travel" radios: this id plus the OrderCarriage.Reading.
 const MENU_ORDER_CARRIAGE := 200
+# The "where the generals stand" radios: this id plus the GeneralInRanks.Stands.
+const MENU_GENERAL_STANDS := 250
 const MENU_MODEL_GENERAL := 300
 
 var _info: Label
@@ -88,6 +94,7 @@ var _fog_label: Label   # "FOG OF WAR" indicator, shown while Settings.fog_of_wa
 # Live index into SLOWMO_PRESETS; 0 = normal speed. Transient UI state, not persisted --
 # a fresh battle (a fresh HUD instance) always starts at normal speed.
 var _slowmo_index: int = 0
+var _fast_index: int = 0   # the same into FAST_PRESETS; one of the two is always 0
 var _watch_button: Button
 var _load_dialog: FileDialog
 var _error_dialog: AcceptDialog
@@ -321,7 +328,7 @@ func _ready() -> void:
 	add_child(_flash_label)
 
 	# Persistent slow-motion indicator, below the flash toast. Hidden at normal speed;
-	# F5 cycles SLOWMO_PRESETS and shows/updates this so a reviewer always knows the
+	# F5 cycles SLOWMO_PRESETS, F8 FAST_PRESETS, and each shows/updates this so a reviewer always knows the
 	# current tick speed at a glance, not just at the moment of the keypress.
 	_slowmo_label = Label.new()
 	_slowmo_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -407,6 +414,7 @@ func _ready() -> void:
 	popup.add_check_item("Engaged-soldier highlight", MENU_ENGAGED_HIGHLIGHT)
 	popup.add_check_item("Position-anchor marker", MENU_POSITION_ANCHOR)
 	popup.add_check_item("Combat state rings", MENU_COMBAT_STATE_RINGS)
+	popup.add_check_item("Photo ground", MENU_PHOTO_GROUND)
 	popup.add_check_item("Show frame rate", MENU_SHOW_FPS)
 	popup.add_check_item("Performance graph overlay", MENU_PERFORMANCE_GRAPH)
 	popup.add_check_item("Unit card tray", MENU_UNIT_CARD_TRAY)
@@ -417,6 +425,9 @@ func _ready() -> void:
 	popup.add_separator("Orders, from the next battle on…")
 	for reading in OrderCarriage.LABELS:
 		popup.add_radio_check_item(OrderCarriage.LABELS[reading], MENU_ORDER_CARRIAGE + reading)
+	popup.add_separator("Where orders travel, from the next battle on…")
+	for stands in GeneralInRanks.LABELS:
+		popup.add_radio_check_item(GeneralInRanks.LABELS[stands], MENU_GENERAL_STANDS + stands)
 	popup.add_separator("Enemy general, from the next battle on…")
 	popup.add_check_item("Claude plans his battle (your Claude Code)", MENU_MODEL_GENERAL)
 	popup.add_item("Keybindings…", MENU_KEYBINDINGS)
@@ -722,9 +733,13 @@ func _sync_setting_toggles() -> void:
 			Settings.show_position_anchor)
 	popup.set_item_checked(popup.get_item_index(MENU_COMBAT_STATE_RINGS),
 			Settings.show_combat_state_rings)
+	popup.set_item_checked(popup.get_item_index(MENU_PHOTO_GROUND), Settings.photo_ground)
 	for reading in OrderCarriage.LABELS:
 		popup.set_item_checked(popup.get_item_index(MENU_ORDER_CARRIAGE + reading),
 				Settings.order_carriage == reading)
+	for stands in GeneralInRanks.LABELS:
+		popup.set_item_checked(popup.get_item_index(MENU_GENERAL_STANDS + stands),
+				Settings.general_stands == stands)
 	popup.set_item_checked(popup.get_item_index(MENU_MODEL_GENERAL), Settings.model_general)
 	popup.set_item_checked(popup.get_item_index(MENU_SHOW_FPS), Settings.show_fps)
 	popup.set_item_checked(popup.get_item_index(MENU_PERFORMANCE_GRAPH), Settings.show_performance_graph)
@@ -767,6 +782,9 @@ func _on_menu_id(id: int) -> void:
 	if OrderCarriage.LABELS.has(id - MENU_ORDER_CARRIAGE):
 		Settings.order_carriage = id - MENU_ORDER_CARRIAGE
 		return
+	if GeneralInRanks.LABELS.has(id - MENU_GENERAL_STANDS):
+		Settings.general_stands = id - MENU_GENERAL_STANDS
+		return
 	match id:
 		MENU_MODEL_GENERAL:
 			Settings.model_general = not Settings.model_general
@@ -797,6 +815,8 @@ func _on_menu_id(id: int) -> void:
 			Settings.show_position_anchor = not Settings.show_position_anchor
 		MENU_COMBAT_STATE_RINGS:
 			Settings.show_combat_state_rings = not Settings.show_combat_state_rings
+		MENU_PHOTO_GROUND:
+			Settings.photo_ground = not Settings.photo_ground
 		MENU_SHOW_FPS:
 			Settings.show_fps = not Settings.show_fps
 		MENU_PERFORMANCE_GRAPH:
@@ -881,6 +901,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _is_slowmo_keypress(event):
 		_cycle_slowmo(event.shift_pressed)   # Shift+F5: cycle the other way (parallels Shift+Y)
 		get_viewport().set_input_as_handled()
+	elif _is_fast_keypress(event):
+		_cycle_fast(event.shift_pressed)
+		get_viewport().set_input_as_handled()
 	elif _is_fog_toggle_keypress(event):
 		_toggle_fog()
 		get_viewport().set_input_as_handled()
@@ -947,14 +970,38 @@ func _cycle_slowmo(reverse: bool = false) -> void:
 	_slowmo_index = (_slowmo_index - 1 + size) % size if reverse \
 		else (_slowmo_index + 1) % size
 	var new_scale: float = SLOWMO_PRESETS[_slowmo_index]
+	if _fast_index != 0:
+		_fast_index = 0
+		SimClock.watch_at(1.0)
+	_go_slowly(new_scale)
+	_update_slowmo_label()
+	flash_message("Speed: %d%%" % roundi(new_scale * 100.0))
+
+
+func _go_slowly(new_scale: float) -> void:
 	# The battle records the pace of each tick it runs, so a replay keeps to it
 	# (Battle._physics_process), and is watched slowly by running fewer ticks a second.
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		SimClock.watch_at(new_scale)
 	else:
 		SimClock.fight_at(new_scale)
+
+
+## F8 steps through 100%, 200% and 400%; with Shift, the other way.
+func _is_fast_keypress(event: InputEvent) -> bool:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return false
+	return event.physical_keycode == KEY_F8
+
+
+func _cycle_fast(reverse: bool = false) -> void:
+	if _slowmo_index != 0:
+		_slowmo_index = 0
+		_go_slowly(1.0)
+	_fast_index = posmod(_fast_index + (-1 if reverse else 1), FAST_PRESETS.size())
+	SimClock.watch_at(FAST_PRESETS[_fast_index])
 	_update_slowmo_label()
-	flash_message("Speed: %d%%" % roundi(new_scale * 100.0))
+	flash_message("Speed: %d%%" % roundi(FAST_PRESETS[_fast_index] * 100.0))
 
 
 ## F7 toggles fog of war. F1-F6 are claimed (tray toggle, multiple_engage, march_to_contact,
@@ -1010,8 +1057,10 @@ func _sync_fog_label() -> void:
 
 
 func _update_slowmo_label() -> void:
-	_slowmo_label.visible = _slowmo_index != 0
-	if _slowmo_label.visible:
+	_slowmo_label.visible = _slowmo_index != 0 or _fast_index != 0
+	if _fast_index != 0:
+		_slowmo_label.text = "⏩ %d%% SPEED" % roundi(FAST_PRESETS[_fast_index] * 100.0)
+	elif _slowmo_label.visible:
 		_slowmo_label.text = "🐢 %d%% SPEED" % roundi(SLOWMO_PRESETS[_slowmo_index] * 100.0)
 
 
@@ -1069,7 +1118,8 @@ func show_unit(u, group_count: int) -> void:
 	# (Unit.subcommander_rank_title). Absent entirely for a non-delegated unit, matching the
 	# "Cohesion"/"Training" lines above that only appear when they apply.
 	if u.is_delegated():
-		lines.append("Delegated to: %s (Group %d)" % [u.subcommander_rank_title, u.player_group_id])
+		lines.append("Led by your general (%s)" % u.subcommander_rank_title if u.player_group_id == OwnGeneral.GROUP \
+				else "Delegated to: %s (Group %d)" % [u.subcommander_rank_title, u.player_group_id])
 	lines.append(_dynamic_stats(u))
 	_info.text = "\n".join(lines)
 	# The static characteristics live behind the fold; the toggle row appears

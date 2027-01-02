@@ -3,8 +3,9 @@ title: "Assets & Licensing"
 description: "How Sparta sources art and audio, and the one rule that decides what can ship."
 ---
 
-The game runs **without any downloaded art** --- units draw as placeholder tokens in
-`Unit.gd`. When real medieval art is wanted, Sparta uses genuinely free sources and
+Units draw **without any downloaded art**, as placeholder tokens in `Unit.gd`.
+The ground is painted from free photographs, listed below.
+When real medieval art is wanted, Sparta uses genuinely free sources and
 follows one hard rule about what may be bundled.
 
 ## The one rule: can we *bundle* it?
@@ -75,10 +76,14 @@ defeat). Per-file sources and licences are recorded in
 ## Currently bundled
 
 - **Audio:** OpenGameArt CC0 set (see the credits file above).
-- **Graphics:** no bundled files. Units draw as procedural placeholder primitives in
-  `Unit.gd`; the battlefield ground, forest, and hill are seeded procedural textures
-  generated at battle load (`TerrainArt.gd`) --- still zero downloaded art, zero
-  licensing surface.
+- **Ground:** seven photographs of real ground from **Poly Haven** (CC0), about 1 MB in all,
+  painted together when a battle loads (`PhotoGround.gd`).
+  Each one's source is recorded in
+  [`assets/ground/CREDITS.md`](https://github.com/Lacaedemon/sparta/blob/main/assets/ground/CREDITS.md).
+  With **☰ Menu → Photo ground** off, the ground is drawn in plain colours with no downloaded art
+  (`TerrainArt.gd`).
+- **Units:** no bundled files.
+  They draw as procedural placeholder primitives in `Unit.gd`.
 
 ::: {.callout-note}
 ## Code vs assets

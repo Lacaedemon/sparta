@@ -579,6 +579,30 @@ func _state(b: Node) -> String:
 	return var_to_str(out)
 
 
+func test_a_rider_who_comes_at_a_wide_front_slantwise_tells_it_when_he_is_there() -> void:
+	var wide: Dictionary = _spec(0, 800, 900, "Infantry", 120)
+	wide["frontage"] = 60
+	var b: Node = _battle([wide, _spec(1, 800, 2200)], {"carried_by": "rider"})
+	await _ticks(1)
+	var u: Unit = b.unit_by_uid(0)
+	assert_gt(u._formation_local_half_extents().x, 500.0, "precondition: a front over a thousand wide")
+	assert_almost_eq(OrderBearer.gap_to(Vector2(350, 400), u), 500.0 - u._formation_local_half_extents().y, 1.0,
+			"the nearest man is straight ahead of him")
+	b._dispatch.posts[0] = Vector2(350, 400)
+	b._give_order({"units": [0], "x": 800.0, "y": 1400.0, "target": -1})
+	var told_from := Vector2.INF
+	for _i in range(900):
+		await get_tree().physics_frame
+		if b._dispatch.carried.is_empty():
+			break
+		var bearer: Dictionary = b._dispatch.carried[0]["bearers"][0]
+		if bearer["wait"] > 0.0:
+			told_from = bearer["at"]
+			break
+	assert_lt(absf(told_from.y - u.position.y), u._formation_local_half_extents().y + 15.0,
+			"he is at the rear rank when he tells them, not %s" % told_from)
+
+
 func test_a_battle_whose_orders_travel_replays_tick_for_tick_and_rewinds() -> void:
 	for by in ["rider", "word_along_line", "trumpet", "trumpet_to_all", "all_means"]:
 		await _replays_and_rewinds(by)

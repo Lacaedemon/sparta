@@ -30,6 +30,8 @@ static var active: bool = false
 # lines for THIS clash (the defended province's own value, when its campaign data
 # declares one). Absent means Battle's default line gap, so a campaign whose
 # provinces declare nothing fights on exactly the battlefield a standalone battle uses.
+# An optional country and country_seed likewise: the kind of country the defended province is
+# (data/countries.json) and the seed its ground is dealt from. Absent means the standard field.
 static var pending: Dictionary = {}
 
 # Outcome the campaign applies (CampaignState.resolve_attack): {attacker_won, attacker,
@@ -41,10 +43,12 @@ static var result: Dictionary = {}
 # the rest of the campaign (other provinces, turn, diplomacy) survives the scene swap.
 static var snapshot: Dictionary = {}
 
-# Campaign clock tick at the moment the battle launched. Campaign time freezes for
-# the whole world while a battle is fought, so the tick rides across the scene swap
-# with the snapshot and the campaign picks up exactly where it stopped.
+# Campaign clock tick at the moment the battle launched, and the seconds past it that earlier
+# battles took. Campaign time freezes for the whole world while a battle is fought, so they ride
+# across the scene swap with the snapshot. The campaign picks up where it stopped, and then pays
+# for the time the battle took.
 static var campaign_tick: int = 0
+static var campaign_seconds_past: float = 0.0
 
 
 ## Forget any in-flight battle (after the campaign applies the result, or when the
@@ -55,3 +59,4 @@ static func clear() -> void:
 	result = {}
 	snapshot = {}
 	campaign_tick = 0
+	campaign_seconds_past = 0.0

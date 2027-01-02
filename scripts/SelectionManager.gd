@@ -39,8 +39,8 @@ const RESIZE_HANDLE_COLOR: Color = Color(0.95, 0.95, 0.3, 0.9)   # match selecti
 # whole line; several units split it into contiguous slices (see _form_up_slices).
 const FORM_UP_MIN_WIDTH: float = 24.0
 const FORM_UP_COLOR: Color = Color(0.45, 0.95, 0.55, 0.95)   # match the move-order green
-# Gap (world px) left between adjacent units' slices in a multi-unit line, so each regiment
-# reads as distinct and their flanks don't jostle at the seams.
+# The least gap (world px) left between adjacent units' slices in a multi-unit line, so each regiment
+# reads as distinct and their flanks don't jostle at the seams (_seams).
 const MULTI_FORM_UP_GAP: float = 12.0
 # A max_soldiers cap large enough that files_for_halfwidth's own [1, max_soldiers] clamp never
 # binds when computing a SHARED file count (before the real per-unit clamp is applied
@@ -256,6 +256,8 @@ var _armed_knockback_indefinite: bool = false
 var _armed_reinforce: int = BattleRef.ReinforceAxis.NONE
 # The next march, attack or dragged line waits for the signal (SignalOrders); a further leg leaves it armed.
 var _armed_on_signal: bool = false
+# Units ordered to march together keep level with each other (MarchInLine), until the player takes it back.
+var _in_line: bool = false
 
 # Deterministic cursor injection. Normally null (the cursor follows the live OS mouse). A
 # demo-recording tool or a test sets a world position here so the selection/order logic and
@@ -423,6 +425,10 @@ func _dispatch_fixed_chord(event: InputEventKey) -> bool:
 		_cycle_group_attack_mode(true)   # Shift+X: cycle the other way (parallels Shift+Tab)
 		return true
 
+	if _is_key(event, KEY_G) and event.ctrl_pressed and event.shift_pressed:
+		_hand_to_general()
+		return true
+
 	var delegate_group: int = _digit_for_keycode(event.keycode)
 	if delegate_group < 0:
 		delegate_group = _digit_for_keycode(event.physical_keycode)
@@ -447,6 +453,9 @@ func _dispatch_key(event: InputEventKey) -> bool:
 			_give_signal()
 		else:
 			_arm_on_signal()
+		return true
+	if event.alt_pressed and _is_key(event, KEY_L):
+		_toggle_in_line()
 		return true
 	if event.alt_pressed and event.shift_pressed and _is_key(event, KEY_N):
 		_step_close_order()
@@ -598,7 +607,7 @@ func toggle_explicatio_drill() -> void:
 
 
 ## Alt+N steps how the men an explicatio sent up the intervals march back when N undoes it
-## (DuplicatioMarch.READINGS): the walk, or facing about. It orders nothing; the toast and the
+## (DuplicatioMarch.READINGS): the walk, facing about, or two countermarches. It orders nothing; the toast and the
 ## control bar's duplicatio button name the choice.
 func _step_duplicatio_march() -> void:
 	duplicatio_march = ExplicatioChoice.next(DuplicatioMarch.READINGS, duplicatio_march)
@@ -792,10 +801,23 @@ func _issue_order(world_pos: Vector2, append: bool = false, gait: int = -1) -> v
 	if uids.size() > 1 and (enemy != null or relief_click):
 		group_attack = _group_attack_mode
 	_battle.enqueue_order(uids, world_pos, target_uid, _armed_mode, group_attack, gait,
-			_armed_knockback_indefinite, reinforce, on_signal)
+			_armed_knockback_indefinite, reinforce, on_signal, _line_of(uids) if target_uid < 0 else [])
 	if on_signal:
 		_armed_on_signal = false
 	Sfx.play(&"order")
+
+
+## Whether units ordered off together from now on march in line, or each at its own pace.
+func _toggle_in_line() -> void:
+	_in_line = not _in_line
+	if _hud != null:
+		_hud.flash_message("Units sent off together march in line, each waiting for its neighbours" if _in_line
+				else "Units sent off together march each at its own pace")
+
+
+## Those of `uids` who are to keep level with each other on the march they are given: all, or none.
+func _line_of(uids: Array) -> Array:
+	return uids.duplicate() if _in_line and uids.size() > 1 else []
 
 
 ## The next order waits until the general gives the signal. The same key again takes that back.
@@ -931,10 +953,11 @@ func _issue_form_up(a: Vector2, b: Vector2, by_selection_order: bool = false) ->
 	if slices.size() > 1:
 		group_id = _next_form_up_group_id
 		_next_form_up_group_id += 1
+	var line: Array = _line_of(slices.map(func(s: Dictionary) -> int: return s["unit"].uid))
 	for slice in slices:
 		_battle.enqueue_form_up([slice["unit"].uid], slice["center"], face, slice["files"],
 				_armed_mode, _armed_knockback_indefinite, group_id,
-				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)), _armed_on_signal)
+				int(slice.get("line", BattleRef.LINE_INDEX_UNCHANGED)), _armed_on_signal, line)
 	_armed_on_signal = false
 	Sfx.play(&"order")
 
@@ -1055,7 +1078,7 @@ func _deploy_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 ## `mode`. Returns one {unit, center, files} per unit in the given (left->right) order: the
 ## slice-centre world point and the file count that fills the slice. The per-unit file counts
 ## come from the mode (equal depth or equal width); the slices are then laid out left->right
-## with MULTI_FORM_UP_GAP between them and the whole assembly centred on the drag, so a single
+## with a seam between them (_seams) and the whole assembly centred on the drag, so a single
 ## unit still lands on the line midpoint (collapsing to the old single-unit deploy).
 func _form_up_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 	if mode == FormUpDist.CHECKERBOARD:
@@ -1064,25 +1087,28 @@ func _form_up_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 		return _echelon_slices(units, a, b, mode)
 	# A lone unit has no neighbours to leave ground to: it fills the line, as in every mode.
 	if mode == FormUpDist.COMPANY_COLUMNS and units.size() > 1:
-		return CompanyColumnsRef.slices(units, a, b, MULTI_FORM_UP_GAP)
+		return CompanyColumnsRef.slices(units, a, b, _seams(units).max())
 	return _line_slices(units, a, b, mode)
 
 
 ## The plain single-line layout shared by the four EQUAL_* modes: one contiguous slice per
 ## unit along `a`->`b`, per-unit file counts from `mode` (see _files_for_mode), laid out
-## left->right with MULTI_FORM_UP_GAP between slices and the whole assembly centred on the
+## left->right with a seam between slices (_seams) and the whole assembly centred on the
 ## drag. Also the base line _echelon_slices staggers off of.
 func _line_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 	var dir: Vector2 = (b - a).normalized()
 	var total: float = a.distance_to(b)
-	var usable: float = maxf(total - MULTI_FORM_UP_GAP * float(units.size() - 1), 0.0)
+	var seams: Array[float] = _seams(units)
+	var span: float = 0.0
+	for seam in seams:
+		span += seam
+	var usable: float = maxf(total - span, 0.0)
 	var files_per_unit: Array = _files_for_mode(units, usable, mode)
 	# Lay the slices out from a left edge that centres the whole assembly on the drag, so a
 	# line that doesn't exactly fill the drag (file rounding) still sits symmetric on it.
 	# Each slice's width uses ITS unit's own grid pitch (spacing_scale folded in) -- the
 	# density-blind pitch halved a loose unit's slice, so its real block overflowed into the
 	# neighbouring slice and the deployed formations physically overlapped.
-	var span: float = MULTI_FORM_UP_GAP * float(units.size() - 1)
 	for i in range(units.size()):
 		span += _slice_width(units[i], int(files_per_unit[i]))
 	var out: Array = []
@@ -1091,7 +1117,18 @@ func _line_slices(units: Array, a: Vector2, b: Vector2, mode: int) -> Array:
 		var w: float = _slice_width(units[i], int(files_per_unit[i]))
 		var center: Vector2 = a + dir * (cursor + w * 0.5)
 		out.append({"unit": units[i], "center": center, "files": int(files_per_unit[i])})
-		cursor += w + MULTI_FORM_UP_GAP
+		cursor += w + (seams[i] if i < seams.size() else 0.0)
+	return out
+
+
+## The ground (wu) between the end man of each of `units`, left to right along a line, and the end man of
+## the next: half of each one's file, as two files of a block stand. So a rider, who needs more room
+## than a man on foot, has it beside his neighbours too, and a unit that comes up last finds its place
+## open. Never less than `least`.
+func _seams(units: Array, least: float = MULTI_FORM_UP_GAP) -> Array[float]:
+	var out: Array[float] = []
+	for i in range(units.size() - 1):
+		out.append(maxf(least, (units[i].file_pitch_wu() + units[i + 1].file_pitch_wu()) * 0.5))
 	return out
 
 
@@ -1137,7 +1174,11 @@ func _tray_grid_slices(units: Array, a: Vector2, b: Vector2) -> Array:
 		occ[cell.x - min_r][cell.y - min_c] = u
 	var dir: Vector2 = (b - a).normalized()
 	var total: float = a.distance_to(b)
-	var usable: float = maxf(total - MULTI_FORM_UP_GAP * float(n_cols - 1), 0.0)
+	# Any unit may stand in the next column, so the widest files set the seam for all.
+	var seam: float = MULTI_FORM_UP_GAP
+	for u in units:
+		seam = maxf(seam, u.file_pitch_wu())
+	var usable: float = maxf(total - seam * float(n_cols - 1), 0.0)
 	var col_width: float = usable / float(n_cols) if n_cols > 0 else 0.0
 	var files_of: Dictionary = {}
 	var depth_of: Dictionary = {}
@@ -1174,7 +1215,7 @@ func _tray_grid_slices(units: Array, a: Vector2, b: Vector2) -> Array:
 			acc += float(row_depth[r]) * 0.5
 	var face: float = _form_up_facing(a, b)
 	var back: Vector2 = -Vector2.RIGHT.rotated(face)
-	var span: float = col_width * float(n_cols) + MULTI_FORM_UP_GAP * float(n_cols - 1)
+	var span: float = col_width * float(n_cols) + seam * float(n_cols - 1)
 	var out: Array = []
 	for r in n_rows:
 		var cursor: float = (total - span) * 0.5
@@ -1189,7 +1230,7 @@ func _tray_grid_slices(units: Array, a: Vector2, b: Vector2) -> Array:
 					"files": int(files_of[occupant.get_instance_id()]),
 					"line": min_r + r,
 				})
-			cursor += col_width + MULTI_FORM_UP_GAP
+			cursor += col_width + seam
 	return out
 
 
@@ -2369,6 +2410,24 @@ func _toggle_delegation(group_id: int) -> void:
 	if _hud != null:
 		_hud.flash_message("Delegation revoked" if target_group == Unit.UNDELEGATED \
 				else "Delegated to subcommander group %d" % group_id)
+	Sfx.play(&"order")
+
+
+## Ctrl+Shift+G: hand the selected units, or the whole army when none is selected, to the player's own general
+## (OwnGeneral). Once he leads them all, the same key takes them back.
+func _hand_to_general() -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return
+	var units: Array = (_selected if has_selection() else get_tree().get_nodes_in_group("units").filter(
+			func(u: Unit) -> bool: return u.team == 0)).filter(
+			func(u) -> bool: return is_instance_valid(u) and u.state != UnitRef.State.DEAD)
+	if units.is_empty():
+		return
+	var back: bool = OwnGeneral.led(units).size() == units.size()
+	_battle.enqueue_delegation(units.map(func(u: Unit) -> int: return u.uid),
+			Unit.UNDELEGATED if back else OwnGeneral.GROUP)
+	if _hud != null:
+		_hud.flash_message("You take command" if back else "Your general takes command")
 	Sfx.play(&"order")
 
 

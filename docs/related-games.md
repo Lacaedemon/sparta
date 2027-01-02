@@ -67,6 +67,8 @@ Entries below that work the other way say so.
 | [C-evo: vn971 port](https://github.com/vn971/cevo) | Turn-based 4X | GPL-3.0 | -- | ⛔ | -- | Same design lessons; this port is GPL + archived (Nov 2024) |
 | [TotalWarSimulator](https://github.com/MichelangeloConserva/TotalWarSimulator) | Formation-battle research sim (Python 2D → Unity 3D) | **MIT** (see caveats below) | bundled third-party packs (varied) | ✅ | ⛔ | **Very high** -- a worked 2D→3D conversion of exactly Sparta's battle layer; how it gives men their places is ruled out for us |
 | [godot-open-rts](https://github.com/lampe-games/godot-open-rts) | 3D RTS demo in Godot 4 | **MIT** | verify per asset | ✅ | verify | High -- reference implementation of 3D selection, movement, and camera in Sparta's own engine |
+| [Medieval Quest](https://github.com/Dago0025/medieval-quest) | Turn-based campaign game in Godot 4.7, after *Medieval: Total War* | **MIT** (see caveats below) | partly taken from *Medieval: Total War* | ✅ most files | ⛔ | **High for the campaign layer** -- dynasties, map from real geography, campaign AI, quick battles, in Sparta's own engine and language |
+| [OpenKingdoms](https://github.com/OpenKingdoms/OpenKingdoms) | Replacement engine for *Total Annihilation: Kingdoms* (1999), real-time strategy | GPL-3.0 | none shipped; players bring their own copy of the game | ⛔ | 🚫 | Medium -- how it keeps battles identical across platforms, and its fixed speed scenarios; its movement is not a model for ours |
 | [Divide et Impera](https://divideetimperamod.com/) | Total-overhaul **mod** for Total War: Rome II | proprietary (built on CA/Sega's game) | proprietary | 🚫 | 🚫 | **High for design only** -- historical realism, supply/population/reform systems, 2000+ unit rosters |
 | [M2TWEOP](https://github.com/EOP-Labs/M2TWEOP-library) | Engine-overhaul **mod framework** for Medieval II: Total War | GPL-3.0 | game data proprietary (CA/Sega) | ⛔ | 🚫 | **High for design only** -- a published schema of a shipped Total War title's runtime state: morale and combat-status ladders, a battle-event taxonomy, an army-plan vocabulary |
 | [REX / M2EX](https://github.com/Pannoniae/rex) | Unofficial x64 / DX11 **replacement executable** for Rome: Total War and Medieval II: Total War | none published (patched CA/Sega binaries) | game data proprietary (CA/Sega) | 🚫 | 🚫 | **High for design only -- do not reconstruct.** Public GitHub is docs and changelogs, not engine source; rebuilding it is a multi-year commercial-engine problem that conflicts with Sparta's Godot / bottom-up pillars |
@@ -197,6 +199,40 @@ RTS camera, unit picking, and drag-select done idiomatically in Godot 4.
   camera control) in Sparta's own engine and language family.
 - **Licence:** code **MIT** → ✅ vendorable with notice; assets are per-file →
   verify before reuse.
+
+### Medieval Quest (Dago0025)
+
+An open campaign game in Godot 4.7 and GDScript, read at commit `c8658001` on 2026-12-27 and not run.
+Its comments and its text for players are in Italian.
+
+- **Design to learn from** (the linked comments go file by file):
+  - Dynasties ([#609](https://github.com/Lacaedemon/sparta/issues/609#issuecomment-8135350311)): a fixed yearly order of deaths, succession and births, all drawn from one random generator, so a campaign replays the same.
+  - Campaign map ([#606](https://github.com/Lacaedemon/sparta/issues/606#issuecomment-8135350547)): regions grown over real terrain from public-domain Natural Earth data.
+  - Campaign AI ([#387](https://github.com/Lacaedemon/sparta/issues/387#issuecomment-8135350779)): plans over several years, and a prototype in which a Claude model sets a faction's yearly strategy.
+  - Battle results ([#605](https://github.com/Lacaedemon/sparta/issues/605#issuecomment-8135351034)): a small grid battle between the automatic result and a fought one.
+
+- **Licence:** code **MIT**, "Copyright (c) 2026 Federico Deserti" ([`LICENSE`](https://github.com/Dago0025/medieval-quest/blob/c8658001d423d30ac99420e16d0c82492877bf98/LICENSE)) → ✅ vendorable with that notice.
+  Nothing has been copied so far.
+
+- **Do not copy, whatever the licence file says:** some of it comes from *Medieval: Total War*, which the author cannot license to us.
+  That covers the campaign data (`data/campagna`), the world map (`data/mappa_mondo`), the map pipeline as a whole (`tools/mondo`), some rule figures in `src/sim`, and some icons.
+
+### OpenKingdoms
+
+An engine in C that plays *Total Annihilation: Kingdoms* (1999) from the player's own copy of the game.
+We read its documents at commit `9ad8c84` (release 0.8.2) on 2027-01-01, but not its movement code.
+
+- **Design to learn from:**
+  - **The same battle on every platform** ([`MULTIPLAYER.md`](https://github.com/OpenKingdoms/OpenKingdoms/blob/main/docs/MULTIPLAYER.md)): it has its own trigonometry functions, and a guard fails the build if a named file uses the platform's.
+    Float contraction is off in every compiler.
+    One test battle has a pinned hash, checked on Windows, Linux, macOS and in the browser on every pull request.
+    This bears on moving our simulation to C++ ([#2491](https://github.com/Lacaedemon/sparta/issues/2491)).
+
+  - **Fixed speed scenarios** ([performance probes](https://github.com/OpenKingdoms/OpenKingdoms/blob/main/docs/notes/2026-09-11-perf-probes.md)): for example, 300 walkers ordered through each other.
+
+- **Not a model for movement:** its units hold map cells and block each other by cell.
+- **Licence:** code **GPL-3.0** → ⛔ read and reimplement, never copy in.
+  The game's own art stays with its rights holders: 🚫.
 
 ### Divide et Impera
 
@@ -602,9 +638,10 @@ predict a walker's stair speed from his own weight, leg power and the gradient.
   architecture references -- read, learn, reimplement clean-room; never copy code
   in.** The legitimately vendorable exceptions: **TotalWarSimulator (MIT)** and
   **godot-open-rts (MIT)** -- both directly relevant to the 3D conversion, the
-  latter even in our own engine -- plus **OpenCiv (MIT)** and the **original
-  C-evo (public-domain source)**, which are different engines/languages and
-  turn-based, so their design value beats their code value.
+  latter even in our own engine -- plus **Medieval Quest**
+  (MIT, except what it took from *Medieval: Total War*), also in our engine, for the campaign layer.
+  **OpenCiv (MIT)** and the **original C-evo (public-domain source)** may be copied from too,
+  but they are different engines/languages and turn-based, so their design value beats their code value.
   The small battle projects with a permissive licence are in other languages too.
 
 - **Art:** the best opportunity is **0 A.D.'s CC-BY-SA 3.0 ancient-warfare

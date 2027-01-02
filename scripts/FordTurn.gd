@@ -78,7 +78,7 @@ static func _goes_over(f: Unit, ford: Dictionary, against: bool) -> bool:
 
 static func _friends_on_the_march(units: Array, unit: Unit) -> Array:
 	return units.filter(func(f: Unit) -> bool:
-			return f != unit and f.team == unit.team and f.has_move_target and f.tier != FormationTier.FAR)
+			return f != unit and f.team == unit.team and f.has_move_target and not f._waits_for_mark and f.tier != FormationTier.FAR)
 
 
 ## Those of `units` who come over against `unit`, or wait for it: no ground to go round till it is out with room to turn.

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/own-general-leads-605.json",
+  "caption": "Ctrl+Shift+G hands the whole army to your own general. He sends the foot forward and the horse round the end of the enemy's line, to strike from behind. Partway there you order the left regiment to another spot, which takes it back; he goes on with the rest.",
+  "fixed_fps": 30,
+  "max_frames": 840,
+  "fps": 15,
+  "width": 720
+}

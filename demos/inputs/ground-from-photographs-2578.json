@@ -1,0 +1,161 @@
+{
+ "_comment": "Every kind of ground painted from photographs, with one block marching between them for scale. Forty-eight spearmen cross the grass from left to right at a walk, past a bog on one side and loose sand on the other; a wood, rock nobody can cross and a stream with a ford lie beyond. The camera holds the whole field for five seconds, then draws in on the block. Nothing but the ground is new. Drill, seed 25781.",
+ "seed": "25781",
+ "drill": true,
+ "map": {
+  "field": [
+   1300,
+   800
+  ],
+  "terrain": [
+   {
+    "rect": [
+     330,
+     120,
+     250,
+     170
+    ],
+    "type": "bog",
+    "kind": "slow",
+    "speed": 0.6,
+    "ground": "swampy_bog"
+   },
+   {
+    "rect": [
+     300,
+     450,
+     300,
+     150
+    ],
+    "type": "sand",
+    "kind": "slow",
+    "speed": 0.6,
+    "ground": "loose_sand"
+   },
+   {
+    "rect": [
+     1010,
+     90,
+     210,
+     170
+    ],
+    "type": "wood",
+    "kind": "slow",
+    "speed": 0.6,
+    "ground": "woods"
+   },
+   {
+    "rect": [
+     1000,
+     500,
+     220,
+     170
+    ],
+    "type": "hill",
+    "kind": "block"
+   }
+  ],
+  "rivers": [
+   {
+    "rect": [
+     740,
+     0,
+     170,
+     800
+    ],
+    "flow": "y",
+    "depth_m": 1.0,
+    "bank_rise_m": 0.3,
+    "bank_run_m": 1.0,
+    "shelf_m": 2.5,
+    "fords": [
+     {
+      "from": 300,
+      "to": 440,
+      "depth_m": 0.4
+     }
+    ]
+   }
+  ]
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 650,
+   "y": 400,
+   "zoom": 0.85
+  },
+  {
+   "tick": 300,
+   "x": 650,
+   "y": 400,
+   "zoom": 0.85
+  },
+  {
+   "tick": 420,
+   "x": 470,
+   "y": 370,
+   "zoom": 1.7
+  },
+  {
+   "tick": 700,
+   "x": 520,
+   "y": 370,
+   "zoom": 1.7
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 330,
+   "y": 370,
+   "count": 48,
+   "facing": [
+    1,
+    0
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    330,
+    370
+   ]
+  },
+  {
+   "tick": 25,
+   "rmb_click": [
+    620,
+    370
+   ]
+  }
+ ],
+ "state": [
+  8,
+  200,
+  400,
+  600,
+  690
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    330,
+    370
+   ],
+   "tol": 3.0
+  },
+  {
+   "tick": 400,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  }
+ ]
+}

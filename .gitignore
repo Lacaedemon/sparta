@@ -2,6 +2,7 @@
 .godot/
 .import/
 *.import
+!assets/ground/*.import
 export.cfg
 *.translation
 

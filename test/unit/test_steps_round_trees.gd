@@ -11,6 +11,9 @@ var _u: Unit
 
 
 func before_each() -> void:
+	# No physics frame need pass between two test files, so what routed men saw in the one before
+	# could still count as seen this frame, with units that are gone by now.
+	SoldierFlight._frame = -1
 	PathField.active = PathField.new(Rect2(0, 0, 1600, 800))
 
 

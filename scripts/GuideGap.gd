@@ -125,6 +125,8 @@ static func tend(unit: Unit) -> void:
 static func pace(unit: Unit, wanted: float) -> float:
 	if FordTurn.waits_for(unit, unit.move_target) != null and not FordTurn.on_leg_back(unit):
 		return 0.0
+	if MarchInLine.stands(unit):
+		return 0.0
 	if unit.couple_transit_active(unit.soldiers) and (unit.guide_aside != 0.0 \
 			or unit._coming_up_from == 0 and GuideWheel.is_due(unit)):
 		return 0.0

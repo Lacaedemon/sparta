@@ -1,0 +1,30 @@
+{
+  "_comment": "A rise men can climb. Two 48-man Infantry blocks, 8 abreast, march from y=140 to y=780: uid 0 on level ground, uid 1 over a rise 1.2 m high (grade 0.19 at the steepest). Nobody fights (drill), so every run is alike. Measured 2027-01-01: uid 1 climbs at about 9 wu/s beside 26 on the level; its ranks, 90 wu deep as they start, are 115 wu deep at tick 1400 as the front comes over the top; uid 0 stands on its mark at tick 1690 and uid 1 is then 200 wu short of it.",
+  "seed": "21340",
+  "drill": true,
+  "map": {
+    "field": [1200, 900],
+    "terrain": [],
+    "rises": [{"rect": [560, 230, 520, 420], "height_m": 1.2, "crown": 0.1}]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 300, "y": 140, "facing": [0, 1], "count": 48, "frontage": 8},
+    {"team": 0, "type": "Infantry", "x": 820, "y": 140, "facing": [0, 1], "count": 48, "frontage": 8}
+  ],
+  "camera": [{"tick": 0, "x": 600, "y": 440, "zoom": 0.85}],
+  "steps": [
+    {"tick": 20, "click": [300, 140]},
+    {"tick": 40, "rmb_click": [300, 780]},
+    {"tick": 60, "click": [820, 140]},
+    {"tick": 80, "rmb_click": [820, 780]}
+  ],
+  "state": [8, 400, 800, 1100, 1250, 1400, 1550, 1690],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [300, 140]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [820, 140]},
+    {"tick": 800, "uid": 1, "field": "current_speed", "value": 9, "tol": 2},
+    {"tick": 1690, "uid": 0, "field": "position", "value": [300, 780], "tol": 2},
+    {"tick": 1690, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 1690, "uid": 1, "field": "position", "value": [820, 579], "tol": 15}
+  ]
+}

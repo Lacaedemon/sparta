@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/fast-forward-605.json",
+  "caption": "F8 runs a battle at double speed, and again at four times the speed, to get a long march or a fight you only watch over with. Each tick is as long as ever, so it stays the same battle. The sign at the top says the speed; the third press goes back to normal.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720
+}

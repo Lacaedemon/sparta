@@ -27,6 +27,8 @@ var _tick: int = 0
 var _speed_index: int = 0
 var _paused: bool = true
 var _carry: float = 0.0
+# Campaign seconds that battles have taken beyond the last whole tick (charge).
+var _seconds_past: float = 0.0
 
 
 func _init(
@@ -93,8 +95,25 @@ func advance(seconds: float) -> int:
 	return fired
 
 
+## Charge what a battle took, `seconds` of campaign time, to the whole world: a tick fires for each
+## `seconds_per_tick` of it, and the rest waits for the next battle. Time passes so even while the
+## clock is paused, since the men have fought for it. Returns the ticks fired.
+func charge(seconds: float, seconds_per_tick: float) -> int:
+	_seconds_past += maxf(seconds, 0.0)
+	var fired := int(_seconds_past / seconds_per_tick)
+	_seconds_past -= fired * seconds_per_tick
+	_tick += fired
+	return fired
+
+
+## Campaign seconds since the last whole tick, as battles have been charged.
+func seconds_past() -> float:
+	return _seconds_past
+
+
 ## Put the counter at an absolute tick, bypassing real time: the replay and test path,
 ## and how a campaign picks its frozen clock back up after a battle. Absolute rather
 ## than relative, so a restore cannot double the date by adding to a clock already run.
-func set_tick(tick: int) -> void:
+func set_tick(tick: int, p_seconds_past: float = 0.0) -> void:
 	_tick = maxi(tick, 0)
+	_seconds_past = maxf(p_seconds_past, 0.0)

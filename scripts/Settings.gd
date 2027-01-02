@@ -178,6 +178,17 @@ var show_combat_state_rings: bool = false:
 			_save()
 			changed.emit()
 
+# Photo ground: paint the battlefield from photographs of ground rather than in plain
+# colours. Cosmetic only. Default on.
+var photo_ground: bool = true:
+	set(value):
+		if value == photo_ground:
+			return
+		photo_ground = value
+		if not _loading:
+			_save()
+			changed.emit()
+
 # Fog of war.
 # Hide every enemy unit outside all of your own units' sight radii and draw a
 # fading ghost marker where each was last seen (Battle._tick_fog / Perception.gd).
@@ -207,6 +218,16 @@ var order_carriage: int = 0:
 		if value == order_carriage or not OrderCarriage.LABELS.has(value):
 			return
 		order_carriage = value
+		if not _loading:
+			_save()
+			changed.emit()
+
+# Where each side's general stands while orders travel (GeneralInRanks.Stands), from the next battle on.
+var general_stands: int = 0:
+	set(value):
+		if value == general_stands or not GeneralInRanks.LABELS.has(value):
+			return
+		general_stands = value
 		if not _loading:
 			_save()
 			changed.emit()
@@ -442,8 +463,10 @@ func _to_storage_dict() -> Dictionary:
 		"show_engaged_highlight": show_engaged_highlight,
 		"show_position_anchor": show_position_anchor,
 		"show_combat_state_rings": show_combat_state_rings,
+		"photo_ground": photo_ground,
 		"fog_of_war": fog_of_war,
 		"order_carriage": order_carriage,
+		"general_stands": general_stands,
 		"model_general": model_general,
 		"show_fps": show_fps,
 		"show_performance_graph": show_performance_graph,
@@ -470,8 +493,10 @@ func _load(path: String = SAVE_PATH) -> void:
 	show_engaged_highlight = loaded.get("show_engaged_highlight", show_engaged_highlight)
 	show_position_anchor = loaded.get("show_position_anchor", show_position_anchor)
 	show_combat_state_rings = loaded.get("show_combat_state_rings", show_combat_state_rings)
+	photo_ground = loaded.get("photo_ground", photo_ground)
 	fog_of_war = loaded.get("fog_of_war", fog_of_war)
 	order_carriage = loaded.get("order_carriage", order_carriage)
+	general_stands = loaded.get("general_stands", general_stands)
 	model_general = loaded.get("model_general", model_general)
 	show_fps = loaded.get("show_fps", show_fps)
 	show_performance_graph = loaded.get("show_performance_graph", show_performance_graph)

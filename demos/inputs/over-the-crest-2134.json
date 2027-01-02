@@ -1,0 +1,29 @@
+{
+  "_comment": "Forty foot stand at the near foot of a hill two metres high, and forty spearmen at its far foot, 22 m away: within the 24 m the men see on this map. The crest hides each from the other, and the fog lies behind the hill while the level ground to either side of it lies open. The foot are sent up, and see the spearmen when their eyes come over the crest.",
+  "seed": "21341",
+  "map": {
+    "field": [1200, 1000],
+    "terrain": [],
+    "fog_of_war": true,
+    "sight_scale": 480,
+    "rises": [{"rect": [360, 300, 480, 420], "height_m": 2.0, "crown": 0.1}]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 600, "y": 270, "facing": [0, 1], "count": 40, "frontage": 8},
+    {"team": 1, "type": "Spearmen", "x": 600, "y": 710, "facing": [0, -1], "count": 40, "frontage": 10}
+  ],
+  "camera": [{"tick": 0, "x": 600, "y": 520, "zoom": 0.95}],
+  "steps": [
+    {"tick": 20, "click": [600, 270]},
+    {"tick": 40, "rmb_click": [600, 500]}
+  ],
+  "state": [8, 600, 800, 950, 1250],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [600, 270]},
+    {"tick": 8, "uid": 1, "field": "visible", "value": false},
+    {"tick": 800, "uid": 1, "field": "visible", "value": false},
+    {"tick": 800, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 950, "uid": 1, "field": "visible", "value": true},
+    {"tick": 1250, "uid": 1, "field": "state", "value": "MOVING"}
+  ]
+}

@@ -152,6 +152,9 @@ script under `demos/inputs/`:
   `trumpet_to_all`, `flag`, `word_along_line` or `all_means`),
   and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
+  `general_stands` says where both generals are: `behind` the army (the default), or in the front rank on the `right` or in the `centre`
+  (`demos/inputs/orders-from-the-centre-2263.json`).
+  A unit the general is with has `"has_general": true` in the state dump, and an `expect` can ask for it.
 
   - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
     "bank_rise_m": 0.3, "bank_run_m": 1.5, "shelf_m": 4.0,
@@ -163,6 +166,11 @@ script under `demos/inputs/`:
     `"water_c": 5` says how warm the water is, in degrees Celsius.
     Cold water weakens the men who stand in it, and a river without this key chills nobody.
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
+
+  - `rises` lays hills that men can climb: `[{"rect": [x, y, w, h], "height_m": 1.2, "crown": 0.1}]`.
+    Each is an oval inside its `rect` (world units), and `crown` is the share of the way out that is level ground on top (0 if left out).
+    The block is refused where a slope would pass 0.45 m in a metre.
+    `demos/inputs/over-the-rise-2134.json` uses one.
 
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
   the distance in metres between the two spawn lines, which is where the two armies' front ranks stand (the default map's is 18 m).
@@ -177,6 +185,13 @@ script under `demos/inputs/`:
   Beyond 30 m both armies open in the far tier (see `tier_ranges` below for the thresholds)
   and promote back as they close.
   (`demos/inputs/campaign-deployment-gap.json` is the worked example.)
+
+- `country` and `country_seed` (optional) -- **fight on the ground of a kind of country**:
+  `country` names one of the kinds in `data/countries.json`, and `country_seed` is the place it is dealt from.
+  The patches, and in the hills the rises, lie between the two spawn lines and replace the map's own.
+  A campaign battle sets the same two fields of `Battle` from the defended province,
+  with `Country.seed_of(<campaign name>, <province id>)` as the seed.
+  (`demos/inputs/ground-of-belgica-604.json` is the worked example.)
 
 - `drill` (optional bool, **default it to `true` unless the demo needs an enemy**) -- solo/
   no-opponent rehearsal: only the player army (team 0) deploys and the battle never auto-ends
@@ -1419,6 +1434,10 @@ Hz -- don't reuse one script's `state` tick numbers as if they were also valid
 `camera` tick numbers, or vice versa. A `scenario`-only demo with no `steps` (like
 `demos/inputs/morale-recovery.json`) only has `camera` on the recording-basis side,
 since there are no player-input ticks to fall out of sync between the two runs.
+
+A script that runs the battle faster (F8) covers more ticks than its film length says.
+Give it a `covers_ticks` field with the last tick the film reaches.
+The tools that sample every website clip read it, so they follow the clip to its end.
 
 ## When it runs
 

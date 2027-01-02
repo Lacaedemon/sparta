@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "What changes is which regiments an army on the campaign map is made of. The recorder films battles, not the campaign map, so the pull request shows a picture of the map instead."
+}

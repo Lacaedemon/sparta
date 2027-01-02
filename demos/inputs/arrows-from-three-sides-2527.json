@@ -1,0 +1,198 @@
+{
+  "_comment": "Arrows from the front, the side and behind. Three 60-man Infantry blocks stand on Hold (Ctrl+H), each 155 wu below 72 Archers 12 abreast. Uid 0 faces them, uid 1 has its right side to them and uid 2 its back. As many arrows come at each, and each man's own shield decides. At tick 900 on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2027-01-01) uid 0 has 52 to 58 men left, uid 1 43 to 51 and uid 2 36 to 43. While the volleys were counted up for the side they came from, uid 2 had 17 to 27. all_teams_control keeps the archers where they stand.",
+  "seed": "252740",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1800,
+      1000
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 430,
+      "y": 610,
+      "count": 60,
+      "frontage": 12,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 900,
+      "y": 610,
+      "count": 60,
+      "frontage": 5,
+      "facing": [
+        -1,
+        0
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1370,
+      "y": 610,
+      "count": 60,
+      "frontage": 12,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 430,
+      "y": 455,
+      "count": 72,
+      "frontage": 12,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 900,
+      "y": 455,
+      "count": 72,
+      "frontage": 12,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 1370,
+      "y": 455,
+      "count": 72,
+      "frontage": 12,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 900,
+      "y": 530,
+      "zoom": 0.95
+    }
+  ],
+  "steps": [
+    {
+      "tick": 2,
+      "click": [
+        430,
+        610
+      ]
+    },
+    {
+      "tick": 4,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 6,
+      "click": [
+        900,
+        610
+      ]
+    },
+    {
+      "tick": 8,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 10,
+      "click": [
+        1370,
+        610
+      ]
+    },
+    {
+      "tick": 12,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 16,
+      "click": [
+        900,
+        900
+      ]
+    }
+  ],
+  "state": [
+    20,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    720,
+    780,
+    840,
+    900
+  ],
+  "expect": [
+    {
+      "tick": 60,
+      "uid": 0,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 60,
+      "uid": 1,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 60,
+      "uid": 2,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 900,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 55,
+      "tol": 5
+    },
+    {
+      "tick": 900,
+      "uid": 1,
+      "field": "soldiers",
+      "value": 46,
+      "tol": 9
+    },
+    {
+      "tick": 900,
+      "uid": 2,
+      "field": "soldiers",
+      "value": 39,
+      "tol": 9
+    }
+  ]
+}

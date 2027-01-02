@@ -1,0 +1,228 @@
+{
+ "_comment": "The player hands his whole army to his own general and takes one regiment back. Three regiments of foot (uids 0 to 2) and a troop of 24 horse (uid 3) face two of foot (uids 4 and 5), which all_teams_control keeps where they stand. Ctrl+Shift+G at tick 30 with nothing selected hands over everybody. The general has more men, so he envelops (the aggressive doctrine): the foot goes forward against the line, and the horse ride round its end, and turn in at about tick 750. At tick 390 the player orders the left regiment (uid 0) to (330, 640), which takes it back; it is there by tick 1320. The general goes on with the other three: the foot are at blows by tick 840 and 1080, and the horse strike uid 5 from behind by tick 1020.",
+ "seed": "605101",
+ "fixed_fps": 30,
+ "max_frames": 840,
+ "all_teams_control": true,
+ "map": {
+  "terrain": []
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 730,
+   "y": 610,
+   "zoom": 0.62
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 440,
+   "y": 900,
+   "count": 54,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 680,
+   "y": 900,
+   "count": 72,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 920,
+   "y": 900,
+   "count": 72,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "x": 1260,
+   "y": 960,
+   "count": 24,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 660,
+   "y": 400,
+   "count": 48,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 900,
+   "y": 400,
+   "count": 48,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 30,
+   "key": "G",
+   "ctrl": true,
+   "shift": true
+  },
+  {
+   "tick": 360,
+   "box": {
+    "from": [
+     340,
+     720
+    ],
+    "to": [
+     575,
+     930
+    ]
+   }
+  },
+  {
+   "tick": 390,
+   "rmb_click": [
+    330,
+    640
+   ]
+  }
+ ],
+ "state": [
+  0,
+  20,
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680
+ ],
+ "expect": [
+  {
+   "tick": 20,
+   "uid": 0,
+   "field": "order_mode",
+   "value": "Normal"
+  },
+  {
+   "tick": 20,
+   "uid": 1,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 300,
+   "uid": 0,
+   "field": "target_enemy_uid",
+   "value": 4
+  },
+  {
+   "tick": 300,
+   "uid": 1,
+   "field": "target_enemy_uid",
+   "value": 4
+  },
+  {
+   "tick": 300,
+   "uid": 2,
+   "field": "target_enemy_uid",
+   "value": 5
+  },
+  {
+   "tick": 660,
+   "uid": 3,
+   "field": "position",
+   "value": [
+    1260,
+    343
+   ],
+   "tol": 60
+  },
+  {
+   "tick": 900,
+   "uid": 1,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1080,
+   "uid": 3,
+   "field": "target_enemy_uid",
+   "value": 5
+  },
+  {
+   "tick": 1080,
+   "uid": 3,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1200,
+   "uid": 2,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1440,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    330,
+    640
+   ],
+   "tol": 20
+  },
+  {
+   "tick": 1440,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  }
+ ]
+}

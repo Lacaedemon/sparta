@@ -457,7 +457,7 @@ func test_spawn_role_tunables_and_late_state_round_trip() -> void:
 	# default: a rewound general stopped being the general, and a tuned unit lost its
 	# tuning. Every value below differs from the field's default.
 	var values := {
-		"is_general": true, "line_index": 2,
+		"is_general": true, "general_man": 3, "line_index": 2,
 		"_withdrawal_peeling": true, "_separation_velocity": Vector2(3.5, -1.25),
 		"_is_facing_turning": true, "_far_flee_pace": 61.5,
 		"_sim_pulling_up": PackedByteArray([1, 0]), "_fought_uids": PackedInt32Array([3]),
@@ -511,7 +511,7 @@ func test_newly_captured_fields_default_for_older_snapshots() -> void:
 	# keeps the value a freshly spawned unit starts with.
 	var d := _sample_unit().to_snapshot_dict()
 	var fields := {
-		"is_general": "is_general", "line_index": "line_index",
+		"is_general": "is_general", "general_man": "general_man", "line_index": "line_index",
 		"withdrawal_peeling": "_withdrawal_peeling", "separation_velocity": "_separation_velocity",
 		"is_facing_turning": "_is_facing_turning",
 		"far_flee_pace": "_far_flee_pace", "sim_pulling_up": "_sim_pulling_up",

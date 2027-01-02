@@ -10,7 +10,8 @@ const PathFieldRef = preload("res://scripts/PathField.gd")
 ## The terrain inputs of Perception.perceives, sorted into "screens" (rects that shorten
 ## sight, in terrain order) with their "factors", and "blocks" (rects that stop it). Blocks
 ## come from where perceives reads them: the path field when one is given, else the
-## terrain's blocking patches, else PathField.active (a global read). Pure apart from that.
+## terrain's blocking patches, else PathField.active (a global read). "rises" are the live battle's
+## hills, where they are high enough to hide a man (Crest.tall, a global read too). Pure apart from those.
 static func compile(terrain: Array, path_field: Object) -> Dictionary:
 	var screens: Array[Rect2] = []
 	var factors := PackedFloat64Array()
@@ -27,7 +28,7 @@ static func compile(terrain: Array, path_field: Object) -> Dictionary:
 				blocks.append(patch["rect"])
 	elif PathFieldRef.active != null:
 		blocks.append_array(PathFieldRef.active.solid_rects)
-	return {"screens": screens, "factors": factors, "blocks": blocks}
+	return {"screens": screens, "factors": factors, "blocks": blocks, "rises": Crest.tall()}
 
 
 ## Whether `target` is in sight from `observer` at `radius` under `rule` (from compile):
@@ -46,7 +47,7 @@ static func line_of_sight(observer: Vector2, radius: float, target: Vector2,
 	for r in (rule["blocks"] as Array[Rect2]):
 		if PathFieldRef.segment_intersects_rect(observer, target, r):
 			return false
-	return true
+	return not Crest.hides(observer, target, rule["rises"])
 
 
 ## The part of `rule` that can touch a sightline from `pos` of length at most `radius`:
@@ -65,7 +66,13 @@ static func near(rule: Dictionary, pos: Vector2, radius: float) -> Dictionary:
 	for r in (rule["blocks"] as Array[Rect2]):
 		if r.intersects(disc, true):
 			blocks.append(r)
-	return {"screens": screens, "factors": factors, "blocks": blocks}
+	var rises: Array[Rise] = rule["rises"]
+	if not rises.is_empty():
+		rises = []
+		for rise in (rule["rises"] as Array[Rise]):
+			if rise.rect.intersects(disc, true):
+				rises.append(rise)
+	return {"screens": screens, "factors": factors, "blocks": blocks, "rises": rises}
 
 
 static func _sight_of(patch: Dictionary) -> String:

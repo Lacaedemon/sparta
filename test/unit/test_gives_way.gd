@@ -18,11 +18,11 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-func _start(scenario: Array, rivers: Array = []) -> Array[Unit]:
+func _start(scenario: Array, rivers: Array = [], terrain: Array = []) -> Array[Unit]:
 	Replay.forced_seed = SEED
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
-	_battle.terrain = []
+	_battle.terrain = terrain
 	_battle.scenario = scenario
 	_battle.rivers.assign(RiverMap.parse(rivers)["rivers"] if not rivers.is_empty() else [])
 	add_child(_battle)
@@ -87,6 +87,26 @@ func test_at_a_ford_he_who_waits_his_turn_there_is_not_let_go_first() -> void:
 		for i in range(2):
 			assert_lt(units[i].position.distance_to(meet[2 + i]), 5.0, "block %d is at its mark" % i)
 		await after_each()
+
+
+func test_two_blocks_side_by_side_both_get_past_a_hill_that_bends_the_way_of_one_toward_the_other() -> void:
+	var units: Array[Unit] = await _start([
+			{"team": 0, "type": "Infantry", "x": 560, "y": 220, "count": 36, "facing": [0, 1]},
+			{"team": 0, "type": "Archers", "x": 800, "y": 220, "count": 24, "facing": [0, 1]}], [],
+			[{"kind": "block", "type": "hill", "rect": Rect2(860, 430, 120, 130)}])
+	_battle.enqueue_order([units[0].uid, units[1].uid], Vector2(800, 1000), -1)
+	var times: int = 0
+	var gave: bool = false
+	for _t in range(3000):
+		await get_tree().physics_frame
+		var gives: bool = units[0]._gives_way_to == units[1].uid
+		times += int(gives and not gave)
+		gave = gives
+		if units[0].current_order == null and units[1].current_order == null:
+			break
+	assert_between(times, 1, 3, "the infantry gives way and stands by it, and does not take it back each tick")
+	assert_lt(units[0].position.distance_to(Vector2(680, 1000)), 5.0, "the infantry is at its mark")
+	assert_lt(units[1].position.distance_to(Vector2(920, 1000)), 5.0, "the archers are at theirs")
 
 
 func test_the_smallest_goes_first_and_of_equals_the_first_drawn_up() -> void:

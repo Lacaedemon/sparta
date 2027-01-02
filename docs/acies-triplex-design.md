@@ -105,6 +105,10 @@ two pre-existing bugs in *every* multi-unit form-up (not checkerboard-specific
    destination bearing, so the block is already correctly oriented before it
    ever steps off and never needs to reorient again.
 
+Units that stood side by side still widened into each other, and the hold then ran to its time limit.
+A unit whose new front would lie on rock or on a friend now marches off on the front it has.
+It widens at its mark (`WidensAtMark`, `Unit.front_at_mark`).
+
 Verified via `dump-state.sh` + frame capture on
 `demos/inputs/checkerboard-form-up.json`: before the fix, mid-march frames
 showed soldiers strung out along a steep diagonal; after, every frame shows

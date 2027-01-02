@@ -79,6 +79,8 @@ var terrain: Array = TERRAIN
 # Rivers across the field, and which of data/wading.json's limits men wade to ("" for its default).
 var rivers: Array[River] = []
 var wading_limit: String = ""
+# The hills men can climb (`hill` terrain patches are rock nobody can).
+var rises: Array[Rise] = []
 var spawn_line_ys: Array = SPAWN_LINE_YS
 # Distance in metres between the two spawn lines, for a caller that wants the battle to
 # open wider (or narrower) than the map's own lines: _ready applies it through
@@ -91,9 +93,15 @@ var spawn_line_ys: Array = SPAWN_LINE_YS
 # script's field of the same name. Authored in metres, like the loadout's reaches and
 # gaits, and converted once at the spawn boundary in _ready.
 var deployment_gap_m: float = -1.0
+# The kind of country the battle is fought in (Country, data/countries.json), and the seed of the
+# place, from which its ground is dealt: _ready lays them out between the two lines in place of
+# `terrain`. "" (the default) keeps `terrain` as set. Settable BEFORE the node enters the tree.
+var country: String = ""
+var country_seed: int = 0
 const TERRAIN_COLOR := {
 	"forest": Color(0.12, 0.28, 0.10),
 	"hill":   Color(0.55, 0.48, 0.32),
+	"marsh":  Color(0.27, 0.29, 0.19),
 }
 # Base grass green: the palette anchor for the field's procedural texture, its flat
 # fallback, and the dimmer retreat margin -- one constant so they can't drift apart.
@@ -430,6 +438,8 @@ var _general_routed_emitted: Dictionary = {}
 var _ground_texture: ImageTexture = null
 var _terrain_textures: Array = []
 var _river_textures: Array[ImageTexture] = []
+var _photo_ground: PhotoGround = null   # built the first time the setting asks for it
+var _rise_texture: ImageTexture = null   # all the rises in one picture
 
 # Drill / solo mode: deploy only the player army (team 0) and never auto-end on "no enemies",
 # so a unit can rehearse a maneuver with no combat. Set BEFORE the node enters the tree (the
@@ -474,7 +484,10 @@ var _officers_view := OfficersView.new()   # what each enemy officer knows of th
 # The units the enemy general has sent round the end of the player's line.
 var _wings_sent := WingsSent.new()
 var _in_reserve := FollowsInReserve.new()   # whom each unit held back follows
+var _own_general := OwnGeneral.new()   # the player's, who leads those handed to him
 var _word := WordToGeneral.new()
+# The news that a general has fallen, on its way through his army.
+var _news_of_fall := NewsOfHisFall.new()
 # What the enemy's general told the officers of his reserve before the battle.
 var _standing_instructions := StandingInstructions.new()
 const SIGNAL_TO_GO := {"type": StandingInstructions.DIRECTIVE_GO}
@@ -715,6 +728,10 @@ func _ready() -> void:
 	# demo/test that staged its own gap before entering the tree keeps that value.
 	if CampaignBattle.active and CampaignBattle.pending.has("deployment_gap_m") and deployment_gap_m <= 0.0:
 		deployment_gap_m = float(CampaignBattle.pending["deployment_gap_m"])
+	# The country of the defended province likewise.
+	if CampaignBattle.active and CampaignBattle.pending.has("country") and country == "":
+		country = str(CampaignBattle.pending["country"])
+		country_seed = int(CampaignBattle.pending["country_seed"])
 	# Re-derive the spawn lines and the field from the gap BEFORE the map is published to
 	# the recording below, so the replay header carries the widened map and playback
 	# rebuilds it. Playback itself skips this: the recorded map already holds the result.
@@ -727,6 +744,9 @@ func _ready() -> void:
 		spawn_line_ys = widened["spawn_lines"]
 	if Replay.mode != Replay.Mode.PLAYBACK:
 		_find_places()   # before the map is published below, since a large army makes the field grow
+		if country != "":
+			terrain = Country.lay(country, country_seed, field, spawn_line_ys)
+			rises = Country.rises(country, country_seed, field, spawn_line_ys)
 
 	# The main menu's "All-Teams Control" button requests all-teams control across the scene
 	# swap the same way ParadeGround does below. Same replay-playback exclusion for the
@@ -750,7 +770,8 @@ func _ready() -> void:
 			custom_sight = sight_scale
 		var recording_fog: bool = is_fog_active()
 		if order_carriage.is_empty():
-			order_carriage = OrderCarriage.parse(OrderCarriage.block_of(Settings.order_carriage))
+			order_carriage = OrderCarriage.parse(
+					OrderCarriage.block_of(Settings.order_carriage, Settings.general_stands))
 		var orders_travel: bool = order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE
 		if orders_travel or BattleMapRef.differs_from_default(field, terrain, spawn_line_ys,
 				FIELD, TERRAIN, SPAWN_LINE_YS, custom_sight, recording_fog):
@@ -762,10 +783,12 @@ func _ready() -> void:
 					recording_fog)
 			if orders_travel:
 				Replay.map["orders"] = OrderCarriage.serialize(order_carriage)
+		if Replay.map.is_empty() and not (rivers.is_empty() and rises.is_empty()):
+			Replay.map = BattleMapRef.serialize(field, terrain, spawn_line_ys,
+					UnitRef.DEFAULT_SIGHT_SCALE, recording_fog)
+		if not rises.is_empty():
+			Replay.map["rises"] = Rise.serialize(rises)
 		if not rivers.is_empty():
-			if Replay.map.is_empty():
-				Replay.map = BattleMapRef.serialize(field, terrain, spawn_line_ys,
-						UnitRef.DEFAULT_SIGHT_SCALE, recording_fog)
 			Replay.map["rivers"] = RiverMap.serialize(rivers)
 			if wading_limit != "":
 				Replay.map["wading_limit"] = wading_limit
@@ -782,6 +805,7 @@ func _ready() -> void:
 				field = parsed.get("field", field)
 				terrain = parsed.get("terrain", terrain)
 				rivers = parsed.get("rivers", rivers)
+				rises = parsed.get("rises", rises)
 				wading_limit = parsed.get("wading_limit", wading_limit)
 				spawn_line_ys = parsed.get("spawn_lines", spawn_line_ys)
 				if parsed.has("sight_scale"):
@@ -847,6 +871,7 @@ func _ready() -> void:
 	# The ground each spot carries (GroundField), read per man; cleared in _exit_tree().
 	GroundField.active = GroundField.from_terrain(terrain)
 	GroundField.active.rivers = rivers
+	GroundField.active.rises = rises
 	RiverCrossing.lay(rivers, terrain, field, wading_limit)
 	GroundField.active.standing = StandingBodies.from_terrain(terrain, GroundField.active)
 
@@ -869,6 +894,8 @@ func _ready() -> void:
 		_terrain_textures.append(ImageTexture.create_from_image(img))
 	_river_textures.assign(rivers.map(func(r: River) -> ImageTexture:
 			return ImageTexture.create_from_image(RiverArt.image(r, TerrainArt.ART_SEED))))
+	if not rises.is_empty():
+		_rise_texture = ImageTexture.create_from_image(RiseArt.image(rises))
 
 	# The main menu's "Parade Ground" button requests drill mode across the scene swap the
 	# same way CampaignBattle ferries a clash's config (Godot's change_scene_to_file can't
@@ -884,6 +911,7 @@ func _ready() -> void:
 
 	# Compute the retreat margin and sync bounds to live units.
 	_sync_rout_margin()
+	_show_photo_ground()   # after the margin, which it paints too
 
 
 	# Drill mode is a no-opponent rehearsal; a campaign clash always has a defender. They are
@@ -932,6 +960,7 @@ func _ready() -> void:
 	if not order_carriage.is_empty() and order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE:
 		_dispatch = OrderDispatch.new(order_carriage, terrain)
 		for team in [0, 1]:
+			GeneralInRanks.seat(_team_units(team), order_carriage["general_stands"])
 			_dispatch.posts[team] = GeneralPost.now(_team_units(team), GeneralPost.at_deployment(
 					_team_units(team), float(order_carriage["general_back"]), field))
 		_messengers = preload("res://scripts/MessengerLayer.gd").new()
@@ -998,7 +1027,7 @@ func _ask_for_a_plan() -> void:
 	get_tree().paused = true
 	planner.holds_the_battle = true
 	planner.ask(ModelPlan.question(GeneralsBrief.written(
-			1, _ai_perceptible_units(1), terrain, rivers), ArmyInLines.count(_team_units(1))))
+			1, _ai_perceptible_units(1), terrain, rivers, rises), ArmyInLines.count(_team_units(1))))
 
 
 func _take_up(plan: Dictionary) -> void:
@@ -1084,6 +1113,9 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
+	if _photo_ground != null and _photo_ground.visible:
+		_draw_photo_ground_lines()
+		return
 	# The retreat margin (see field_with_margin) drawn first, under the field, so it reads
 	# as a dimmer strip of ground beyond the playable edge — where a routing unit may still
 	# be fleeing (and still fightable) before it's gone for good.
@@ -1099,6 +1131,8 @@ func _draw() -> void:
 	var mid_y: float = _middle().y
 	draw_line(Vector2(field.position.x, mid_y), Vector2(field.end.x, mid_y),
 		Color(1, 1, 1, 0.08), 2.0)
+	if _rise_texture != null:
+		draw_texture_rect(_rise_texture, RiseArt.covers(rises), false)
 	for i in range(_river_textures.size()):
 		draw_texture_rect(_river_textures[i], rivers[i].rect, false)
 	# Terrain patches — drawn over the field, under units (Battle is the parent). Each
@@ -1113,6 +1147,28 @@ func _draw() -> void:
 		else:
 			draw_rect(patch["rect"], col)
 		draw_rect(patch["rect"], col.darkened(0.35), false, 2.0)
+	if GroundField.active != null and GroundField.active.standing != null:
+		StandingArt.draw(self, GroundField.active.standing)
+
+
+## Lay the photographed ground or the plain colours, whichever Settings.photo_ground asks for.
+func _show_photo_ground() -> void:
+	if Settings.photo_ground and _photo_ground == null:
+		_photo_ground = PhotoGround.under(self, field, field_with_margin, terrain, rivers)
+	if _photo_ground != null:
+		_photo_ground.visible = Settings.photo_ground
+	queue_redraw()
+
+
+## What is drawn over the photographed ground: its edge, the shading of the hills men can climb, and
+## the outline of what nobody can enter.
+func _draw_photo_ground_lines() -> void:
+	draw_rect(field, Color(0.2, 0.25, 0.16), false, 4.0)
+	if _rise_texture != null:
+		draw_texture_rect(_rise_texture, RiseArt.covers(rises), false)
+	for patch in terrain:
+		if patch.get("kind", "block") == "block":
+			draw_rect(patch["rect"], Color(0.16, 0.13, 0.08, 0.7), false, 2.0)
 	if GroundField.active != null and GroundField.active.standing != null:
 		StandingArt.draw(self, GroundField.active.standing)
 
@@ -1978,6 +2034,7 @@ func capture_snapshot() -> Dictionary:
 		"standing_instructions": _standing_instructions.to_snapshot_dict(),
 		"wings_sent": _wings_sent.wings.duplicate(true),
 		"in_reserve": _in_reserve.told.duplicate(true),
+		"own_general": _own_general.to_snapshot_dict(),
 		"signal_orders": _signal_orders.held.duplicate(true),
 		"calls_for_help": _calls.map(func(c: CallsForHelp) -> Dictionary: return c.to_snapshot_dict()),
 	}
@@ -1988,6 +2045,7 @@ func capture_snapshot() -> Dictionary:
 		snap["held_directives"] = _held_directives.to_snapshot_dict()
 		snap["officers_view"] = _officers_view.to_snapshot_dict()
 		snap["word_to_general"] = _word.to_snapshot_dict()
+		snap["news_of_fall"] = _news_of_fall.to_snapshot_dict()
 	return snap
 
 
@@ -2091,6 +2149,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
 	_wings_sent.wings = snap.get("wings_sent", []).duplicate(true)
 	_in_reserve.told = snap.get("in_reserve", {}).duplicate(true)
+	_own_general.apply_snapshot_dict(snap.get("own_general", {}))
 	_signal_orders.held = snap.get("signal_orders", {}).duplicate(true)
 	for team in snap.get("calls_for_help", []).size():
 		_calls[team].apply_snapshot_dict(snap["calls_for_help"][team])
@@ -2099,6 +2158,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
 		_officers_view.apply_snapshot_dict(snap["officers_view"])
 		_word.apply_snapshot_dict(snap["word_to_general"])
+		_news_of_fall.apply_snapshot_dict(snap["news_of_fall"])
 	if _hud != null and _hud.has_method("_sync_fog_label"):
 		_hud._sync_fog_label()
 		_hud._sync_setting_toggles()
@@ -2233,6 +2293,7 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	# The general stays with the main body. A rearguard is left behind to die, and one that
 	# inherited the role would report the general killed or routed while the real one lives.
 	ud["is_general"] = false
+	ud["general_man"] = -1
 	# The parent's engaged-target pairing indexes the parent's whole soldier arrays, which
 	# the truncation below cuts short; the rearguard pairs afresh on its first step.
 	ud["engaged_target_pairing_engaged"] = PackedInt32Array()
@@ -2392,7 +2453,8 @@ func _physics_process(delta: float) -> void:
 					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)),
 					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)),
 					int(o.get("gait", -1)), bool(o.get("knockback_indefinite", false)),
-					bool(o.get("between_steps", false)), bool(o.get("on_signal", false)))
+					bool(o.get("between_steps", false)), bool(o.get("on_signal", false)),
+					o.get("abreast", []))
 			# Apply each order EXACTLY ONCE. Live input is applied the instant it's
 			# enqueued (zero-latency feedback / paused preview) and tagged; the drain
 			# only records it here, it must not apply it a second time. A second apply
@@ -2855,6 +2917,7 @@ func is_fog_active() -> bool:
 ## Immediate response to Settings changes so toggling fog while paused updates
 ## unit visibility and ghost markers without waiting for the next physics frame.
 func _on_settings_changed() -> void:
+	_show_photo_ground()
 	if is_fog_active() != _fog_active:
 		_tick_fog()
 	# Whether or not the screen shows the fog yet: before the first tick it does not.
@@ -3114,7 +3177,15 @@ func _carry_orders(delta: float) -> void:
 	if _dispatch == null:
 		return
 	for team in _dispatch.posts:
-		_dispatch.posts[team] = GeneralPost.now(_team_units(team), _dispatch.posts[team])
+		var army: Array = _team_roster(team)
+		var heir: Unit = GeneralInRanks.keep(army, order_carriage["general_stands"], _dispatch.posts[team])
+		if heir != null:
+			_news_of_fall.begin(team, _dispatch.posts[team])
+			general_killed_or_routed.emit(team, heir, "killed")
+			if _hud != null and (team == 0 or all_teams_control):
+				_hud.flash_message("Your general has fallen. The officer of %s takes over." % heir.unit_name)
+		_news_of_fall.step(team, army, order_carriage, delta)
+		_dispatch.posts[team] = GeneralPost.now(army, _dispatch.posts[team])
 	for order in _dispatch.step(delta, _unit_by_uid, _team_units):
 		var cmd: Dictionary = order["cmd"]
 		if cmd.has("directive"):
@@ -3150,6 +3221,11 @@ func _carry_orders(delta: float) -> void:
 					from, news["report"][0], news["report"][1], news["report"][2]))
 	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1,
 			_word.riders, _dispatch.posts)
+	var generals: Dictionary = {}
+	for team: int in _dispatch.posts:
+		if (not is_fog_active() or team == fog_team) and not _team_roster(team).is_empty():
+			generals[team] = _dispatch.posts[team]
+	_messengers.show_generals(generals)
 
 
 ## Of `all_units` (what the enemy's units see), those his general knows of: his own, and the foes he has
@@ -3259,7 +3335,7 @@ func enqueue_order(uids: Array, world_pos: Vector2, target_uid: int,
 		group_attack: int = GroupAttackMode.FOCUSED,
 		gait: int = -1,
 		knockback_indefinite: bool = false,
-		reinforce: int = ReinforceAxis.NONE, on_signal: bool = false) -> void:
+		reinforce: int = ReinforceAxis.NONE, on_signal: bool = false, abreast: Array = []) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	var cmd := {
@@ -3273,6 +3349,7 @@ func enqueue_order(uids: Array, world_pos: Vector2, target_uid: int,
 		"knockback_indefinite": knockback_indefinite,
 		"reinforce": reinforce,
 		"on_signal": on_signal,
+		"abreast": abreast,
 	}
 	_pending_orders.append(cmd)
 	# A waypoint append is tick-authoritative (its point is derived from positions at
@@ -3702,7 +3779,8 @@ static func nudge_offset(facing: Vector2, dir: int) -> Vector2:
 ## the checkerboard/tray-grid deploy slices.
 func enqueue_form_up(uids: Array, center: Vector2, face: float, frontage: int,
 		order_mode: int = OrderMode.NORMAL, knockback_indefinite: bool = false,
-		form_up_group: int = -1, line_index: int = LINE_INDEX_UNCHANGED, on_signal: bool = false) -> void:
+		form_up_group: int = -1, line_index: int = LINE_INDEX_UNCHANGED, on_signal: bool = false,
+		abreast: Array = []) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	var cmd := {
@@ -3716,6 +3794,7 @@ func enqueue_form_up(uids: Array, center: Vector2, face: float, frontage: int,
 		"knockback_indefinite": knockback_indefinite,
 		"line": line_index,
 		"on_signal": on_signal,
+		"abreast": abreast,
 	}
 	if form_up_group >= 0:
 		cmd["form_up_group"] = form_up_group
@@ -3836,8 +3915,23 @@ func enqueue_cancel_order(uids: Array, order_index: int) -> void:
 func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	var was_applying: bool = ManContact.applying_order
 	ManContact.applying_order = true
-	_apply_order_cmd_unmarked(cmd, from_player)
+	_apply_to_a_line(cmd, from_player)
 	ManContact.applying_order = was_applying
+
+
+## Carry out `cmd`, and tell each unit that takes it as a march whom it marches in line with (MarchInLine).
+func _apply_to_a_line(cmd: Dictionary, from_player: bool) -> void:
+	var line: Array = cmd.get("abreast", [])
+	var had: Dictionary = {}
+	if not line.is_empty():
+		for uid in cmd["units"]:
+			var u: Unit = _unit_by_uid(int(uid))
+			if u != null:
+				had[u] = u.orders.back() if not u.orders.is_empty() else null
+	_apply_order_cmd_unmarked(cmd, from_player)
+	for u: Unit in had:
+		if not u.orders.is_empty() and u.orders.back() != had[u] and u.orders.back().type == Order.Type.MOVE:
+			u.orders.back().abreast = line.duplicate()
 
 
 ## In distributed attack mode, pre-sort all live enemies by proximity to the clicked
@@ -3913,7 +4007,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		return
 	if target_uid == ORDER_ON_SIGNAL:
 		for told in _signal_orders.take(cmd["units"]):
-			_apply_order_cmd_unmarked(told, false)
+			_apply_to_a_line(told, false)
 		return
 	if target_uid >= -1:   # a fresh march or attack takes the place of what the unit was to do at the signal
 		_signal_orders.forget(cmd["units"].filter(
@@ -4110,6 +4204,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.wheel(wheel_dir)
 		return
 	# Every man turns where he stands. Unit.conversio() and quarter_turn() each install their own
@@ -4118,9 +4213,12 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		var way: int = int(round(float(cmd["x"])))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
-			if u != null and way == TurnInPlace.ABOUT:
+			if u == null:
+				continue
+			MenForADrill.call_out(u, _tick, Replay.seed_value)
+			if way == TurnInPlace.ABOUT:
 				u.conversio()
-			elif u != null:
+			else:
 				u.quarter_turn(way)
 		return
 	# Countermarch: reverse which end of the block faces the enemy via a file countermarch.
@@ -4132,6 +4230,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.countermarch(variant, close_order)
 		return
 	# Quarter-turn -> explicatio combo: the turn side rides in "x". Unit.
@@ -4144,6 +4243,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
+				MenForADrill.call_out(u, _tick, Replay.seed_value)
 				u.quarter_turn_explicatio(turn_dir, turn_close_order)
 		return
 	# Disengage and step back: each unit peels off its current fight and steps back a
@@ -4454,7 +4554,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# already under way.
 				var wheel_turn: bool = rear_move and UnitManeuver.is_wheel_turn(u.facing, move_vec)
 				# Drag-to-form-up: apply frontage/facing immediately so soldiers begin
-				# adjusting during the reform phase rather than after the march starts.
+				# adjusting during the reform phase rather than after the march starts. A unit with
+				# no room beside it to widen where it stands does so at its mark (WidensAtMark).
 				# Also hold the DEPLOYED facing for the whole march (ordered_facing, the same
 				# "maneuvering" mechanism a side-step uses) instead of letting _move_to's
 				# ordinary centre-pivot re-aim the block at its travel direction: a form-up's
@@ -4467,8 +4568,9 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					var old_files: int = UnitFormation.frontage(u)
 					u.deploy_facing = Vector2.from_angle(float(cmd["face"]))
 					u.ordered_facing = u.deploy_facing
+					u.front_at_mark = 0
 					if cmd.has("frontage"):
-						u.set_frontage(int(cmd["frontage"]))
+						WidensAtMark.order(u, int(cmd["frontage"]), u.deploy_facing)
 					reshape_timeout = u._reshape_timeout(old_files)
 				# Facing is not snapped here: an orderly move centre-pivots gradually toward
 				# its heading in Unit (turning in place during the reform hold and as it
@@ -4900,6 +5002,9 @@ func _players_officers_ask(units: Array) -> void:
 		return UnitLeader.has_help_on_the_way(u, units) \
 				or (u.is_delegated() and UnitLeader.has_relief_at_hand(u, units))
 	for u: Unit in _calls[0].callers(units, helped):
+		if u.player_group_id == OwnGeneral.GROUP:
+			_own_general.answers(u, _calls[0], DoctrineRegistry.doctrine(player_doctrine))
+			continue
 		_calls[0].hear(u.uid, CallsForHelp.DIRECTIVE_NO)   # nobody comes until he sends somebody
 		var words: String = "our men are giving way -- send us help"
 		if _dispatch != null:
@@ -4920,12 +5025,11 @@ func _players_officers_ask(units: Array) -> void:
 ## team 1's AI, this runs un-recorded (from_player=false into _apply_order_cmd) and is
 ## re-derived on replay from the same recorded delegation toggles, never itself recorded.
 ##
-## pursue_routers is hardcoded true here (unlike team 1, which threads it from the doctrine's
-## own rout-exploitation flag): there is no AI General standing up team-0's plan/reserves --
-## the player IS the general for a delegated group, choosing group membership directly (see
-## PlayerDelegation's own class doc) -- so this stays at the phase-1/phase-2 default rather
-## than reading a doctrine-driven decision the design scopes to phase 3's General, which this
-## phase deliberately does not stand up for team 0.
+## Routers are always pursued here (unlike team 1, which threads it from the doctrine's own
+## rout-exploitation flag): the player IS the general for a delegated group, choosing group
+## membership directly (see PlayerDelegation's own class doc). The one exception is the units
+## he hands to his own general (OwnGeneral.GROUP), who plans for them by the player's doctrine
+## as the enemy's general does by his.
 ##
 ## Phase 5 (docs/battle-ai-design.md): `all_units` is team 0's own _ai_perceptible_units
 ## view, exactly like team 1's in _run_enemy_ai -- a delegated group reasons about only what
@@ -4935,15 +5039,22 @@ func _players_officers_ask(units: Array) -> void:
 func _run_player_delegated_ai() -> void:
 	var all_units: Array = _ai_perceptible_units(0)
 	var team0: Array = _team_units(0)
+	var generals: Dictionary = {}   # what the player's general tells those he leads
+	var led: Array = OwnGeneral.led(_team_roster(0))
+	if not led.is_empty():
+		generals = _own_general.directives(led, all_units, DoctrineRegistry.doctrine(player_doctrine), field)
 	_players_officers_ask(team0)
+	_calls[0].over(generals)
 	var groups: Dictionary = PlayerDelegation.delegated_groups(team0)
 	var idle: Array = []
 	for group_id in groups:
 		var group: Array = groups[group_id]
-		var group_directives: Dictionary = Subcommander.decide_group(group, all_units)
+		var has_general: bool = group_id == OwnGeneral.GROUP
+		var group_directives: Dictionary = generals if has_general else Subcommander.decide_group(group, all_units)
 		for u in group:
 			var directive: Dictionary = group_directives.get(u.uid, {})
-			var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, true)
+			var cmd: Dictionary = UnitLeader.decide(u, all_units, directive,
+					_own_general.pursue_routers if has_general else true)
 			if not cmd.is_empty():
 				_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
 			elif _has_nothing_to_do(u, directive):

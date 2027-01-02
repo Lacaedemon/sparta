@@ -140,7 +140,8 @@ func test_what_keeps_a_unit_from_drilling() -> void:
 	assert_eq(DrillRefusal.why(u), "while forming up")
 	u.set_current_order(null)
 	TierTransition.demote(u)
-	assert_eq(DrillRefusal.why(u), "so far from any foe")
+	assert_eq(DrillRefusal.why(u), "while forming up", "it has no men till a battle calls them out")
+	assert_eq(DrillRefusal.busy_with(u), "", "though it is busy with nothing")
 
 
 func test_a_second_drill_during_the_first_is_answered() -> void:

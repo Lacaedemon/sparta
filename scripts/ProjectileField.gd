@@ -75,12 +75,12 @@ func count() -> int:
 	return _elapsed.size()
 
 
-## Enqueue a volley projectile flying from `from` to `to`, carrying `arrows` (flank already
-## folded in) against `target_uid`, keyed to `shooter_uid` for the morale/fallen direction.
+## Enqueue a volley projectile flying from `from` to `to`, carrying `arrows`, the same number
+## whichever side they come from, against `target_uid`, keyed to `shooter_uid` for the morale/fallen direction.
 ## `arrows` is how many arrows the volley delivers, NOT how many men it kills: against a
 ## target with a soldier layer each arrow is tested against the shield the man it reaches is
-## holding, so only some of them pierce. It collapses to a casualty count only on the
-## fieldless fallback path, which has no shields to test.
+## holding, so only some of them pierce. Where no man stands there when they land, each kills
+## and `flank` (UnitCombat.flank_multiplier) takes the place of the shields.
 ## `angle` is the launch angle in radians above horizontal (ProjectilePhysics.ANGLE_ARCED for
 ## a lob, ANGLE_FLAT for a flat shot, or a missile profile's own); with `gravity` it fixes the
 ## flight time, so a flat throw lands sooner than a lob at the same distance. A degenerate
@@ -148,10 +148,9 @@ func _resolve(i: int, battle: Node) -> void:
 		_land_on_soldiers(target, killer, _from[i], _arrows[i], _flank[i])
 	elif killer != null:
 		# Fallback for a target with no soldier layer: no shields to test, so every arrow
-		# lands as a kill. `_arrows[i]` ALREADY has the flank folded in (in shoot), so apply
-		# it directly -- routing it through take_casualties would re-apply flank_multiplier
-		# and double it. register_casualties handles morale/rout.
-		var kills: int = _arrows[i]
+		# lands as a kill, and the side they came from at launch counts here instead.
+		# register_casualties handles morale/rout.
+		var kills: int = roundi(float(_arrows[i]) * _flank[i])
 		target.soldiers = maxi(0, target.soldiers - kills)
 		UnitCombat.register_casualties(target, kills, killer, _flank[i])
 

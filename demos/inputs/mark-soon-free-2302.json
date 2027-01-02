@@ -1,0 +1,203 @@
+{
+  "_comment": "A river 10 m across with one ford 22 m wide and 0.4 m deep. Seventy swordsmen start on the north bank for a mark on the south bank where forty friends stand, who are to go over the ford the other way. The seventy come out of the water and halt short of their mark; the forty go round them to the ford; then the seventy march on to the mark. Drill mode, all one team.",
+  "seed": "23020",
+  "drill": true,
+  "map": {
+    "field": [
+      1400,
+      960
+    ],
+    "terrain": [],
+    "rivers": [
+      {
+        "rect": [
+          0,
+          300,
+          1400,
+          200
+        ],
+        "flow": "x",
+        "depth_m": 1.9,
+        "bank_rise_m": 0.2,
+        "bank_run_m": 0.5,
+        "shelf_m": 4.3,
+        "fords": [
+          {
+            "from": 560,
+            "to": 1000,
+            "depth_m": 0.4
+          }
+        ]
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 720,
+      "y": 240,
+      "count": 70,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 620,
+      "y": 730,
+      "count": 40,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 730,
+      "y": 510,
+      "zoom": 1.05
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        720,
+        240
+      ]
+    },
+    {
+      "tick": 20,
+      "rmb_click": [
+        625,
+        735
+      ]
+    },
+    {
+      "tick": 30,
+      "click": [
+        620,
+        730
+      ]
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        680,
+        110
+      ]
+    },
+    {
+      "tick": 70,
+      "click": [
+        1250,
+        880
+      ]
+    }
+  ],
+  "state": [
+    10,
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200,
+    1300,
+    1400,
+    1500,
+    1600,
+    1700,
+    1800,
+    1900,
+    2000,
+    2100,
+    2200,
+    2300,
+    2400,
+    2500,
+    2600,
+    2700,
+    2800,
+    2900,
+    3000,
+    3100,
+    3200,
+    3300,
+    3400,
+    3500
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        720,
+        240
+      ],
+      "tol": 2.0
+    },
+    {
+      "tick": 10,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        620,
+        730
+      ],
+      "tol": 2.0
+    },
+    {
+      "tick": 2000,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 2000,
+      "uid": 0,
+      "field": "current_order",
+      "value": "MOVE"
+    },
+    {
+      "tick": 2000,
+      "uid": 0,
+      "field": "position",
+      "max": [
+        null,
+        690
+      ]
+    },
+    {
+      "tick": 3400,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        625,
+        735
+      ],
+      "tol": 4.0
+    },
+    {
+      "tick": 3500,
+      "uid": 1,
+      "field": "position",
+      "max": [
+        null,
+        560
+      ]
+    }
+  ]
+}

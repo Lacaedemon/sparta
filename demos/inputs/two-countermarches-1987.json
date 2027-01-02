@@ -1,0 +1,259 @@
+{
+ "_comment": "Two countermarches back from an explicatio (DuplicatioMarch.TWO_COUNTERMARCHES, TwoCountermarches). 32 Spearmen in open order, 4 files of 8, facing down the screen, double to 8 files of 4 (B, the half-file drill). Alt+N twice chooses the third reading, and N undoes the explicatio. Each column of an interval first does a Laconian countermarch: its head faces about and goes past the other three, they follow in turn, and by tick 1340 all 16 men of the intervals stand behind the men who stayed, facing up the screen. Then it does a Cretan: head and last man change places, and by tick 2100 every man fronts down the screen again. Each man steps across behind his file and the files close on the ground the block had at first. No enemy and no roll, so every seed gives the same run.",
+ "seed": "198703",
+ "drill": true,
+ "map": {
+  "terrain": []
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "formation": 2,
+   "x": 640,
+   "y": 400,
+   "count": 32,
+   "frontage": 4,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 620,
+   "y": 390,
+   "zoom": 1.7
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    640,
+    400
+   ]
+  },
+  {
+   "tick": 30,
+   "key": "B"
+  },
+  {
+   "tick": 600,
+   "key": "N",
+   "alt": true
+  },
+  {
+   "tick": 606,
+   "key": "N",
+   "alt": true
+  },
+  {
+   "tick": 640,
+   "key": "N"
+  }
+ ],
+ "state": [
+  590,
+  620,
+  650,
+  680,
+  710,
+  740,
+  770,
+  800,
+  830,
+  860,
+  890,
+  920,
+  950,
+  980,
+  1010,
+  1040,
+  1070,
+  1100,
+  1130,
+  1160,
+  1190,
+  1220,
+  1250,
+  1280,
+  1310,
+  1340,
+  1370,
+  1400,
+  1430,
+  1460,
+  1490,
+  1520,
+  1550,
+  1580,
+  1610,
+  1640,
+  1670,
+  1700,
+  1730,
+  1760,
+  1790,
+  1820,
+  1850,
+  1880,
+  1910,
+  1940,
+  1970,
+  2000,
+  2030,
+  2060,
+  2090,
+  2120,
+  2150,
+  2180,
+  2210,
+  2240,
+  2270,
+  2300,
+  2330,
+  2360,
+  2390,
+  2420,
+  2450,
+  2480,
+  2510,
+  2540,
+  2570
+ ],
+ "expect": [
+  {
+   "tick": 590,
+   "uid": 0,
+   "field": "frontage",
+   "value": 8
+  },
+  {
+   "tick": 650,
+   "uid": 0,
+   "field": "frontage",
+   "value": 4
+  },
+  {
+   "tick": 740,
+   "uid": 0,
+   "field": "men_facing_about",
+   "value": 4
+  },
+  {
+   "tick": 1340,
+   "uid": 0,
+   "field": "men_facing_about",
+   "value": 16
+  },
+  {
+   "tick": 1580,
+   "uid": 0,
+   "field": "men_facing_about",
+   "value": 12
+  },
+  {
+   "tick": 2120,
+   "uid": 0,
+   "field": "men_facing_about",
+   "value": 0
+  },
+  {
+   "tick": 2570,
+   "uid": 0,
+   "field": "men_facing_about",
+   "value": 0
+  },
+  {
+   "tick": 740,
+   "uid": 0,
+   "field": "pairs_within_body_radius",
+   "value": 0
+  },
+  {
+   "tick": 920,
+   "uid": 0,
+   "field": "pairs_within_body_radius",
+   "value": 0
+  },
+  {
+   "tick": 1160,
+   "uid": 0,
+   "field": "pairs_within_body_radius",
+   "value": 0
+  },
+  {
+   "tick": 1640,
+   "uid": 0,
+   "field": "pairs_within_body_radius",
+   "value": 0
+  },
+  {
+   "tick": 1940,
+   "uid": 0,
+   "field": "pairs_within_body_radius",
+   "value": 0
+  },
+  {
+   "tick": 2120,
+   "uid": 0,
+   "field": "pairs_within_body_radius",
+   "value": 0
+  },
+  {
+   "tick": 2570,
+   "uid": 0,
+   "field": "pairs_within_body_radius",
+   "value": 0
+  },
+  {
+   "tick": 740,
+   "uid": 0,
+   "field": "front_rank_line",
+   "value": [
+    526.0,
+    526.0
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 1340,
+   "uid": 0,
+   "field": "front_rank_line",
+   "value": [
+    526.0,
+    526.0
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 2570,
+   "uid": 0,
+   "field": "front_rank_line",
+   "value": [
+    526.0,
+    526.0
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 2570,
+   "uid": 0,
+   "field": "men_out_of_order",
+   "value": 0
+  },
+  {
+   "tick": 2570,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    640,
+    400
+   ],
+   "tol": 3
+  }
+ ]
+}

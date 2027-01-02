@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/rider-to-a-wide-front-2264.json",
+  "caption": "An order by rider to a wide front. The rider comes to the front from one side, and tells its commander the order once he is at the rear rank. Before, he counted as there while still some metres off, and the front had its order nearly a second early.",
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "fps": 15,
+  "width": 720
+}

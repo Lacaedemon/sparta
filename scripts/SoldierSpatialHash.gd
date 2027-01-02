@@ -28,6 +28,7 @@ const CELL_SIZE := 1.2 * WorldScaleRef.WU_PER_M
 
 static var _frame: int = -1
 static var _cells: Dictionary = {}
+static var _unsorted := PackedVector2Array()   # the men of a grid nobody has asked anything of yet
 
 
 static func _key(p: Vector2) -> Vector2i:
@@ -41,24 +42,33 @@ static func is_current(frame: int) -> bool:
 
 ## Rebuild the grid by bucketing each position's INDEX into its cell. `positions`
 ## is the flat, id-sorted engaged-soldier array; the returned candidate indices
-## point back into it. Idempotent within a frame.
+## point back into it. Idempotent within a frame. The cells are filled when the first query comes: the
+## C++ library asks none, and sorts the men itself (NativeSteering).
 static func rebuild(positions: PackedVector2Array, frame: int) -> void:
 	if frame == _frame:
 		return
 	_frame = frame
 	_cells.clear()
-	for i in range(positions.size()):
-		var key := _key(positions[i])
+	_unsorted = positions.duplicate()
+	SimOps.add(SimOps.GRID_INSERT, positions.size())
+
+
+static func _sort() -> void:
+	for i in range(_unsorted.size()):
+		var key := _key(_unsorted[i])
 		if not _cells.has(key):
 			_cells[key] = PackedInt32Array()
 		_cells[key].append(i)
-	SimOps.add(SimOps.GRID_INSERT, positions.size())
+	_unsorted.clear()
 
 
 ## Candidate record indices in the 3x3 cell block around `pos` — a superset of
 ## every soldier within CELL_SIZE. Traversal order is deterministic (fixed dx/dy
 ## loop, then each cell's insertion = id order), so separation is reproducible.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func query(pos: Vector2) -> PackedInt32Array:
+	if not _unsorted.is_empty():
+		_sort()
 	var out := PackedInt32Array()
 	var c := _key(pos)
 	for dx in range(-1, 2):
@@ -76,3 +86,4 @@ static func query(pos: Vector2) -> PackedInt32Array:
 static func reset() -> void:
 	_frame = -1
 	_cells.clear()
+	_unsorted.clear()

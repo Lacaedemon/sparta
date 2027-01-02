@@ -124,6 +124,7 @@ const RESERVED_KEYS := {
 	KEY_F1: "Unit card tray",
 	KEY_F5: "Slow motion",
 	KEY_F7: "Fog of war",
+	KEY_F8: "Fast forward",
 }
 
 

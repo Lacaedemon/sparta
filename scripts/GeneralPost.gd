@@ -1,9 +1,8 @@
 class_name GeneralPost
 extends RefCounted
 ## Where each side's general stands, which is where his orders set out from: with the unit he rides
-## with (Unit.is_general, which no army sets yet) while the battle has one, else behind the middle of his
+## with (Unit.is_general, set as GeneralInRanks says) while the battle has one, else behind the middle of his
 ## army as it deployed.
-## If his unit falls he stays where it fell; who takes over from a fallen general is not modelled.
 
 
 ## Where team `team`'s general stands as the battle opens, `back` world units behind his rearmost men.
@@ -23,9 +22,9 @@ static func at_deployment(units: Array, back: float, field: Rect2) -> Vector2:
 	return (centre - front * (rear + back)).clamp(field.position, field.end)
 
 
-## His post now: his unit's place while it stands, else `last`.
+## His post now: where he stands among his men while there is such a unit, else `last`.
 static func now(units: Array, last: Vector2) -> Vector2:
 	for u: Unit in units:
 		if u.is_general:
-			return u.position
+			return GeneralInRanks.place(u)
 	return last

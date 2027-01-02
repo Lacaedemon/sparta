@@ -19,7 +19,8 @@ extends RefCounted
 ##   flag is our extension. It has to be seen: high ground and trees hide it.
 ## WORD_ALONG_LINE: an officer shouts it to the next along the line, as the watchword went along the
 ##   ranks at Cunaxa (Xenophon, Anabasis 1.8.16), but from officer to officer, since the men need only
-##   their own officer's word. Past a gap wider than a shout a man runs it over.
+##   their own officer's word. Each unit that has it tells every neighbour in earshot, so it comes by the
+##   quickest way (WordSpreads). Past a gap wider than a shout a man runs it over.
 ## ALL_MEANS: the general uses all of these together, each for what it can say and whom it reaches. The
 ##   trumpet calls the whole army on or away, the flag speaks to some of it or tells men to begin what
 ##   was settled beforehand, he tells an officer within a shout himself, and a rider takes the rest.
@@ -66,12 +67,13 @@ const DEFAULTS := {
 	"shout_m": 20.0,           # estimate: a shout understood over the same noise
 	"telling_s": 2.0,          # estimate: an officer, or a trumpeter, hears it and passes it on
 	"general_back_m": 10.0,    # estimate: how far behind his rearmost men the general stands
+	"fall_shakes": 25.0,       # estimate: morale a unit loses on hearing its general fell, twice what a friend breaking costs
 	"changed_mind_m": 5.0,     # estimate: a mark moved less than this is not worth a second rider
 }
 const SOUND_SPEED := 343.0 * WorldScale.WU_PER_M
 
 
-## Parse a map's `orders` block: {"carried_by": name, and any of DEFAULTS}. Returns the block with
+## Parse a map's `orders` block: {"carried_by": name, "general_stands": name, and any of DEFAULTS}. Returns the block with
 ## every setting filled in, "reading" (Reading), and each length and speed again in world units under
 ## its name without the unit ("shout_m" as "shout"), or {"error": String}.
 static func parse(block) -> Dictionary:
@@ -82,6 +84,10 @@ static func parse(block) -> Dictionary:
 		if key == "carried_by":
 			continue
 		var value = block[key]
+		if key == "general_stands":
+			if not GeneralInRanks.KEYS.has(value):
+				return {"error": "map.orders.general_stands is one of %s" % ", ".join(GeneralInRanks.KEYS.keys())}
+			continue
 		if not DEFAULTS.has(key) or not (value is float or value is int) \
 				or not is_finite(float(value)) or float(value) < 0.0:
 			return {"error": "map.orders.%s is not a setting, or not a number of 0 or more" % key}
@@ -94,17 +100,22 @@ static func parse(block) -> Dictionary:
 			out[key.trim_suffix("_mps").trim_suffix("_m")] = WorldScale.m_to_wu(out[key])
 	out["carried_by"] = str(block["carried_by"])
 	out["reading"] = KEYS[block["carried_by"]]
+	out["general_stands"] = GeneralInRanks.KEYS[block.get("general_stands", "behind")]
 	return out
 
 
-## The `orders` block of `reading` with every other setting at its default.
-static func block_of(reading: int) -> Dictionary:
-	return {"carried_by": str(KEYS.find_key(reading))}
+## The `orders` block of `reading`, and of where the generals stand (GeneralInRanks.Stands), with every
+## other setting at its default.
+static func block_of(reading: int, stands: int = GeneralInRanks.Stands.BEHIND) -> Dictionary:
+	var out: Dictionary = {"carried_by": str(KEYS.find_key(reading))}
+	if stands != GeneralInRanks.Stands.BEHIND:
+		out["general_stands"] = str(GeneralInRanks.KEYS.find_key(stands))
+	return out
 
 
-## The `orders` block parsed settings came from: carried_by, and each setting that is not at its default.
+## The `orders` block parsed settings came from: block_of's, and each other setting not at its default.
 static func serialize(rules: Dictionary) -> Dictionary:
-	var out: Dictionary = {"carried_by": rules["carried_by"]}
+	var out: Dictionary = block_of(rules["reading"], rules["general_stands"])
 	for key in DEFAULTS:
 		if rules[key] != DEFAULTS[key]:
 			out[key] = rules[key]

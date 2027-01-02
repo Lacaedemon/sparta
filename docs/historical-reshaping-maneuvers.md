@@ -530,7 +530,7 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   Facing the way he goes, he is not held to the slower pace of a man stepping backward (`back_speed_fraction`), so the men are back sooner than in the walk.
   If the drill is cut short, each man still turned turns on to the front at the same rate.
 
-  Why this reading, and why only this one.
+  Why this reading.
   Asclepiodotus describes three kinds of countermarch (10.13 to 10.15), each done by file or by rank.
   10.16 says when the countermarch by rank is used; it adds no fourth kind.
   In the Macedonian the file leaders hold their ground and the files end on the ground before them;
@@ -551,8 +551,21 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   An interval's men end on stations behind them, facing front, in the order they stood: any of the three, done once, would leave the column facing the rear with its head at the far end, so no man would stand on his own station.
   The face-about reading is none of the three.
   It keeps what every countermarch ends with, each man facing about, and keeps the order of the column, so its rear man leads it back: that is the sim's inference.
-  A column could also come back in order by doing two countermarches, the Laconian onto the ground behind its rear and then the Cretan on its stations to face front, its men passing each other in the interval.
-  That reading is not built ([#1987](https://github.com/Lacaedemon/sparta/issues/1987)).
+
+- **The two countermarches** (`DuplicatioMarch.TWO_COUNTERMARCHES`, `TwoCountermarches`, chosen by Alt+N before N).
+  Two countermarches, each done as Asclepiodotus has it, do bring every man back to his own station.
+  First each column does the Laconian (10.14).
+  Its head faces about and goes down past his whole column, each man follows once the man ahead of him has gone by, and the last man faces about where he stands.
+  The column ends behind the men who stayed, facing the rear, with its head at the far end.
+  Then it does the Cretan, or Choral (10.15).
+  Head and last man change places, the men going by each other, and the column faces front again, its head first, each man level with his own station.
+  The men who stayed hold their lines until the columns are done, and each man then steps across behind his own file.
+  Every man goes by what he sees of the man ahead of him and of the last of his column (`ExelismosPlan`), as in the countermarch of a whole block.
+  He passes on the right, halfway to the file beside him.
+  No source says which two are meant, or that there were two: that is the sim's reading.
+  It takes more than twice as long as the face-about reading.
+  After the every-second-man drill a man's station lies between two men who stayed, and no column can end there, so those men face about instead.
+  If a man falls on the way back, the rest go back the short way, facing front.
 
 - **The front rank holds its line.**
   The file that stands is the one the explicatio stood on, which the block records with the ground: the middle file after a widen about the middle, or the held flank's corner file after one held on a flank, so a held flank does not move on the way back either.

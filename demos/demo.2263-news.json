@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/news-of-his-fall-2263.json",
+  "caption": "The blue general (purple disc), on the right of a line that is wavering already, is cut down with his guard. Nobody touches the other three units. The news goes from each to the next by mouth, and each breaks as it hears.",
+  "fixed_fps": 30,
+  "max_frames": 360,
+  "fps": 15,
+  "width": 720
+}

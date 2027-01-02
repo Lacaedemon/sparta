@@ -279,8 +279,15 @@ The main menu launches a battle, a custom battle, or a campaign.
     Total-conquest victory is unchanged, so finishing the war means eventually dealing
     with the neutral too.
 
+  - **The ground of a province (#604):** a province may declare its `country` (woods, marsh, hills, open),
+    and a battle there is fought on such ground (`Country`, `data/countries.json`).
+
   - **Auto-resolve by composition (#604):** a battle settled on the map is fought regiment
     against regiment (`CampaignQuickBattle`), by figures measured from battles that were played out.
+
+  - **Faction rosters, first slice (#604, #427):** a faction of a campaign may name the types of
+    regiment it raises (`roster` in its map file).
+    The Gallic War does so for Rome, the Gauls and the Germans.
 
   - **Diplomacy follow-ups landed (#138, #139, #140):** suing for peace can carry a
     **truce** (a set number of turns during which war can't be re-declared; the HUD

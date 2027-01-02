@@ -29,6 +29,25 @@ func test_paused_clock_does_not_advance() -> void:
 	assert_eq(clock.tick(), 0, "the counter is untouched")
 
 
+func test_battles_are_charged_by_the_second_and_add_up_to_ticks() -> void:
+	var clock := CampaignClock.new()
+	var hour: float = CampaignCalendar.seconds_per_tick()
+	assert_eq(hour, 3600.0, "a tick is an hour by default")
+	assert_eq(clock.charge(400.0, hour), 0, "a short battle is no whole tick")
+	assert_eq(CampaignCalendar.label(clock.tick(), 24, clock.seconds_past()), "Day 1, 00:06", "but it shows")
+	assert_eq(clock.charge(3300.0, hour), 1, "two battles together are more than an hour")
+	assert_eq(clock.tick(), 1)
+	assert_almost_eq(clock.seconds_past(), 100.0, 0.001, "and the rest waits for the next")
+	assert_eq(clock.charge(3 * hour, hour), 3, "a long one is several ticks at once")
+	clock.set_tick(5)
+	assert_eq(clock.seconds_past(), 0.0, "a clock put at a tick is at that tick")
+
+
+func test_the_readout_counts_minutes_within_a_tick_of_any_length() -> void:
+	assert_eq(CampaignCalendar.label(3, 48), "Day 1, 01:30", "half-hour ticks")
+	assert_eq(CampaignCalendar.label(3, 48, 660.0), "Day 1, 01:41", "and eleven minutes of battle")
+
+
 func test_resuming_advances_at_the_base_rate() -> void:
 	var clock := _running_clock()
 	var fired: int = clock.advance(ONE_SECOND)

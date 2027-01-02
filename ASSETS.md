@@ -1,7 +1,8 @@
 # Art assets
 
-The game runs **without any downloaded art** -- units draw as placeholder tokens in
-`Unit.gd`. When you want real medieval art, use genuinely free **CC0** sources below.
+Units draw as placeholder tokens in `Unit.gd`, without any downloaded art.
+The ground is painted from CC0 photographs.
+When you want real medieval art, use genuinely free **CC0** sources below.
 
 > 📓 For the broader **running catalog** of audio + graphics sources (including
 > reference-only libraries we can't bundle), see
@@ -29,4 +30,5 @@ The game runs **without any downloaded art** -- units draw as placeholder tokens
 ## Credits
 CC0 requires no attribution, but list anything you use here as good practice:
 
-- _(none yet -- placeholder primitives only)_
+- **Poly Haven** (https://polyhaven.com, CC0): the seven ground photographs in `assets/ground/`;
+  see [`assets/ground/CREDITS.md`](assets/ground/CREDITS.md).
