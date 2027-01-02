@@ -214,7 +214,8 @@ folder (`lib/isolated-user-dir.sh`), removed when the script exits.
 So a test run, a clip or the benchmark never reads or writes your real `user://` folder
 (`settings.cfg`, replays), and parallel runs never share one.
 On Windows it also pins `PYTHONUSERBASE` and `GH_CONFIG_DIR`, so Python packages and gh keep working.
-On macOS the folder hangs off `$HOME`, so there `GODOT_BIN` becomes a small script that gives Godot alone another `HOME`; git and gh keep theirs.
+On macOS the folder hangs off `$HOME`, so there `GODOT_BIN` becomes a small script that gives Godot alone another `HOME`.
+The script itself, git and gh keep theirs.
 A new script that launches Godot must call `isolate_godot_user_dir`;
 `lib/tests/test-isolated-user-dir.sh` fails if it does not.
 
