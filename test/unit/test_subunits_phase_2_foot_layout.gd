@@ -45,7 +45,7 @@ func test_spearmen_ranks_closed_narrows_frontage() -> void:
 	u.subunit_structure = Unit.SubunitStructure.FILE_GROUP
 	u.subunit_size = 16
 
-	u._ranks_closed = UnitFormation.should_close_ranks(u._ranks_closed, u.soldiers, u.max_soldiers)
+	u._ranks_closed = UnitFormation.half_have_fallen(u.soldiers, u.max_soldiers)
 	assert_true(u._ranks_closed, "70 / 140 soldiers (50%) triggers _ranks_closed")
 	assert_eq(UnitFormation.frontage(u), 5, "70 soldiers (50% strength) at size 16 narrows to 5 files (ceil(70/16))")
 

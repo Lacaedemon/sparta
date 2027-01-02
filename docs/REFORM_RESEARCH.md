@@ -20,10 +20,10 @@ This document compiles historical sources on how disciplined infantry units refo
 - Lendon, *Soldiers and Ghosts* (2005): Analysis of Greek and Roman formation discipline mechanics
 
 **In-Game Implementation (Already Done - PR #669):**
-- Close-the-ranks threshold at 50% strength (CLOSE_RANKS_CONTRACT_FRAC)
-- Recovery at 65% strength (hysteresis to prevent flicker)
+- The unit's officer has the ranks close at 50% strength (CLOSE_RANKS_FRAC), and open again above it
+- The men do it once they have heard him, after the unit's order response delay (`OfficersWord`)
 - Narrowed frontage forces survivors into deeper block
-- Pure function for testability: `UnitFormation.should_close_ranks()`
+- Pure function for testability: `UnitFormation.half_have_fallen()`
 
 ### 2. Front-Rank Refill (Replacement After About-Face)
 

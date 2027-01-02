@@ -39,7 +39,7 @@ func test_cavalry_ranks_closed_narrows_frontage() -> void:
 	add_child_autofree(u)
 	u.soldiers = 40
 
-	u._ranks_closed = UnitFormation.should_close_ranks(u._ranks_closed, u.soldiers, u.max_soldiers)
+	u._ranks_closed = UnitFormation.half_have_fallen(u.soldiers, u.max_soldiers)
 	assert_true(u._ranks_closed, "40 / 80 soldiers (50%) triggers _ranks_closed")
 	assert_eq(UnitFormation.frontage(u), 4, "Narrowed frontage for 9 files is 4 files (narrowed_files(9) = 4)")
 

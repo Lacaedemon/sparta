@@ -1086,10 +1086,10 @@ An 80-man Spearmen regiment (5 files of 16 men) narrows frontage by one file to 
 **Close the ranks.** Left on auto, though, a regiment that's lost half its strength
 narrows its own frontage one notch, trading width for depth so the survivors reform
 into a smaller, still-solid block rather than stretching a nearly-spent line across
-its original width. It widens back out again if the regiment claws back above about
-two-thirds strength (reinforcement, a relief, a lull in the fighting) --- but not the
-instant it edges past halfway, so a unit trading casualties right around the line
-doesn't flicker between shapes fight to fight.
+its original width.
+The regiment's officer gives the order when he sees that half his men are gone.
+The men close up once they have heard him, after the half second or so they take to answer any order.
+If a reserve joins them and more than half the full number stand again, he has them open out.
 
 **File-doubling for a fast reshape.** The <kbd>[</kbd> / <kbd>]</kbd> steps are fine for
 fine-tuning, but two drill maneuvers swap the whole shape in one press. <kbd>B</kbd>
@@ -3262,7 +3262,10 @@ into different tools:
   enemy regiments are in contact, and widens its own frontage toward the
   combined width of every attacker pressing it, so its line can actually
   reach all of them instead of presenting a narrower front than the fight
-  has grown to. Both effects stay off below 2 adjacent enemies --- a normal
+  has grown to.
+  The officer calls for the new width, and the men step out once they have heard him.
+  He calls for no other until they have had time to walk to their new files (@fig-officers-word).
+  Both effects stay off below 2 adjacent enemies --- a normal
   single-opponent fight under this stance looks like any other stance.
   Casualties are no longer this stance's own job to spread around: every
   soldier in an engaged regiment now finds and strikes its own nearest enemy
@@ -3408,6 +3411,22 @@ its facing holds steady instead of swinging between the two of them.
 ```
 
 A player Infantry regiment locked in melee with an enemy line executes a Flanking maneuver. Its frontage widens beyond the enemy's line width, allowing its outer wings to envelop the opponent's flanks and land flank strikes while holding forward facing.
+:::
+
+::: {#fig-officers-word .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/officers_word.jpg">
+  <source src="media/officers_word.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two regiments of swordsmen under Flanking maneuver, one 8 files wide and one 12, each met by a line of 9 files.
+Each officer wants 4 files more than his foe has, so he calls for 13 once the lines meet.
+His men hear him and step out half a second later, five more files on the left and a single one on the right.
 :::
 
 ::: {#fig-march-to-contact .demo}
