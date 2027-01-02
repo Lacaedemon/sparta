@@ -304,6 +304,13 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 	if defended.has("country"):
 		CampaignBattle.pending["country"] = defended["country"]
 		CampaignBattle.pending["country_seed"] = Country.seed_of(str(_map.get("name", "")), to_id)
+	# And the river they meet over, with the room that both need to draw up clear of it.
+	var river: Dictionary = BorderRiver.between(_map.get("rivers", []), from_id, to_id)
+	if not river.is_empty():
+		CampaignBattle.pending["river"] = river
+		CampaignBattle.pending["river_seed"] = BorderRiver.seed_of(str(_map.get("name", "")), from_id, to_id)
+		CampaignBattle.pending["deployment_gap_m"] = maxf(BorderRiver.gap_m(river),
+				CampaignBattle.pending.get("deployment_gap_m", 0.0))
 
 
 ## On load, if we're coming back from a campaign-launched battle, restore the
@@ -587,3 +594,37 @@ func _draw() -> void:
 			var country: String = Country.display_name(str(p["country"]))
 			draw_string(font, label + Vector2(-country.length() * 2.8, 32), country,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+	for river in _map.get("rivers", []):
+		_draw_river(river["name"], river["course"])
+
+
+## The two ends of the longest straight reach of `points`, the left one first, so that a name along it reads
+## from left to right.
+static func longest_reach(points: PackedVector2Array) -> Array:
+	var longest: int = 0
+	for i in range(points.size() - 1):
+		if points[i].distance_to(points[i + 1]) > points[longest].distance_to(points[longest + 1]):
+			longest = i
+	var ends: Array = [points[longest], points[longest + 1]]
+	if ends[1].x < ends[0].x:
+		ends.reverse()
+	return ends
+
+
+## A river between provinces, with its name along its longest reach. An army that attacks over it meets it
+## in the battle.
+func _draw_river(title: String, course: Array, colour := Color(0.45, 0.75, 1.0), width := 5.0,
+		font_size := 12) -> void:
+	var points := PackedVector2Array()
+	for at in course:
+		points.append(Vector2(at[0], at[1]))
+	draw_polyline(points, colour, width, true)
+	var reach: Array = longest_reach(points)
+	var way: Vector2 = reach[1] - reach[0]
+	var font := ThemeDB.fallback_font
+	var long: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_set_transform((reach[0] + reach[1]) * 0.5, way.angle())
+	var at := Vector2(-long * 0.5, font_size * 0.35)
+	draw_string_outline(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, font_size / 2, Color(0.1, 0.2, 0.3))
+	draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+	draw_set_transform(Vector2.ZERO)

@@ -2650,6 +2650,11 @@ A battle fought there is fought on such ground, and the same province has the sa
 A province that says nothing has the standard battlefield.
 See [The ground of a province](tactics.qmd#the-ground-of-a-province) in the tactics guide.
 
+**Rivers.**
+Where a blue river runs between two provinces, a battle for either of them from the other is fought across it.
+The river can only be crossed at its fords.
+See [Rivers between provinces](tactics.qmd#rivers-between-provinces) in the tactics guide.
+
 **Diplomacy:** the right-hand panel lists every surviving rival. Click **Declare War** or
 **Sue for Peace** to change your stance. Suing for peace sets a truce that prevents
 re-declaring war for a few turns.

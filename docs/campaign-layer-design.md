@@ -476,7 +476,8 @@ versioned.
   and `Country.lay` deals the patches between the lines from the province's own seed.
   `Country.rises` deals the hills that men can climb by the same draw, so no cell holds both.
   A province that declares none still gets `Battle.TERRAIN`.
-  Left: the geographic layers, rivers, ground behind the lines, and a part for the ground in auto-resolve.
+  A map's `rivers` part provinces, and a battle between two that one parts is fought over its fords (`BorderRiver`).
+  Left: the geographic layers, ground behind the lines, and a part for the ground in auto-resolve.
 
 - **Context** -- attacker/defender roles, faction names/colors (already
   passed today), season/weather (phase 3+, once seasons exist), and the

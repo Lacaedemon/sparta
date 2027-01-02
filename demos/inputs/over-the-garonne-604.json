@@ -1,0 +1,291 @@
+{
+  "_comment": "A battle between Aquitania and Celtica, which the Garonne parts. The river and its two fords lie as a campaign battle there has them (BorderRiver.entry, with the seed of those two provinces): 12 m across and 1.7 m deep, one ford 79 cm deep and one 50 cm, and the two lines 44 m apart. The attacker sends 54 foot through the nearer ford at the 54 who wait beyond, and 18 horse through the other ford to come in on their flank. Both sides are given their orders, so the defenders stand.",
+  "seed": "60417",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1600,
+      1700
+    ],
+    "terrain": [],
+    "rivers": [
+      {
+        "rect": [
+          0,
+          620,
+          1600,
+          240
+        ],
+        "flow": "x",
+        "depth_m": 1.7,
+        "bank_rise_m": 0.2,
+        "bank_run_m": 1.0,
+        "shelf_m": 3.9,
+        "fords": [
+          {
+            "from": 56,
+            "to": 536,
+            "depth_m": 0.79
+          },
+          {
+            "from": 897,
+            "to": 1377,
+            "depth_m": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 300,
+      "y": 255,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 54,
+      "frontage": 9
+    },
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 1130,
+      "y": 180,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 18,
+      "frontage": 6
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 430,
+      "y": 1225,
+      "facing": [
+        0,
+        -1
+      ],
+      "count": 54,
+      "frontage": 9
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760,
+      "y": 520,
+      "zoom": 0.72
+    },
+    {
+      "tick": 700,
+      "x": 760,
+      "y": 620,
+      "zoom": 0.72
+    },
+    {
+      "tick": 1600,
+      "x": 760,
+      "y": 900,
+      "zoom": 0.72
+    },
+    {
+      "tick": 2400,
+      "x": 620,
+      "y": 1080,
+      "zoom": 0.85
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        300,
+        255
+      ]
+    },
+    {
+      "tick": 20,
+      "rmb_click": [
+        430,
+        1225
+      ]
+    },
+    {
+      "tick": 30,
+      "click": [
+        1130,
+        180
+      ]
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        1130,
+        1060
+      ]
+    },
+    {
+      "tick": 50,
+      "click": [
+        800,
+        560
+      ]
+    },
+    {
+      "tick": 1490,
+      "box": {
+        "from": [
+          960,
+          660
+        ],
+        "to": [
+          1300,
+          1010
+        ]
+      }
+    },
+    {
+      "tick": 1515,
+      "rmb_click": [
+        430,
+        1225
+      ]
+    },
+    {
+      "tick": 1530,
+      "click": [
+        800,
+        1400
+      ]
+    }
+  ],
+  "state": [
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200,
+    1300,
+    1400,
+    1500,
+    1600,
+    1700,
+    1800,
+    1900,
+    2000,
+    2100,
+    2200,
+    2300,
+    2400,
+    2500,
+    2600,
+    2700,
+    2800,
+    2900,
+    3000
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        300,
+        255
+      ],
+      "tol": 3
+    },
+    {
+      "tick": 10,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        1130,
+        180
+      ],
+      "tol": 3
+    },
+    {
+      "tick": 1200,
+      "uid": 0,
+      "field": "position",
+      "min": [
+        250,
+        640
+      ],
+      "max": [
+        450,
+        800
+      ]
+    },
+    {
+      "tick": 1200,
+      "uid": 1,
+      "field": "position",
+      "min": [
+        1050,
+        660
+      ],
+      "max": [
+        1210,
+        850
+      ]
+    },
+    {
+      "tick": 1200,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        430,
+        1225
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 2000,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 54
+    },
+    {
+      "tick": 2200,
+      "uid": 1,
+      "field": "position",
+      "min": [
+        700,
+        930
+      ]
+    },
+    {
+      "tick": 2800,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 2800,
+      "uid": 1,
+      "field": "position",
+      "min": [
+        430,
+        1050
+      ],
+      "max": [
+        700,
+        1250
+      ]
+    }
+  ]
+}

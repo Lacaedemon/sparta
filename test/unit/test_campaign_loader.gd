@@ -95,6 +95,13 @@ func test_the_gallic_war_gives_each_side_its_own_regiments() -> void:
 	assert_true(types[2].has("Spearmen") and not types[2].has("Archers"), "and they have no archers")
 
 
+func test_rejects_a_river_between_provinces_that_do_not_touch() -> void:
+	var raw := _valid_raw()
+	raw["rivers"] = [{"name": "Styx", "between": [[0, 99]], "course": [[0, 0], [100, 0]]}]
+	assert_true(CampaignLoader.parse_map(raw).is_empty())
+	assert_push_warning("Styx must lie between pairs of neighbouring provinces")
+
+
 func test_rejects_regiments_that_are_none() -> void:
 	for bad: Variant in [3, [4], [{}], [{"type": "Elephants"}], [{"type": "Archers", "count": 0}],
 			[{"type": "Archers", "count": "many"}], [{"type": "Archers", "morale": 0}], [{"type": "Archers", "morale": 101}],

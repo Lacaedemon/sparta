@@ -32,6 +32,7 @@ static var active: bool = false
 # provinces declare nothing fights on exactly the battlefield a standalone battle uses.
 # An optional country and country_seed likewise: the kind of country the defended province is
 # (data/countries.json) and the seed its ground is dealt from. Absent means the standard field.
+# An optional river and river_seed: the river they meet over (BorderRiver.between), and the seed of its fords.
 static var pending: Dictionary = {}
 
 # Outcome the campaign applies (CampaignState.resolve_attack): {attacker_won, attacker,

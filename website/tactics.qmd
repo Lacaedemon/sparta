@@ -3838,6 +3838,45 @@ Helvetia: three hills lie between the lines, and two blocks leave the attacker's
 The one that takes the way between two hills is across when the other is hardly past the top of its own.
 :::
 
+## Rivers between provinces
+
+Some provinces of the Gallic War are parted by a river, and the map draws it blue with its name.
+An army that attacks over that border fights its battle across the water.
+The two lines draw up 44 m apart or more, with the river midway between them.
+It is 12 m from bank to bank and too deep to stand in, except at its fords, so the fords are what you fight for:
+
+- **There are two fords or more on the field**, each 24 m wide and 40 to 80 cm deep, and a river keeps them in the same places for every battle.
+- **Wading is slow**, so the men who go first meet the far bank with few beside them.
+- **One ford is enough to hold the enemy's eye.**
+  Send the rest over by another and come in on his flank (@fig-river-between-provinces).
+- **If you defend**, stand within reach of the fords but out of the water, and let him come out to you.
+
+Each bank keeps the country of the province that is attacked: woods in Belgica and Germania, hills in Helvetia.
+
+The rivers are those that Caesar names.
+The Garonne parts the Aquitani from the Gauls, and the Marne and the Seine part the Gauls from the Belgae
+([*Gallic War* 1.1](https://classics.mit.edu/Caesar/gallic.1.1.html)).
+The Rhine, "very broad and deep", lies between the Helvetii and the Germans (1.2),
+and the Rhone between the Helvetii and the Allobroges of the Roman province, where it "is crossed by a ford in some places" (1.6).
+The true rivers are wider than a battlefield of this size has room for, and Caesar built a bridge over the Rhine (4.17).
+The game gives the Rhine fords all the same, so that an army can cross it.
+A battle that is settled on the map takes no account of the river yet.
+
+::: {#fig-river-between-provinces .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/river_between_provinces.jpg">
+  <source src="media/river_between_provinces.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Over the Garonne: the foot wade the nearer ford toward the men who hold the other bank,
+while the horse go over by the second ford and come in on their flank.
+:::
+
 ## Fog of war
 
 Battles open with complete visibility across the entire map by default.
