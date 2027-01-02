@@ -155,3 +155,13 @@ func test_when_a_march_through_a_friend_is_over() -> void:
 	assert_false(PassThrough.over(u, friend), "and not while he is behind")
 	friend.state = Unit.State.ROUTING
 	assert_true(PassThrough.over(u, friend), "a friend who runs has left the line")
+
+
+## It falls back from the foe it faces, whichever edge of the field its army came on from.
+func test_the_relieved_unit_backs_straight_away_from_its_front() -> void:
+	var units: Array[Unit] = await _pair(Vector2(0, -300))
+	for way: Vector2 in [Vector2.DOWN, Vector2.UP, Vector2.RIGHT, Vector2(0.6, 0.8)]:
+		units[0].facing = way
+		var goes: Vector2 = UnitRelief._rear_point(units[0], units[1]) - units[0].position
+		assert_gt(goes.length(), UnitRelief.RETREAT_WU - 0.01, "far enough")
+		assert_lt(goes.normalized().distance_to(-way), 0.001, "facing %s" % way)

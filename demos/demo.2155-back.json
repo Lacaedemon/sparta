@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/relief-back-from-the-foe-2155.json",
+  "caption": "A relief across the field. The block on the left comes up to relieve the one that fights facing right. The tired block backs straight away from the foe it faces, through the men coming up, where before it made for the top edge of the field.",
+  "fixed_fps": 30,
+  "max_frames": 700,
+  "fps": 15,
+  "width": 720
+}

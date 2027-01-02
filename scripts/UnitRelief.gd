@@ -84,7 +84,7 @@ static func begin(u: Unit, tired: Unit, order: Order) -> void:
 
 ## `tired` breaks off and falls back, out of the way of `fresh`.
 static func _fall_back(tired: Unit, fresh: Unit) -> void:
-	# Tired unit disengages and falls back toward its own back edge -- a real MOVE order,
+	# Tired unit disengages and falls back straight behind itself -- a real MOVE order,
 	# so the retreat is queue-visible like any other march, and it replaces (interrupts)
 	# whatever the tired unit was doing, including a stale relief of its own.
 	tired.target_enemy = null
@@ -176,12 +176,12 @@ static func relieves(fresh: Unit, tired: Unit) -> bool:
 	return o != null and o.type == Order.Type.RELIEF and o.friendly_target == tired
 
 
-## A point toward `tired`'s own back edge -- where a relieved unit retreats to: at least
-## `least_wu` off, and far enough that its front rank stands a rank's space behind the last man
+## A point straight behind `tired`, away from the foe it faces -- where a relieved unit retreats to: at
+## least `least_wu` off, and far enough that its front rank stands a rank's space behind the last man
 ## of `fresh` come up onto the ground it leaves, turned the way he marched there or squared to
 ## the line.
 static func _rear_point(tired: Unit, fresh: Unit, least_wu: float = RETREAT_WU) -> Vector2:
-	var back: Vector2 = Vector2.UP if tired.team == 0 else Vector2.DOWN
+	var back: Vector2 = -tired.facing
 	var angle: float = tired.soldier_block_world_angle()
 	var coming: float = fresh.position.angle_to_point(tired.position) + PI * 0.5
 	var through: float = PassThrough.half_depth(tired, angle, back) + fresh.rank_pitch_wu() \

@@ -1118,6 +1118,23 @@ Line relief: a fresh unit passes through its tired ally and takes over the
 fight; the relieved unit falls back to the rear.
 :::
 
+The tired unit backs straight away from the foe it faces, whichever way that is.
+One that fights across the field, on a flank, goes back through the men who relieve it, not along the enemy's front.
+
+::: {#fig-relief-on-the-flank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/relief_on_the_flank.jpg">
+  <source src="media/relief_on_the_flank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A relief across the field: the tired block backs away from its foe through the fresh one, which takes over the fight.
+:::
+
 **Relieve a whole tired line at once (passage of lines).** Select every fresh unit
 in your reserve, switch the group-order mode to **Distributed**
 (<kbd>X</kbd> or the control bar), then right-click any one engaged unit in the

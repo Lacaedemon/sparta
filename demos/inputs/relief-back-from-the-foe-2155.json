@@ -1,0 +1,142 @@
+{
+  "_comment": "A relief across the field. Forty foot fight facing east; forty more come up from the west, and a right-click on the fighting block sends them to relieve it. The tired block backs straight away from the foe it faces, west through the men coming up, and not toward the top edge of the field.",
+  "seed": "215531",
+  "all_teams_control": true,
+  "map": {
+    "terrain": []
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760,
+      "y": 520,
+      "zoom": 1.0
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 690,
+      "y": 520,
+      "count": 40,
+      "facing": [
+        1,
+        0
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 400,
+      "y": 520,
+      "count": 40,
+      "facing": [
+        1,
+        0
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 980,
+      "y": 520,
+      "count": 40,
+      "facing": [
+        -1,
+        0
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "click": [
+        690,
+        520
+      ]
+    },
+    {
+      "tick": 24,
+      "rmb_click": [
+        980,
+        520
+      ]
+    },
+    {
+      "tick": 520,
+      "click": [
+        400,
+        520
+      ]
+    },
+    {
+      "tick": 540,
+      "rmb_click": [
+        860,
+        520
+      ]
+    }
+  ],
+  "state": [
+    8,
+    60,
+    300,
+    520,
+    540,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200,
+    1300,
+    1400
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        690,
+        520
+      ]
+    },
+    {
+      "tick": 520,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 600,
+      "uid": 1,
+      "field": "current_order",
+      "value": "RELIEF"
+    },
+    {
+      "tick": 600,
+      "uid": 0,
+      "field": "current_order",
+      "value": "MOVE"
+    },
+    {
+      "tick": 1200,
+      "uid": 1,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 1400,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        620,
+        520
+      ],
+      "tol": 50
+    }
+  ]
+}
