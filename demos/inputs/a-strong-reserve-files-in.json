@@ -1,0 +1,140 @@
+{
+  "_comment": "A strong reserve of levies files in. 80 levied infantry stand facing up the field at (760, 620), and a reserve of 80 more stands straight behind them at (760, 860). The player clicks the reserve, presses Shift+M and right-clicks the front block. The reserve comes up by about tick 345, the front block opens its files to twice their interval, and each man of the reserve walks straight up into the interval before him. By tick 1380 every man stands within a step of his place (under 14 wu off; on the build before this change 34 of them never got in, the farthest 169 wu off, since the men whose files lay across from their intervals were sent round the flank). Levies, because the men of a trained block at rest keep on each other and go straight in already.",
+  "seed": "2587",
+  "drill": true,
+  "map": {
+    "field": [
+      1500,
+      1300
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "count": 80,
+      "x": 760,
+      "y": 620,
+      "facing": [
+        0,
+        -1
+      ],
+      "disciplined": false
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "count": 80,
+      "x": 760,
+      "y": 860,
+      "facing": [
+        0,
+        -1
+      ],
+      "disciplined": false
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760,
+      "y": 745,
+      "zoom": 1.15
+    },
+    {
+      "tick": 420,
+      "x": 760,
+      "y": 680,
+      "zoom": 1.5
+    }
+  ],
+  "steps": [
+    {
+      "tick": 15,
+      "click": [
+        760,
+        860
+      ]
+    },
+    {
+      "tick": 28,
+      "key": "M",
+      "shift": true
+    },
+    {
+      "tick": 41,
+      "rmb_click": [
+        760,
+        620
+      ]
+    }
+  ],
+  "state": [
+    8,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    720,
+    780,
+    840,
+    900,
+    960,
+    1020,
+    1080,
+    1140,
+    1200,
+    1260,
+    1320,
+    1380
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        760,
+        620
+      ],
+      "tol": 1.0
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        760,
+        860
+      ],
+      "tol": 1.0
+    },
+    {
+      "tick": 240,
+      "uid": 1,
+      "field": "maneuver",
+      "value": "REINFORCING"
+    },
+    {
+      "tick": 480,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 160
+    },
+    {
+      "tick": 1380,
+      "uid": 0,
+      "field": "slot_distance_max",
+      "min": 0.0,
+      "max": 14.0
+    }
+  ]
+}

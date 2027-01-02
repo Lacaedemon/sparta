@@ -19,6 +19,9 @@ const ANCHOR_HOLD_CHECK_TICKS: int = 120
 ## Ticks for a reserve's files to walk up level with the front.
 const WALK_UP_TICKS: int = 600
 
+## Ticks for every man of a reserve as strong as its host to be in his place. They need about 700.
+const ALL_IN_TICKS: int = 900
+
 const HOST_POS := Vector2(600, 520)
 const RESERVE_POS := Vector2(600, 340)
 
@@ -1059,5 +1062,27 @@ func test_snapshot_restore_mid_hold_rebases_engine_deadlines() -> void:
 	assert_gt(restored_host._standoff_settle_until_tick, Engine.get_physics_frames(),
 			"standoff settle deadline rebased ahead of current engine frame")
 
-
-
+## A reserve as strong as its host: each of its men walks straight up into the interval opened for
+## him. Sent round the flank instead, men wander out past it, and dozens never find their way in.
+func test_a_large_reserve_walks_straight_in_and_all_its_men_get_there() -> void:
+	_spawn("Infantry", 80, 80)
+	await get_tree().physics_frame
+	var host: Unit = _unit_at(HOST_POS)
+	var reserve: Unit = _unit_at(RESERVE_POS)
+	_order_reinforce(reserve, host)
+	for _i in range(COMMIT_BUDGET_TICKS):
+		await get_tree().physics_frame
+		if host.soldiers == 160:
+			break
+	assert_eq(host.soldiers, 160, "the reserve has joined its host")
+	var half: float = (UnitFormation.frontage(host) - 1) * 0.5 * host.file_pitch_wu()
+	var out: float = 0.0
+	for _i in range(ALL_IN_TICKS):
+		await get_tree().physics_frame
+		for at in host._sim_soldier_pos:
+			out = maxf(out, absf(at.x - host.position.x) - half)
+	assert_lt(out, host.file_pitch_wu(), "nobody goes out past the flank on his way")
+	var places: PackedVector2Array = host.soldier_world_slots(host.soldiers)
+	var late: Array = range(host.soldiers).filter(func(i: int) -> bool:
+			return host._sim_soldier_pos[i].distance_to(places[i]) > host.soldier_body_radius() * 2.0)
+	assert_eq(late, [], "and every man stands in his place")
