@@ -1435,6 +1435,10 @@ Hz -- don't reuse one script's `state` tick numbers as if they were also valid
 `demos/inputs/morale-recovery.json`) only has `camera` on the recording-basis side,
 since there are no player-input ticks to fall out of sync between the two runs.
 
+A script that runs the battle faster (F8) covers more ticks than its film length says.
+Give it a `covers_ticks` field with the last tick the film reaches.
+The tools that sample every website clip read it, so they follow the clip to its end.
+
 ## When it runs
 
 - On any same-repo PR that touches `scenes/`, `scripts/`, `assets/`, or

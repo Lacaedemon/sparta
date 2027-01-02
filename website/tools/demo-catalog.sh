@@ -8,7 +8,8 @@
 # type is "replay" (default, DemoRunner.tscn) or "input" (DemoInputRecorder.tscn).
 # Replays may be seed-only auto-battles or scripted scenarios with hand-authored orders.
 # A clip covers max_frames * (60 / fixed_fps) physics ticks (fixed_fps sets the VIDEO
-# frame rate; physics always runs 60 ticks/s — see demos/README.md).
+# frame rate, and the battle runs 60 ticks for each second of film; see demos/README.md).
+# A script that runs the battle faster (F8) states how far it goes, as "covers_ticks".
 DEMOS=(
   "showcase|demos/showcase.json|30|650|800|replay"
   "clash|demos/clash.json|30|240|640|replay"

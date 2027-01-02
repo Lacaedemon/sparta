@@ -8,7 +8,7 @@
 # Runs each clip fully headless (state dumps read sim state, never the drawn frame) with
 # --fixed-fps 60, which detaches the main loop from the wall clock so the sim fast-forwards
 # at CPU speed. Ticks are sampled on a fixed cadence over each clip's covered range
-# (max_frames * 60 / fixed_fps physics ticks), so two runs of this script -- e.g. a PR head
+# (demo_clip_ticks in tools/lib/demo-clip-ticks.sh), so two runs of this script -- e.g. a PR head
 # and its merge-base -- sample the identical tick set per clip.
 #
 # Usage:
@@ -127,6 +127,8 @@ fi
 . "$DEFAULT_ROOT/tools/lib/godot-import-lock.sh"
 # shellcheck source=../../tools/lib/demo-catalog-selection.sh
 . "$DEFAULT_ROOT/tools/lib/demo-catalog-selection.sh"
+# shellcheck source=../../tools/lib/demo-clip-ticks.sh
+. "$DEFAULT_ROOT/tools/lib/demo-clip-ticks.sh"
 # shellcheck source=../../tools/lib/isolated-user-dir.sh
 . "$DEFAULT_ROOT/tools/lib/isolated-user-dir.sh"
 # One empty user folder per invocation, shared by the import and every clip it dumps, so a
@@ -178,8 +180,7 @@ godot_import_project "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR"
 # DENSE_FROM set, samples the DENSE_STEP gaps apart from there through the covered range are added,
 # and the merged list is sorted and de-duplicated.
 tick_list() {
-  local fixed_fps="$1" max_frames="$2"
-  local covered=$(( max_frames * 60 / fixed_fps ))
+  local covered="$1"
   local ticks="8" t=$TICK_STEP
   while [ "$t" -lt "$covered" ]; do
     ticks="$ticks,$t"
@@ -260,7 +261,8 @@ dump_clip() {
     SCENE=res://tools/demo/DemoRunner.tscn
     ENV_KEY=SPARTA_DEMO_REPLAY
   fi
-  TICKS="$(tick_list "$FIXED_FPS" "$MAX_FRAMES")"
+  COVERED="$(demo_clip_ticks "$PROJECT_DIR" "$SOURCE" "$FIXED_FPS" "$MAX_FRAMES")"
+  TICKS="$(tick_list "$COVERED")"
   CLIP_OUT="$OUT_DIR/$NAME"
   CLIP_ATTEMPTED=0
   echo "== Dumping '$NAME' ($TYPE: res://$SOURCE) at ticks $TICKS =="

@@ -5,6 +5,7 @@
   "map": {
     "terrain": []
   },
+  "covers_ticks": 1200,
   "state": [
     8,
     60,
