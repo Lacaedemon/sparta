@@ -1451,6 +1451,9 @@ var missile_closing_fraction: float = 0.75
 # where they stand onto a foe who moves across them (_face_for_action), and the ranks are squared
 # to the new front only once the loosing is over (_advance_grid_lag).
 var _loosing: bool = false
+# The march this unit has taken up, and whether it was in a fight when it did (CaughtOnTheMarch).
+var _marches_to: Vector2 = Vector2.INF
+var _leaves_a_fight: bool = false
 # Disengage and step back: how far a melee-engaged unit marches on the
 # combat-legal back-step maneuver (see disengage() below). Past melee contact (~62, same
 # baseline SKIRMISH_KITE_DISTANCE is pinned against) so the common case clears the fight
@@ -3760,6 +3763,7 @@ func _no_men_between(other: Unit) -> bool:
 
 ## Decide what to do this frame: fight if in contact, otherwise move.
 func _think(delta: float) -> void:
+	CaughtOnTheMarch.note(self)
 	# Physical contact with any live-or-routing enemy regiment, regardless of order_mode/state -- see
 	# _in_enemy_contact's own doc comment. Computed first, before every other branch in
 	# this function (including the order-response-delay/reform/turn/wheel early returns
@@ -4145,9 +4149,11 @@ func _think(delta: float) -> void:
 		# MARCH_TO_CONTACT never disengages from a foe it's already in contact with
 		# either -- see ORDER_MARCH_TO_CONTACT's own doc comment for the stop-then-
 		# resume mechanism this shares with the "obey a move order" branch below.
-		# Nor does a block that waits its turn at a ford, or is at bay by the water: it fights, then marches on.
+		# Nor does a block that waits its turn at a ford, is at bay by the water, or was caught on the march
+		# (CaughtOnTheMarch): it fights, then marches on.
 		var waits: bool = in_contact and target_enemy == null and has_move_target \
-				and (FordTurn.stands_by(self, move_target) or RiverCrossing.at_bay(self, move_target))
+				and (FordTurn.stands_by(self, move_target) or RiverCrossing.at_bay(self, move_target)
+				or CaughtOnTheMarch.turns_on_him(self))
 		if in_contact and (target_enemy != null or not has_move_target or chasing \
 				or order_mode == ORDER_MARCH_TO_CONTACT or waits):
 			state = State.FIGHTING
