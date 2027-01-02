@@ -425,6 +425,10 @@ func _dispatch_fixed_chord(event: InputEventKey) -> bool:
 		_cycle_group_attack_mode(true)   # Shift+X: cycle the other way (parallels Shift+Tab)
 		return true
 
+	if _is_key(event, KEY_G) and event.ctrl_pressed and event.shift_pressed:
+		_hand_to_general()
+		return true
+
 	var delegate_group: int = _digit_for_keycode(event.keycode)
 	if delegate_group < 0:
 		delegate_group = _digit_for_keycode(event.physical_keycode)
@@ -2406,6 +2410,24 @@ func _toggle_delegation(group_id: int) -> void:
 	if _hud != null:
 		_hud.flash_message("Delegation revoked" if target_group == Unit.UNDELEGATED \
 				else "Delegated to subcommander group %d" % group_id)
+	Sfx.play(&"order")
+
+
+## Ctrl+Shift+G: hand the selected units, or the whole army when none is selected, to the player's own general
+## (OwnGeneral). Once he leads them all, the same key takes them back.
+func _hand_to_general() -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return
+	var units: Array = (_selected if has_selection() else get_tree().get_nodes_in_group("units").filter(
+			func(u: Unit) -> bool: return u.team == 0)).filter(
+			func(u) -> bool: return is_instance_valid(u) and u.state != UnitRef.State.DEAD)
+	if units.is_empty():
+		return
+	var back: bool = OwnGeneral.led(units).size() == units.size()
+	_battle.enqueue_delegation(units.map(func(u: Unit) -> int: return u.uid),
+			Unit.UNDELEGATED if back else OwnGeneral.GROUP)
+	if _hud != null:
+		_hud.flash_message("You take command" if back else "Your general takes command")
 	Sfx.play(&"order")
 
 

@@ -1114,7 +1114,8 @@ func show_unit(u, group_count: int) -> void:
 	# (Unit.subcommander_rank_title). Absent entirely for a non-delegated unit, matching the
 	# "Cohesion"/"Training" lines above that only appear when they apply.
 	if u.is_delegated():
-		lines.append("Delegated to: %s (Group %d)" % [u.subcommander_rank_title, u.player_group_id])
+		lines.append("Led by your general (%s)" % u.subcommander_rank_title if u.player_group_id == OwnGeneral.GROUP \
+				else "Delegated to: %s (Group %d)" % [u.subcommander_rank_title, u.player_group_id])
 	lines.append(_dynamic_stats(u))
 	_info.text = "\n".join(lines)
 	# The static characteristics live behind the fold; the toggle row appears

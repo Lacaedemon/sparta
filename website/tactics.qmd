@@ -2131,6 +2131,39 @@ orders; partway through, reclaiming manual control with Hold
 (<kbd>Ctrl</kbd>+<kbd>H</kbd>) instantly clears the delegation.
 :::
 
+### Your general takes command
+
+You can also leave the whole battle to your own general.
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> with nothing selected and he takes command of every unit you have.
+With units selected, he takes only those.
+
+A group handed to a number key only marches on the enemy and looks after itself.
+Your general plans for the army, by the same rules as the enemy's general.
+He forms the line, sends a wing round a flank when he has the men for it,
+keeps a reserve, and sends it to an officer whose men are giving way.
+How he goes about it comes from your own doctrine.
+
+You can step in whenever you like.
+An order to any unit takes that unit back, and he goes on with the rest.
+Press the same keys again to take everybody back at once.
+His orders reach his units at once, even where yours travel by rider.
+
+::: {#fig-own-general .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/own_general.jpg">
+  <source src="media/own_general.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Your general has the whole army.
+The foot goes forward and the horse ride round the end of the enemy's line.
+Partway there you order the left regiment to another spot, which takes it back from him, and he goes on with the rest.
+:::
+
 ## Weapon reach
 
 Each weapon has an **effective reach** --- how close two units must get before they
