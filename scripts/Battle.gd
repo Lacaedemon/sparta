@@ -488,6 +488,7 @@ var _officers_view := OfficersView.new()   # what each enemy officer knows of th
 var _wings_sent := WingsSent.new()
 var _in_reserve := FollowsInReserve.new()   # whom each unit held back follows
 var _own_general := OwnGeneral.new()   # the player's, who leads those handed to him
+var _who_led := WhoLed.new()           # he or the player, for the campaign's news
 var _word := WordToGeneral.new()
 # The news that a general has fallen, on its way through his army.
 var _news_of_fall := NewsOfHisFall.new()
@@ -5086,6 +5087,7 @@ func _run_player_delegated_ai() -> void:
 	var team0: Array = _team_units(0)
 	var generals: Dictionary = {}   # what the player's general tells those he leads
 	var led: Array = OwnGeneral.led(_team_roster(0))
+	_who_led.note(led.size(), _team_roster(0).size(), float(_tick) / Replay.PHYSICS_TPS)
 	if not led.is_empty():
 		generals = _own_general.directives(led, all_units, DoctrineRegistry.doctrine(player_doctrine), field)
 	_players_officers_ask(team0)
@@ -5212,6 +5214,7 @@ func _report_campaign_result(text: String) -> void:
 		"attacker": _camp_rolls["attacker"].army_now(),
 		"defender": _camp_rolls["defender"].army_now(),
 		"seconds": float(_tick) / Replay.PHYSICS_TPS,
+		"led": _who_led.story(),
 	}
 
 

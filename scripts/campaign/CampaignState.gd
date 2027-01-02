@@ -318,6 +318,7 @@ func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary
 		"from": from_id, "to": to_id, "attacker": army_of(from_id),
 		"defender": army_of(to_id), "defender_owner": int(to["owner"]),
 		"fell_back_to": NOWHERE, "seconds": float(outcome.get("seconds", 0.0)),
+		"led": str(outcome.get("led", "")),
 	}
 	if won:
 		var back: int = _way_back(to_id) if not defenders.is_empty() else NOWHERE
