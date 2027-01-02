@@ -39,7 +39,7 @@ Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
 | `SoldierSteering._steer_pairs`, by which men of friendly units that crowd each other steer apart, and the grid it reads (`SoldierSpatialHash`) | `src/steering.cpp` |
 | `SoldierKeeping.places` and `carried`, and `DressOnTheLine.read`, by which each man reads his place on the men he keeps on | `src/keeping.cpp` |
 | `PushBackFelt._touching` and `_lists`, by which each man feels the comrades against him | `src/felt.cpp` |
-| Two sums over every man: where his slot lies (`Unit.soldier_world_slots`), and how he gets his breath back (`SoldierBodies.step`) | `src/keeping.cpp` |
+| Two sums over every man: where his slot lies (`SoldierSlotsLaidOut`), and how he gets his breath back (`SoldierBodies.step`) | `src/keeping.cpp` |
 | Which men stand near rock, trees or boulders (`SoldierBodies`, `StepRound.hold`) | `src/standoff.cpp` |
 
 `scripts/NativeBodies.gd` hands the men's step over.

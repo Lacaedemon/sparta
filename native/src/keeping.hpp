@@ -29,7 +29,7 @@ public:
 	godot::Dictionary dressing(const godot::PackedVector2Array &bodies, double file_pitch,
 			double rank_pitch, double past);
 
-	// Unit.soldier_world_slots: each slot, `mirrored` across the files or not, turned as `turn` is from
+	// SoldierSlotsLaidOut.laid_out: each slot, `mirrored` across the files or not, turned as `turn` is from
 	// the x axis, and set about `at`.
 	godot::PackedVector2Array laid_out(const godot::PackedVector2Array &slots, bool mirrored,
 			const godot::Vector2 &turn, const godot::Vector2 &at);
