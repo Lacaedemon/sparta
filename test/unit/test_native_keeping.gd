@@ -22,6 +22,21 @@ func _both(ask: Callable) -> Array[PackedByteArray]:
 	return out
 
 
+## How often the library has done each of its passes since it was loaded.
+func _runs() -> Dictionary:
+	NativeSim.enabled = true
+	var out: Dictionary = NativeSim.keeping().runs()
+	out.merge(NativeSim.push_back().felt_runs())
+	return out
+
+
+## The scripts had the library do each of `passes` since it had done `before`.
+func _assert_ran(before: Dictionary, passes: Array[String]) -> void:
+	var now: Dictionary = _runs()
+	for what: String in passes:
+		assert_gt(now[what], before[what], "the script had the library do its %s" % what)
+
+
 ## A block's men made up from `rng`: in ranks and files that are not all full, a little or a long way off
 ## their places, here and there one with no facing.
 func _men(rng: RandomNumberGenerator) -> Dictionary:
@@ -51,6 +66,7 @@ func test_every_man_finds_the_same_place() -> void:
 	if not NativeSim.is_built():
 		pending("the C++ library is not built here")
 		return
+	var before: Dictionary = _runs()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2207
 	var kinds: Dictionary = {}
@@ -69,12 +85,14 @@ func test_every_man_finds_the_same_place() -> void:
 		for how: int in DressOnTheLine.read.callv([m["bodies"]] + men + [18.0, 20.3, past])["stands"]:
 			kinds[how] = true
 	assert_eq(kinds.size(), 3, "men in their places, in line and out of it: %s" % [kinds.keys()])
+	_assert_ran(before, ["places", "carried", "dressing"])
 
 
 func test_the_slots_are_laid_out_alike() -> void:
 	if not NativeSim.is_built():
 		pending("the C++ library is not built here")
 		return
+	var before: Dictionary = _runs()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 918
 	for block in range(BLOCKS):
@@ -86,6 +104,7 @@ func test_the_slots_are_laid_out_alike() -> void:
 		u._formation_mirror_x = rng.randf() < 0.3
 		var slots: Array[PackedByteArray] = _both(u.soldier_world_slots.bind(u.max_soldiers))
 		assert_eq(slots[1], slots[0], "block %d" % block)
+	_assert_ran(before, ["laid_out"])
 
 
 ## The men get their breath back, or lose it, and those on the ground get up.
@@ -93,6 +112,7 @@ func test_the_men_recover_alike() -> void:
 	if not NativeSim.is_built():
 		pending("the C++ library is not built here")
 		return
+	var before: Dictionary = _runs()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
 	var rose: int = 0
@@ -120,12 +140,14 @@ func test_the_men_recover_alike() -> void:
 				rose += int(prone[i] > 0.0 and u._sim_prone[i] == 0.0)
 		assert_eq(after[1], after[0], "block %d" % block)
 	assert_gt(rose, 0)
+	_assert_ran(before, ["recover"])
 
 
 func test_every_man_felt_the_same_comrades() -> void:
 	if not NativeSim.is_built():
 		pending("the C++ library is not built here")
 		return
+	var before: Dictionary = _runs()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	for crowd in range(BLOCKS):
@@ -155,14 +177,4 @@ func test_every_man_felt_the_same_comrades() -> void:
 			PushBackFelt._scatter(units, c)
 			return [c.felt_by, units[0]._sim_felt, units[1]._sim_felt, units[2]._sim_felt])
 		assert_eq(answers[1], answers[0], "crowd %d" % crowd)
-
-
-func test_the_library_ran() -> void:
-	if not NativeSim.is_built():
-		pending("the C++ library is not built here")
-		return
-	NativeSim.enabled = true
-	var runs: Dictionary = NativeSim.keeping().runs()
-	runs.merge(NativeSim.push_back().felt_runs())
-	for what: String in runs:
-		assert_gt(runs[what], 0, what)
+	_assert_ran(before, ["touching", "felt_lists"])
