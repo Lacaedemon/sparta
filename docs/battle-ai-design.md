@@ -318,6 +318,11 @@ Owns the army-scale decisions, driven by a **doctrine profile** (data, below):
   and skirmish; picked from the doctrine's plan set against what the
   general's perception shows.
 
+- **Holding a river bank** -- where the army defends and a river with fords parts it from the foe (`Battle.holds_bank`, set for every campaign battle over a river).
+  Its units stand behind the fords and strike the foe as his first rank comes out of the water (`scripts/HoldsTheBank.gd`, after Caesar, *Gallic War* 2.9).
+  Nobody is sent round a flank meanwhile.
+  Once the middle of the foe is over, the doctrine's own plans apply again.
+
 - **Going round the flank** -- what "envelop" sends men to do.
   One wing, or both, goes round the end of the enemy's line while the rest hold it in front.
   The general picks the units once (`scripts/WingsSent.gd`): horse before foot, the outermost first, no archers.

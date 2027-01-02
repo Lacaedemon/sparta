@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/bank-of-the-rhone-604.json",
+  "caption": "The Helvetii hold the Rhone. The enemy's general has his two blocks stand behind the fords, clear of the water. They wait while the attackers wade, and go for them when the first rank is out and the rest are still in the river.",
+  "fixed_fps": 30,
+  "max_frames": 900,
+  "fps": 15,
+  "width": 720
+}

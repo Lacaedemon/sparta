@@ -79,6 +79,8 @@ var terrain: Array = TERRAIN
 # Rivers across the field, and which of data/wading.json's limits men wade to ("" for its default).
 var rivers: Array[River] = []
 var wading_limit: String = ""
+# Whether the army of team 1 defends, and so holds the bank of a river between it and the foe (HoldsTheBank).
+var holds_bank: bool = false
 # The hills men can climb (`hill` terrain patches are rock nobody can).
 var rises: Array[Rise] = []
 var spawn_line_ys: Array = SPAWN_LINE_YS
@@ -749,6 +751,7 @@ func _ready() -> void:
 					int(CampaignBattle.pending["river_seed"]), field, spawn_line_ys)])["rivers"])
 			if country == "":
 				country = "open"   # the standard battlefield's own rock would lie in the water
+			holds_bank = true   # the enemy defends in every battle the campaign sends here
 		if country != "":
 			var ground: Dictionary = BorderRiver.country_by(rivers, country, country_seed, field, spawn_line_ys)
 			terrain = ground["terrain"]
@@ -798,6 +801,8 @@ func _ready() -> void:
 			Replay.map["rivers"] = RiverMap.serialize(rivers)
 			if wading_limit != "":
 				Replay.map["wading_limit"] = wading_limit
+			if holds_bank:
+				Replay.map["holds_bank"] = true
 		Replay.init_fog(recording_fog)
 	else:
 		# Playback: restore the recorded map (empty = the default map) BEFORE any
@@ -813,6 +818,7 @@ func _ready() -> void:
 				rivers = parsed.get("rivers", rivers)
 				rises = parsed.get("rises", rises)
 				wading_limit = parsed.get("wading_limit", wading_limit)
+				holds_bank = parsed.get("holds_bank", false)
 				spawn_line_ys = parsed.get("spawn_lines", spawn_line_ys)
 				if parsed.has("sight_scale"):
 					sight_scale = float(parsed["sight_scale"])
@@ -4932,6 +4938,8 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## 1's OWN roster (always fully known -- own-command knowledge is exempt from fog), unlike
 ## `all_units` below, which is _ai_perceptible_units' fogged-or-omniscient enemy view.
 ##
+## Where he defends and a river parts him from the foe (holds_bank), his line holds the bank (HoldsTheBank).
+##
 ## Phase 5 adds fog of war (docs/battle-ai-design.md's phase-5 requirement, "the AI honors
 ## fog of war"): `all_units` comes from _ai_perceptible_units(1) instead of an unfiltered
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
@@ -4950,6 +4958,11 @@ func _run_enemy_ai() -> void:
 		doctrine = DoctrineRegistry.doctrine(ai_doctrine)
 	var known: Array = _known_to_enemy_general(all_units)
 	var decision: Dictionary = General.decide_army(team1_roster, known, doctrine)
+	var bank: Dictionary = {}
+	if holds_bank:
+		bank = HoldsTheBank.directives(decision["active_units"], known, rivers)
+	if not bank.is_empty():
+		decision["plan"] = General.PLAN_DEFEND   # nobody is sent round a flank over the water
 	var plan: String = String(decision.get("plan", General.PLAN_ADVANCE_LINE))
 	var round_flank: Dictionary = _wings_sent.directives(decision, known, doctrine, field)
 	var directives: Dictionary = _in_reserve.directives(decision["reserve_units"],
@@ -4960,6 +4973,7 @@ func _run_enemy_ai() -> void:
 		var group_directives: Dictionary = Subcommander.decide_group(group, known, plan, screen)
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
+	directives.merge(bank, true)
 	_hear_pleas(team1, decision["reserve_units"], float(doctrine.get("reserve_commit_morale_threshold", 0.0)))
 	_calls[1].over(directives)
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))

@@ -3868,7 +3868,16 @@ It is 12 m from bank to bank and too deep to stand in, except at its fords, so t
 - **Wading is slow**, so the men who go first meet the far bank with few beside them.
 - **One ford is enough to hold the enemy's eye.**
   Send the rest over by another and come in on his flank (@fig-river-between-provinces).
-- **If you defend**, stand within reach of the fords but out of the water, and let him come out to you.
+
+In the campaign it is you who attack, and **the enemy holds the bank**.
+His units stand behind the fords, a few strides from the water, and will not wade in after you.
+They let you come, and charge as your first rank steps out while the rest of your men are still in the river (@fig-holding-the-bank).
+So Caesar's men waited with a marsh between them and the Belgae,
+"ready in arms to attack them while disordered, if the first attempt to pass should be made by them"
+([*Gallic War* 2.9](https://standardebooks.org/ebooks/julius-caesar/commentaries-on-the-gallic-war/w-a-mcdevitte_w-s-bohn/text/chapter-2)).
+A unit whose own ford nobody comes to goes to help at another.
+So make every ford look as though you mean to cross there, and send your steadiest men over first.
+Once the middle of your army is across, he gives up the bank and fights as he would on open ground.
 
 Each bank keeps the country of the province that is attacked: woods in Belgica and Germania, hills in Helvetia.
 
@@ -3894,6 +3903,21 @@ A battle that is settled on the map takes no account of the river yet.
 
 Over the Garonne: the foot wade the nearer ford toward the men who hold the other bank,
 while the horse go over by the second ford and come in on their flank.
+:::
+
+::: {#fig-holding-the-bank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/holding_the_bank.jpg">
+  <source src="media/holding_the_bank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+The Helvetii hold the Rhone: two blocks stand behind the fords while the attackers wade,
+and go for them when the first rank is out and the rest are still in the river.
 :::
 
 ## Fog of war

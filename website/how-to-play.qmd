@@ -2652,7 +2652,7 @@ See [The ground of a province](tactics.qmd#the-ground-of-a-province) in the tact
 
 **Rivers.**
 Where a blue river runs between two provinces, a battle for either of them from the other is fought across it.
-The river can only be crossed at its fords.
+The river can only be crossed at its fords, and the enemy waits for you behind them.
 See [Rivers between provinces](tactics.qmd#rivers-between-provinces) in the tactics guide.
 
 **Diplomacy:** the right-hand panel lists every surviving rival. Click **Declare War** or
