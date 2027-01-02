@@ -11,6 +11,8 @@ var units: Array
 ## rest of the pass.
 var halves: Array[Vector2] = []
 var angles := PackedFloat64Array()
+## How far each block reaches at the most, whichever way: its half-diagonal.
+var reaches := PackedFloat64Array()
 ## A block above `edge_gap_max` men is judged by its centre for its own tier decision; every other
 ## block by the edge gap, the big enemy's reach included (see FormationTier.judged_by_edge).
 var by_edge: Array[bool] = []
@@ -20,6 +22,7 @@ func _init(p_units: Array, edge_gap_max: int) -> void:
 	units = p_units
 	halves.resize(units.size())
 	angles.resize(units.size())
+	reaches.resize(units.size())
 	by_edge.resize(units.size())
 	for i in units.size():
 		var w := units[i] as Unit
@@ -27,6 +30,7 @@ func _init(p_units: Array, edge_gap_max: int) -> void:
 			by_edge[i] = FormationTier.judged_by_edge(w.max_soldiers, edge_gap_max)
 			halves[i] = w.tier_half_extents()
 			angles[i] = w.soldier_block_world_angle()
+			reaches[i] = halves[i].length()
 
 
 ## The distance from unit `i` (a live one) to its nearest enemy: by the gap between the two blocks'
@@ -41,6 +45,10 @@ func nearest(i: int) -> float:
 			continue
 		var between: Vector2 = e.position - u.position
 		var gap: float = between.length()
+		# One whose blocks' corners could not come nearer than the nearest so far is no nearer. The
+		# margin is far more than the rounding of the reaches.
+		if gap - (reaches[i] + reaches[j]) * 1.001 >= nearest_gap:
+			continue
 		if by_edge[i]:
 			gap = FormationTier.edge_gap(gap,
 					FormationTier.support_reach(halves[i], angles[i], between),

@@ -19,6 +19,10 @@ static func take(units: Array) -> void:
 		if u == null:
 			continue
 		u._grid_angle_at_step = u.soldier_block_world_angle()
+		if u._sim_soldier_pos.is_empty():   # no bodies out, a far block: it holds no ground (box)
+			u._ground_box = Rect2()
+			u._march_box = Rect2()
+			continue
 		var stands: bool = not goes_on(u) and not MarchingOff.about_to(u, units)
 		u._ground_box = box(u) if stands else Rect2()
 		u._march_box = box(u) if not stands and FriendsMarching.followed(u, units) else Rect2()

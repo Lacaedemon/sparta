@@ -1,0 +1,30 @@
+{
+	"_comment": "Fifty spearmen stand with thirty archers behind them. Two units of swordsmen come at them, one nearer than the other. The archers loose at each as he comes within reach, and the spearmen fight each as he comes up. On every tick each unit looks over its foes: who is nearest, whose men are in reach, and whose arrows can reach it. A unit now skips the part of each question that no foe in that place could change.",
+	"seed": "724916",
+	"all_teams_control": true,
+	"map": {"field": [1400, 1100], "terrain": []},
+	"scenario": [
+		{"team": 0, "type": "Spearmen", "x": 700, "y": 640, "count": 50, "frontage": 13, "facing": [0, -1]},
+		{"team": 0, "type": "Archers", "x": 700, "y": 760, "count": 30, "frontage": 15, "facing": [0, -1]},
+		{"team": 1, "type": "Infantry", "x": 625, "y": 330, "count": 24, "frontage": 8, "facing": [0, 1]},
+		{"team": 1, "type": "Infantry", "x": 790, "y": 130, "count": 24, "frontage": 8, "facing": [0, 1]}
+	],
+	"camera": [{"tick": 0, "x": 700, "y": 610, "zoom": 1.05}],
+	"steps": [
+		{"tick": 8, "click": [700, 640]},
+		{"tick": 12, "key": "H", "ctrl": true},
+		{"tick": 14, "click": [700, 760]},
+		{"tick": 16, "key": "H", "ctrl": true},
+		{"tick": 20, "click": [625, 330]},
+		{"tick": 28, "rmb_click": [700, 640]},
+		{"tick": 36, "click": [790, 130]},
+		{"tick": 44, "rmb_click": [700, 640]},
+		{"tick": 52, "click": [1100, 500]}
+	],
+	"state": [8, 150, 300, 450, 600, 750, 900, 1050],
+	"expect": [
+		{"tick": 6, "uid": 0, "field": "position", "value": [700, 640], "tol": 3},
+		{"tick": 6, "uid": 2, "field": "position", "value": [625, 330], "tol": 3},
+		{"tick": 6, "uid": 3, "field": "position", "value": [790, 130], "tol": 3}
+	]
+}
