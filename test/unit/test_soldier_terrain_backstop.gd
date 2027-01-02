@@ -267,6 +267,15 @@ func test_a_creep_far_below_rest_speed_does_not_wake_the_render() -> void:
 			"though the body is still held on the margin edge")
 
 
+## The push-back reads a man's step before the body step held him off the rock (BodyStep.held_off,
+## PushBackUnits.gather, SoldierSqueezeLinks.own_step): found on its margin, he drives into it.
+func test_a_man_held_off_the_rock_in_the_body_step_presses_it() -> void:
+	var c := PushBackUnits.gather([_backstop_only(_half_body_radius())] as Array[Unit])
+	SoldierSqueeze.solve(c, PackedInt32Array(), PackedInt32Array(), TICK)
+	assert_gt(c.strength[0], 0.0, "setup: his legs push")
+	assert_almost_eq(c.compression[0], c.strength[0], 1e-3, "the rock bears his push")
+
+
 ## Half a default Infantry body radius: an intrusion well inside the margin.
 func _half_body_radius() -> float:
 	var probe: Unit = Unit.new()

@@ -72,6 +72,8 @@ static func _come_up(u: Unit, mark: Vector2, one_short: bool) -> bool:
 ## body: a body or the rock pressing on him (Unit._sim_compression, which a foe against him is), or
 ## a comrade's body against his in his way (in_his_way). A man standing touching his comrades presses
 ## on none of them, so the force on him alone misses a man held against a comrade.
+## The edge of his ground is no hold on him: it bounds only where contact carries him, never his
+## own step (PushBackHold._fence), so a man on it with his place out past it walks on.
 static func pressed(u: Unit, i: int, place: Vector2) -> bool:
 	var n: int = u._sim_soldier_pos.size()
 	assert(u._sim_compression.size() == n, "the force on each man, one to a man (arrived)")

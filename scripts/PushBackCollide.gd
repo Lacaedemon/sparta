@@ -15,7 +15,7 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## further. Nor is he carried faster than his own speed toward the edge of his ground beyond what
 ## he can pull up from short of it (_carry_cap): the ground holds the pair there, as the rock
 ## holds a body. `before` is each man's velocity as his own step left it. The blow's force
-## on both is the impulse _part parted their bodies with, already in their compression. Only their
+## on both is read by SoldierSqueeze, from how much of their own steps the blow took. Only their
 ## speeds along the line between them change. The caller has found them touching. A running man is
 ## struck by the enemy once a tick (PushBackStruck._struck): `blow[q]`, for this pair `q` of the
 ## caller's, is set once he has been, and from then on this tick the pair's speeds are left as the

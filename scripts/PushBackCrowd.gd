@@ -1,7 +1,7 @@
 class_name PushBackCrowd
 extends PushBackPressed
 ## The men of every close-tier unit, as flat arrays: what resolve() works on, and what a test
-## builds by hand. Shared rules: PushBackGroups; output: PushBackOut; who is held: PushBackPressed.
+## builds by hand. Shared rules: PushBackGroups; output: PushBackOut; who is held where and who pressed whom: PushBackPressed.
 ## Where each man stood when the tick began.
 var start := PackedVector2Array()
 ## Where his own step took him: resolved in place.
@@ -9,6 +9,9 @@ var pos := PackedVector2Array()
 ## His own step this tick, before contact (pos - start as gathered; after stopping short, the
 ## step he took).
 var step := PackedVector2Array()
+## How far the rock held him back off his own step before he was gathered
+## (Unit._held_off), which `step` no longer holds; zero for a man built by hand.
+var held_off := PackedVector2Array()
 ## His velocity as his own step left it: contact changes it (resolved in place).
 var vel := PackedVector2Array()
 ## His velocity as his own step left it, kept as gathered: the speed no hold takes off him
@@ -81,6 +84,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	start.append(p_start)
 	pos.append(p_pos)
 	step.append(p_pos - p_start)
+	held_off.append(Vector2.ZERO)
 	vel.append(p_vel)
 	own.append(p_vel)
 	seen.append(p_vel)

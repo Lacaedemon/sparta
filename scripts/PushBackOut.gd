@@ -9,7 +9,7 @@ var fell := PackedByteArray()
 var struck_by := PackedInt32Array()
 ## The velocity the comrade he dresses on came on at him, ZERO for none (PushBackDress._feel).
 var felt := PackedVector2Array()
-## The force pressed on him this tick.
+## The force pressed on him this tick (SoldierSqueeze).
 var compression := PackedFloat32Array()
 ## By twos: man [2k] felt comrade [2k + 1] against him this tick (PushBackFelt).
 var felt_by := PackedInt32Array()

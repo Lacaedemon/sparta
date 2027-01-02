@@ -2181,6 +2181,9 @@ var _sim_rounds: PackedVector2Array = PackedVector2Array()
 # while the step runs, and by the block itself on the next tick, as where each man stood a tick
 # before (MarchHeld).
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
+# How far the rock held each man back off his own step in this tick's bodies step
+# (BodyStep.held_off): emptied by BodyStep.begin, read by the same tick's PushBackUnits.gather.
+var _held_off: PackedVector2Array = PackedVector2Array()
 # Where the men stood before a wheel carried them on its arc this tick (_wheel_from); empty with no
 # wheel. BodyStep.begin takes these for _pos_at_step, so the arc is part of each man's own step.
 var _pos_before_wheel: PackedVector2Array = PackedVector2Array()
