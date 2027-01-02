@@ -211,8 +211,8 @@ jobs:
   # without. The deploy pushes to gh-pages (not the Pages artifact), so the job
   # needs contents: write rather than pages/id-token.
   # Keep this and website-preview-deploy.yml at v3 or later. At v2 both wait in
-  # one queue, where GitHub keeps a single waiting job, so a PR preview cancels a
-  # finished site publish before it deploys.
+  # one queue, where GitHub keeps a single waiting job, so a PR preview
+  # cancels a finished site publish before it deploys.
   publish:
     needs: [demo-media]
     if: ${{ !cancelled() && needs.demo-media.result == 'success' }}
