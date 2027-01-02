@@ -2,7 +2,9 @@
 
 Status: **historical design note -- battle-side phases 1-2 shipped; phase 3
 (AI consumption) has shipped its team-wide half (commander-scoped narrowing
-and report propagation deferred); phase 4 (the campaign map) has shipped; saga fog has not.**
+and report propagation deferred).
+Phase 4 (the campaign map) has shipped.
+Saga fog has not.**
 
 Every date in this document is Pacific, including ones translated from a
 GitHub timestamp, which the API reports in UTC.
