@@ -6,6 +6,7 @@ extends HBoxContainer
 const CountryRef = preload("res://scripts/Country.gd")
 const BattleRef = preload("res://scripts/Battle.gd")
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
+const DistanceLegendRef = preload("res://scripts/DistanceLegend.gd")
 
 const AS_USUAL := ""   ## the standard battlefield, with its one wood and its hill
 const GAPS_M: Array[float] = [40.0, 80.0, 150.0]   ## beside the usual one, which comes first
@@ -19,7 +20,8 @@ func _init(gaps_m: Array[float] = GAPS_M) -> void:
 	for kind: String in CountryRef.table()["countries"]:
 		_offer(_country, CountryRef.display_name(kind), kind)
 	var lines: Array = BattleRef.SPAWN_LINE_YS
-	_offer(_gap, "%d m apart" % roundi((lines[1] - lines[0]) / WorldScaleRef.WU_PER_M), 0.0)
+	_offer(_gap, "%d m apart" % roundi(DistanceLegendRef.metres_for_world(
+			lines[1] - lines[0], WorldScaleRef.WU_PER_M)), 0.0)
 	for gap_m in gaps_m:
 		_offer(_gap, "%d m apart" % roundi(gap_m), gap_m)
 
