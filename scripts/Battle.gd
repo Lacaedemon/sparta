@@ -438,6 +438,7 @@ var _general_routed_emitted: Dictionary = {}
 var _ground_texture: ImageTexture = null
 var _terrain_textures: Array = []
 var _river_textures: Array[ImageTexture] = []
+var _photo_ground: PhotoGround = null   # built the first time the setting asks for it
 var _rise_texture: ImageTexture = null   # all the rises in one picture
 
 # Drill / solo mode: deploy only the player army (team 0) and never auto-end on "no enemies",
@@ -910,6 +911,7 @@ func _ready() -> void:
 
 	# Compute the retreat margin and sync bounds to live units.
 	_sync_rout_margin()
+	_show_photo_ground()   # after the margin, which it paints too
 
 
 	# Drill mode is a no-opponent rehearsal; a campaign clash always has a defender. They are
@@ -1111,6 +1113,9 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
+	if _photo_ground != null and _photo_ground.visible:
+		_draw_photo_ground_lines()
+		return
 	# The retreat margin (see field_with_margin) drawn first, under the field, so it reads
 	# as a dimmer strip of ground beyond the playable edge — where a routing unit may still
 	# be fleeing (and still fightable) before it's gone for good.
@@ -1142,6 +1147,28 @@ func _draw() -> void:
 		else:
 			draw_rect(patch["rect"], col)
 		draw_rect(patch["rect"], col.darkened(0.35), false, 2.0)
+	if GroundField.active != null and GroundField.active.standing != null:
+		StandingArt.draw(self, GroundField.active.standing)
+
+
+## Lay the photographed ground or the plain colours, whichever Settings.photo_ground asks for.
+func _show_photo_ground() -> void:
+	if Settings.photo_ground and _photo_ground == null:
+		_photo_ground = PhotoGround.under(self, field, field_with_margin, terrain, rivers)
+	if _photo_ground != null:
+		_photo_ground.visible = Settings.photo_ground
+	queue_redraw()
+
+
+## What is drawn over the photographed ground: its edge, the shading of the hills men can climb, and
+## the outline of what nobody can enter.
+func _draw_photo_ground_lines() -> void:
+	draw_rect(field, Color(0.2, 0.25, 0.16), false, 4.0)
+	if _rise_texture != null:
+		draw_texture_rect(_rise_texture, RiseArt.covers(rises), false)
+	for patch in terrain:
+		if patch.get("kind", "block") == "block":
+			draw_rect(patch["rect"], Color(0.16, 0.13, 0.08, 0.7), false, 2.0)
 	if GroundField.active != null and GroundField.active.standing != null:
 		StandingArt.draw(self, GroundField.active.standing)
 
@@ -2890,6 +2917,7 @@ func is_fog_active() -> bool:
 ## Immediate response to Settings changes so toggling fog while paused updates
 ## unit visibility and ghost markers without waiting for the next physics frame.
 func _on_settings_changed() -> void:
+	_show_photo_ground()
 	if is_fog_active() != _fog_active:
 		_tick_fog()
 	# Whether or not the screen shows the fog yet: before the first tick it does not.
