@@ -56,8 +56,9 @@ static func _offer(option: OptionButton, text: String, value: Variant) -> void:
 	option.set_item_metadata(option.item_count - 1, value)
 
 
+## Where `value` stands among those on offer, and the usual one when it is not.
 static func _index_of(option: OptionButton, value: Variant) -> int:
 	for i in range(option.item_count):
 		if option.get_item_metadata(i) == value:
 			return i
-	return -1
+	return 0

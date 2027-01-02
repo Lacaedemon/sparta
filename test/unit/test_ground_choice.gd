@@ -52,6 +52,13 @@ func test_every_kind_of_country_is_offered_by_its_name() -> void:
 		assert_true(choice.picked().has("country_seed"))
 
 
+func test_ground_that_is_not_offered_leaves_it_as_usual() -> void:
+	var choice := GroundChoice.new()
+	add_child_autofree(choice)
+	choice.pick("the moon", 7.0)
+	assert_eq(choice.picked(), {})
+
+
 func test_what_is_picked_reaches_the_battle() -> void:
 	var menu := _menu()
 	var ground: GroundChoice = _screen_of(menu).ground
