@@ -3761,7 +3761,6 @@ func _no_men_between(other: Unit) -> bool:
 
 ## Decide what to do this frame: fight if in contact, otherwise move.
 func _think(delta: float) -> void:
-	CaughtOnTheMarch.note(self)
 	# Physical contact with any live-or-routing enemy regiment, regardless of order_mode/state -- see
 	# _in_enemy_contact's own doc comment. Computed first, before every other branch in
 	# this function (including the order-response-delay/reform/turn/wheel early returns
@@ -3772,6 +3771,7 @@ func _think(delta: float) -> void:
 	_quarry = null
 	_loosing = false
 	_refresh_enemy_contact()
+	CaughtOnTheMarch.note(self)
 
 	SoughtFoe.tend(self)
 	_update_current_order()

@@ -5,8 +5,8 @@ extends RefCounted
 ## followed the Helvetii (Gallic War 1.25). One that was fighting as it got its order leaves the fight.
 
 
-## Called each tick before `unit` acts: as it takes up an order to march, whether it has to leave a
-## fight for it.
+## Called each tick before `unit` acts, once it is known whether a foe is at hand (_in_enemy_contact): as it
+## takes up an order to march, whether it has to leave a fight for it.
 static func note(unit: Unit) -> void:
 	if not unit.has_move_target:
 		unit._marches_to = Vector2.INF

@@ -44,8 +44,8 @@ func test_attacked_on_the_march_it_fights_and_then_marches_on() -> void:
 	assert_true(await _step_until(func() -> bool: return ours.state == Unit.State.FIGHTING, 900), "it fights")
 	assert_true(ours.has_move_target, "and keeps its order to march")
 	assert_true(await _step_until(func() -> bool: return foe.soldiers < 36, 900), "the foe loses men too")
+	foe._shattered = true   # he never rallies to come back
 	foe._rout()
-	foe.position = Vector2(200, 1300)
 	var at: float = ours.position.x
 	assert_true(await _step_until(func() -> bool: return ours.position.x > at + 200.0, 1500), "then it marches on")
 
