@@ -337,19 +337,18 @@ func _clear_in_final_grid(u: Unit) -> bool:
 
 
 func test_a_relief_retreat_is_validated_in_the_facing_it_holds() -> void:
-	# A tired deep column facing east (342 wu deep along x) west of the hill retreats north
-	# toward its back edge. It holds its east facing, so at the destination its depth
-	# reaches into the hill and the retreat is pulled back; laid out in the north bearing
-	# instead it would look 36 wu wide and pass unclamped.
-	var tired := _make_deep_block(Vector2(1000, 700))
+	# A tired deep column facing east (342 wu deep along x) backs off west, toward a hill
+	# behind it. Its rear ranks would reach into the hill, so the retreat is pulled back.
+	var depth: float = _make_deep_block(Vector2(1000, 1500))._formation_local_half_extents().y
+	var tired := _make_deep_block(Vector2(HILL.end.x + depth + 60.0, HILL.get_center().y))
 	tired.facing = Vector2.RIGHT
-	var reliever := _make_deep_block(Vector2(600, 900))
+	var reliever := _make_deep_block(tired.position + Vector2(0, 700))
 	UnitRelief.begin(reliever, tired, Order.new_relief(tired.uid))
 	assert_eq(tired.ordered_facing, Vector2.RIGHT, "sanity check: the retreat holds the east facing")
 	assert_true(_clear_in_final_grid(tired), "the retreat destination is clear in the facing held")
-	var limit: float = HILL.end.y + tired._formation_local_half_extents().x + tired.soldier_body_radius()
-	assert_gte(tired.move_target.y, limit, "stops south of the hill")
-	assert_lte(tired.move_target.y, limit + OrderFootprint.SEARCH_TOLERANCE, "and no farther south")
+	var limit: float = HILL.end.x + tired._formation_local_half_extents().y + tired.soldier_body_radius()
+	assert_gte(tired.move_target.x, limit, "stops east of the hill")
+	assert_lte(tired.move_target.x, limit + OrderFootprint.SEARCH_TOLERANCE, "and no farther east")
 
 
 func test_a_disengage_step_is_validated_in_its_final_grid() -> void:
