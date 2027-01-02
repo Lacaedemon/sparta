@@ -1,9 +1,21 @@
 class_name PushBackComrades
 extends RefCounted
 ## SoldierPushBack's comrades who run into each other: they stop closing, and go on together.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const GaitLimits = preload("res://scripts/GaitLimits.gd")
+
+
+## Each pair of `pairs` that `comrades` names meets once, in that order (_go_together).
+static func _meet(c: Crowd, pairs: PackedInt32Array, comrades: PackedInt32Array,
+		before: PackedVector2Array) -> void:
+	var native: RefCounted = NativeSim.push_back()
+	if native != null:
+		native.go_together(c, pairs, comrades, before)
+		return
+	for q in comrades:
+		_go_together(c, pairs[2 * q], pairs[2 * q + 1], before)
 
 
 ## Two touching comrades `i` and `j` of `c` who come together go on together along the line between
