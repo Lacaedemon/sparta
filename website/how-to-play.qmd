@@ -421,8 +421,10 @@ still-committed enemy keeps pressing after it.
 :::
 
 A right-click move that would walk a regiment *through* an enemy it is not
-fighting still arrests at contact --- the men cannot occupy the same ground,
-so go around or wait for a gap.
+already fighting stops where the two meet, and the regiment fights him there.
+It marches on once he is gone, as it does when an enemy
+[falls upon it on the march](tactics.qmd#fig-caught-on-the-march).
+Go around him if you want no fight.
 
 **Centre pivot (larger turns).** A move order that turns a unit toward a new heading makes
 it **pivot about its centre** there gradually rather than snapping --- it turns toward its
