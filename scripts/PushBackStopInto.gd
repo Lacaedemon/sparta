@@ -1,6 +1,7 @@
 class_name PushBackStopInto
 extends RefCounted
 ## SoldierPushBack's stop of one man against another held fast (SoldierPressStop).
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 

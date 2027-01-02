@@ -214,7 +214,7 @@ var _cached_combat_profile: Dictionary = {}
 # Whom this unit's routed men rally on (RallyLeaders.On): LEADERS, any leader of their own;
 # COMMANDER or STANDARD, that man alone; or ANYWHERE.
 @export var rally_on: int = RallyLeaders.On.LEADERS
-## What this unit, if horse, does on its way to a foe behind friends already fighting (BehindTheFight.Way).
+## What this unit does on its way to a foe behind friends already fighting (BehindTheFight.Way).
 @export var behind_the_fight: int = BehindTheFight.Way.WAIT
 # How near him a man must be to rally on him, world units: as far as a man sees by default.
 @export var rally_radius: float = DEFAULT_SIGHT_SCALE
@@ -618,6 +618,10 @@ var keep_guide_file: int = -1
 ## Whether a reserve's file is coming up to the guide's right, to whose head he gives the role once
 ## the man stands level with him (SoldierKeepingGuide.give_to_the_right).
 var guide_awaits_right: bool = false
+# Whom each man keeps on, as last worked out (SoldierKeepingPlan.of), and what it was worked out from.
+# Worked out again whenever that differs, so it is not saved.
+var _keeping_plan: Dictionary = {}
+var _keeping_plan_for: Array = []
 ## Whether a block marching on its guide first wheels onto the way it is to go (GuideWheel). False
 ## marches it obliquely, its front kept.
 var guide_wheels: bool = true
@@ -784,11 +788,16 @@ var _standoff_prev_state: int = State.IDLE
 # recomputed-every-call fraction check, so the step is a discrete ONE-TIME reflow at the
 # threshold crossing rather than a continuous per-tick recompute (the same churn the
 # stable-frontage design already avoids -- see UnitFormation.frontage's docstring).
-# Updated once per tick in _physics_process via UnitFormation.should_close_ranks, which
-# hysteresis-gaps the contract/recover thresholds so a unit hovering near the line
-# doesn't flap back and forth. Ignored while frontage_override is set -- a player's
-# explicit frontage always wins, same as the auto width it stands in for.
+# The unit's officer orders it (OfficersWord), and it is set when the men have heard him.
+# Ignored while frontage_override is set -- a player's explicit frontage always wins, same
+# as the auto width it stands in for.
 var _ranks_closed: bool = false
+# Seconds until the men hear the order to close their ranks or to open them, and until they hear
+# the order to stand _width_word files wide, OfficersWord.NONE with none on its way. With no width
+# ordered (0), the second is how long the officer still waits for the men to walk to the last one.
+var _ranks_word_in: float = OfficersWord.NONE
+var _width_word: int = 0
+var _width_word_in: float = OfficersWord.NONE
 # Extra rotation (radians) applied to the formation slot grid, on top of the unit heading.
 # A quarter-turn turns every soldier in place WITHOUT reorganising the grid: each man
 # faces a new way but stands where he stood. unit.facing rotates 90°, and this offset cancels
@@ -2511,20 +2520,7 @@ func _physics_process(delta: float) -> void:
 	UnitReinforce.update(self)
 	if state == State.DEAD:
 		return   # this tick's insertion committed: the reserve has just been merged away
-	var was_ranks_closed: bool = _ranks_closed
-	var pre_flip_files: int = UnitFormation.frontage(self)
-	_ranks_closed = UnitFormation.should_close_ranks(_ranks_closed, soldiers, max_soldiers)
-	# should_close_ranks() flips the AUTO frontage UnitFormation.frontage() returns (when no
-	# player frontage_override is set) without ever routing through set_frontage() -- so this
-	# is its own re-slot site, arming the standoff watch the same way a manual frontage change
-	# does the instant the flag actually flips (a steady _ranks_closed reading every other
-	# tick must not re-arm and keep the window open forever). Read the file count BEFORE the
-	# flip via the same UnitFormation.frontage() every other caller trusts, rather than
-	# re-deriving it branch by branch (subunit/cavalry/plain each compute it differently).
-	# A squared block's live grid comes from UnitFormation.square_files() instead, so the
-	# flip re-slots nothing there and arms nothing.
-	if _ranks_closed != was_ranks_closed and frontage_override == 0 and not in_square():
-		_arm_standoff_settle_window(_reshape_timeout(pre_flip_files))
+	OfficersWord.step(self, delta)
 
 	# A stationary, non-fighting unit's momentum bleeds off under the same friction as an
 	# orderly arrival (arrival_brake_rate(), the rate _move_to's own braking branch uses) —
@@ -4212,12 +4208,11 @@ func _think(delta: float) -> void:
 				UnitCombat.strike(self, enemy, due)
 			# MULTIPLE_ENGAGE: reflow this regiment's own frontage toward the combined width
 			# of every distinct enemy currently pressing it, once there are genuinely 2+ of
-			# them in contact -- see _multiple_engage_reflow's own doc for the debounce/
-			# hysteresis that keeps this from flapping every tick.
+			# them in contact. Its officer gives the order (OfficersWord).
 			if order_mode == ORDER_MULTIPLE_ENGAGE:
-				_multiple_engage_reflow(_adjacent_engaged_enemy_units())
+				_multiple_engage_reflow(_adjacent_engaged_enemy_units(), delta)
 			if order_mode == ORDER_FLANKING_MANEUVER:
-				_flanking_maneuver_reflow(enemy)
+				_flanking_maneuver_reflow(enemy, delta)
 			# Press into contact: a committed melee unit keeps advancing onto the enemy
 			# while it fights, so the lines close to body contact (separation provides the
 			# counterforce, settling them at the engaged-enemy front-rank floor) instead
@@ -5079,6 +5074,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))
 	elif formed_turn and extents.x >= 0.0:
 		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
+		pace_speed = KeepBehind.pace_at(self, sent_at, step, extents, pace_speed)
 		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
 		pace_speed = ByHisWard.pace(self, foe, step, extents, pace_speed)
 		pace_speed = RunnerAhead.pace(self, foe, pace_speed)
@@ -5405,17 +5401,6 @@ func _adjacent_candidates() -> Array:
 	return out
 
 
-# MULTIPLE_ENGAGE's frontage-widening cooldown: minimum ticks between two automatic
-# set_frontage() calls this stance drives, so a target file count that's still settling
-# (enemy formations reflow constantly under casualties/pressure) doesn't retrigger a reshape
-# every tick. ~1 real second at the sim's fixed 60 Hz physics rate.
-const MULTIPLE_ENGAGE_FRONTAGE_COOLDOWN_TICKS: int = 60
-
-# MULTIPLE_ENGAGE's minimum file-count delta worth re-widening for. A target that differs
-# from the current frontage by only one file is noise (enemy formations reflow constantly),
-# not a real "another opponent joined the fight" moment.
-const MULTIPLE_ENGAGE_FRONTAGE_HYSTERESIS: int = 1
-
 ## While genuinely fighting 2+ distinct adjacent enemy units at once (`adjacent`, from
 ## _adjacent_engaged_enemy_units()), widen this regiment's own frontage to roughly match the
 ## combined width of every adjacent enemy, so its line can actually reach all of them instead
@@ -5425,51 +5410,27 @@ const MULTIPLE_ENGAGE_FRONTAGE_HYSTERESIS: int = 1
 ## SCHILTRON) adjacent enemy is matched by its real square file count rather than the wide-
 ## line frontage its soldiers aren't standing on.
 ##
-## Debounced via _last_reshape_tick -- the tick stamp set_frontage() already records on every
-## actual reshape, reused here rather than adding a second, parallel cooldown field, since it
-## already records exactly what this needs: how long it's been since this regiment's frontage
-## last actually changed. No-ops (frontage untouched) below 2 adjacent enemies, so a normal
-## single-opponent fight under this stance looks identical to today.
-func _multiple_engage_reflow(adjacent: Array[Unit]) -> void:
+## The officer gives the order for that width (OfficersWord). Nothing changes below 2 adjacent
+## enemies, so a normal single-opponent fight under this stance looks like any other.
+func _multiple_engage_reflow(adjacent: Array[Unit], delta: float) -> void:
 	if adjacent.size() < 2:
 		return
 	var target_files: int = 0
 	for enemy in adjacent:
 		target_files += enemy.formation_files(enemy.soldiers)
-	target_files = clampi(target_files, 1, maxi(1, max_soldiers))
-	var current_files: int = formation_files(soldiers)
-	if abs(target_files - current_files) <= MULTIPLE_ENGAGE_FRONTAGE_HYSTERESIS:
-		return
-	if _last_reshape_tick >= 0 \
-			and Engine.get_physics_frames() - _last_reshape_tick < MULTIPLE_ENGAGE_FRONTAGE_COOLDOWN_TICKS:
-		return
-	set_frontage(target_files)
+	OfficersWord.wants_width(self, target_files, delta)
 
 
 ## FLANKING_MANEUVER's default wing wrap file count (additional files beyond enemy frontage).
 var flanking_maneuver_wrap_files: int = 4
 
-## FLANKING_MANEUVER's frontage-widening cooldown in physics frames.
-var flanking_maneuver_cooldown_ticks: int = 60
-
-## FLANKING_MANEUVER's frontage hysteresis deadband: deltas <= this value (1 file) are ignored; deltas >= 2 trigger reflow.
-var flanking_maneuver_hysteresis: int = 1
-
 ## FLANKING_MANEUVER stance: reflow this unit's frontage outward past the opposing unit's
 ## frontage (`enemy`), widening files so the outer ranks extend past the enemy line to
-## wrap around its flanks.
-func _flanking_maneuver_reflow(enemy: Unit = null, wrap_files: int = flanking_maneuver_wrap_files, cooldown_ticks: int = flanking_maneuver_cooldown_ticks, hysteresis: int = flanking_maneuver_hysteresis) -> void:
-	if enemy == null:
-		return
-	var enemy_files: int = enemy.formation_files(enemy.soldiers)
-	var target_files: int = clampi(enemy_files + wrap_files, 1, maxi(1, max_soldiers))
-	var current_files: int = formation_files(soldiers)
-	if abs(target_files - current_files) <= hysteresis:
-		return
-	if _last_reshape_tick >= 0 \
-			and Engine.get_physics_frames() - _last_reshape_tick < cooldown_ticks:
-		return
-	set_frontage(target_files)
+## wrap around its flanks. Its officer gives the order (OfficersWord).
+func _flanking_maneuver_reflow(enemy: Unit, delta: float,
+		wrap_files: int = flanking_maneuver_wrap_files) -> void:
+	if enemy != null:
+		OfficersWord.wants_width(self, enemy.formation_files(enemy.soldiers) + wrap_files, delta)
 
 ## Face `point` for an engage/attack action against `enemy_unit` (the target the turn is
 ## bringing the front to bear on; kept so the settle step can reshape toward it under
@@ -9539,23 +9500,11 @@ func live_soldiers_near(local_point: Vector2, count: int) -> PackedVector2Array:
 ## Every man's slot in world space. `apply_relief_corridor` as formation_slots: false keeps the
 ## grid's own shape, reading no relief partner.
 func soldier_world_slots(count: int, apply_relief_corridor: bool = true) -> PackedVector2Array:
-	var out := PackedVector2Array()
 	var slots := formation_slots(count, apply_relief_corridor)
 	# _formation_angle lets a quarter-turn rotate every soldier's facing without moving the
 	# grid: it cancels the heading rotation here, so the slots (and the men) stay put.
 	var ang: float = facing.angle() + PI * 0.5 + grid_fold()
-	for i in range(slots.size()):
-		var slot: Vector2 = slots[i]
-		if _formation_mirror_x:
-			# A countermarch reform: negate the local file (x) coordinate before rotating by
-			# the CURRENT ang, instead of just rotating the raw slot. A plain rotation by ang
-			# is a point reflection of the pre-reform grid (it swaps a soldier to the opposite
-			# flank -- see the _formation_mirror_x field doc); negating x first turns that into
-			# a depth-only reflection, so a body keeps its own flank and only trades its rank
-			# (front <-> rear) -- a real countermarch, not a mirror-image swap.
-			slot.x = -slot.x
-		out.push_back(position + slot.rotated(ang))
-	return out
+	return SoldierSlotsLaidOut.laid_out(slots, _formation_mirror_x, ang, position)
 
 
 ## The file count (frontage) UNDER THE CURRENT formation_mode, for `count` soldiers.
@@ -15030,8 +14979,9 @@ func to_snapshot_dict() -> Dictionary:
 		"shatter_strength_frac": shatter_strength_frac,
 		"rally_morale_threshold": rally_morale_threshold,
 		"flanking_maneuver_wrap_files": flanking_maneuver_wrap_files,
-		"flanking_maneuver_cooldown_ticks": flanking_maneuver_cooldown_ticks,
-		"flanking_maneuver_hysteresis": flanking_maneuver_hysteresis,
+		"ranks_word_in": _ranks_word_in,
+		"width_word": _width_word,
+		"width_word_in": _width_word_in,
 
 		# Unit references, resolved by uid after every unit in the snapshot is restored.
 		"target_enemy_uid": target_enemy.uid if is_instance_valid(target_enemy) else -1,
@@ -15434,8 +15384,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	shatter_strength_frac = float(d.get("shatter_strength_frac", shatter_strength_frac))
 	rally_morale_threshold = float(d.get("rally_morale_threshold", rally_morale_threshold))
 	flanking_maneuver_wrap_files = int(d.get("flanking_maneuver_wrap_files", flanking_maneuver_wrap_files))
-	flanking_maneuver_cooldown_ticks = int(d.get("flanking_maneuver_cooldown_ticks", flanking_maneuver_cooldown_ticks))
-	flanking_maneuver_hysteresis = int(d.get("flanking_maneuver_hysteresis", flanking_maneuver_hysteresis))
+	_ranks_word_in = float(d.get("ranks_word_in", OfficersWord.NONE))
+	_width_word = int(d.get("width_word", 0))
+	_width_word_in = float(d.get("width_word_in", OfficersWord.NONE))
 
 	var restored: Array[Order] = []
 	for od in d.get("orders", []):

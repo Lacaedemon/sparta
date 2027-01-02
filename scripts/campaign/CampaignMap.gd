@@ -588,6 +588,8 @@ func _announce(result: Dictionary) -> void:
 		notes.append("%s march" % march)
 	if result.get("seconds", 0.0) > 0.0:
 		notes.append("%d min battle" % maxi(1, roundi(result["seconds"] / 60.0)))
+	if result.get("led", "") != "":
+		notes.append(result["led"])
 	if not notes.is_empty():
 		text += " (%s)" % ", ".join(notes)
 	_hud.flash(text)

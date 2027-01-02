@@ -38,8 +38,8 @@ static var active: bool = false
 static var pending: Dictionary = {}
 
 # Outcome the campaign applies (CampaignState.resolve_attack): {attacker_won, attacker,
-# defender, seconds}: the regiments each side has left, and how long it took. Empty until the
-# battle ends.
+# defender, seconds, led}: the regiments each side has left, how long it took, and who led the
+# player's army (WhoLed.story). Empty until the battle ends.
 static var result: Dictionary = {}
 
 # CampaignState.snapshot() taken before the fight, restored when control returns so

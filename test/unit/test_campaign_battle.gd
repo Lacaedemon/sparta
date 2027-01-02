@@ -32,6 +32,18 @@ func test_the_players_general_leads_from_the_start_if_so_chosen() -> void:
 	assert_eq(OwnGeneral.led(ours), ours.slice(1), "and an order takes one back")
 
 
+func test_the_result_says_who_led() -> void:
+	CampaignBattle.general_leads = true
+	var battle: Node = await _battle()
+	for i in 20:
+		await get_tree().physics_frame
+	battle._tick = 120 * Replay.PHYSICS_TPS
+	battle.enqueue_order([battle._team_units(0)[0].uid], Vector2(300, 300), -1)
+	battle._run_player_delegated_ai()
+	battle._report_campaign_result("Victory!")
+	assert_eq(CampaignBattle.result["led"], "led by your general until you stepped in after 2 min")
+
+
 func test_a_replay_waits_for_the_hand_over_in_its_recording() -> void:
 	var battle: Node = await _battle()
 	Replay.mode = Replay.Mode.PLAYBACK

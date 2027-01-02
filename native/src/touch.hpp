@@ -6,9 +6,14 @@
 
 namespace sparta {
 
-// PushBackRoundoff.at, for where man `i` stood (PushBackTouch._roundoff).
+// PushBackRoundoff.at
+inline double roundoff_at(const Crowd &c, const Vector2 &p) {
+	return c.k.roundoff * maxf(1.0, len(p));
+}
+
+// PushBackTouch._roundoff: for where man `i` stood.
 inline double roundoff(const Crowd &c, int i) {
-	return c.k.roundoff * maxf(1.0, len(c.start[i]));
+	return roundoff_at(c, c.start[i]);
 }
 
 // PushBackTouch
@@ -17,6 +22,12 @@ inline double touch(const Crowd &c, int i, int j) {
 		return c.group_touch[c.group[i]];
 	}
 	return static_cast<double>(c.radius[i]) + c.radius[j];
+}
+
+inline bool touching(const Crowd &c, int i, int j) {
+	const double d = dist(c.pos[i], c.pos[j]);
+	const double near = roundoff(c, i) + roundoff(c, j);
+	return d > near && d <= touch(c, i, j) + near;
 }
 
 inline Vector2 stood(const Crowd &c, int i, int j) {
@@ -40,6 +51,12 @@ inline double excess(const Crowd &c, int i, int j) {
 		return 0.0;
 	}
 	return minf(d0, t) - dist(c.pos[i], stood(c, i, j));
+}
+
+// PushBackBrake._pull_up
+inline double pull_up(double brake, double delta, double room) {
+	const double half = 0.5 * brake * delta;
+	return half + std::sqrt(half * half + 2.0 * brake * room);
 }
 
 // PushBackDoubt

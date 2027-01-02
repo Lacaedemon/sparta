@@ -1,0 +1,233 @@
+{
+ "_comment": "Foot wait behind friends who fight, and go in when ordered. Our first block (uid 0, 72 swordsmen) and the second behind it (uid 1, 48) are both sent at a block of 84 swordsmen (uid 2), to the east. The first fights him, and the second halts a rank's distance behind it in its ranks. At tick 1000 the player has the second press in with Alt+I, and its men go in among the first block's. In the ranks that wait nobody stands among the first block's men at tick 1000 on seeds 0 to 4, with 13 to 17 wu between the two blocks. At tick 1400 from 23 to 42 of them do.",
+ "seed": "259401",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   1500,
+   1000
+  ],
+  "terrain": []
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 640,
+   "y": 500,
+   "zoom": 1.25
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 600,
+   "y": 500,
+   "count": 72,
+   "frontage": 12,
+   "facing": [
+    1,
+    0
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 390,
+   "y": 500,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    1,
+    0
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 880,
+   "y": 500,
+   "count": 84,
+   "frontage": 14,
+   "facing": [
+    -1,
+    0
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 12,
+   "click": [
+    600,
+    500
+   ]
+  },
+  {
+   "tick": 20,
+   "rmb_click": [
+    880,
+    500
+   ]
+  },
+  {
+   "tick": 34,
+   "click": [
+    390,
+    500
+   ]
+  },
+  {
+   "tick": 42,
+   "rmb_click": [
+    880,
+    500
+   ]
+  },
+  {
+   "tick": 1000,
+   "key": "I",
+   "alt": true
+  }
+ ],
+ "state": [
+  20,
+  40,
+  60,
+  80,
+  100,
+  120,
+  140,
+  160,
+  180,
+  200,
+  220,
+  240,
+  260,
+  280,
+  300,
+  320,
+  340,
+  360,
+  380,
+  400,
+  420,
+  440,
+  460,
+  480,
+  500,
+  520,
+  540,
+  560,
+  580,
+  600,
+  620,
+  640,
+  660,
+  680,
+  700,
+  720,
+  740,
+  760,
+  780,
+  800,
+  820,
+  840,
+  860,
+  880,
+  900,
+  920,
+  940,
+  960,
+  980,
+  1000,
+  1020,
+  1040,
+  1060,
+  1080,
+  1100,
+  1120,
+  1140,
+  1160,
+  1180,
+  1200,
+  1220,
+  1240,
+  1260,
+  1280,
+  1300,
+  1320,
+  1340,
+  1360,
+  1380,
+  1400
+ ],
+ "expect": [
+  {
+   "tick": 20,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    390,
+    500
+   ],
+   "tol": 2
+  },
+  {
+   "tick": 60,
+   "uid": 1,
+   "field": "target_enemy_uid",
+   "value": 2
+  },
+  {
+   "tick": 500,
+   "uid": 1,
+   "field": "current_speed",
+   "min": 15
+  },
+  {
+   "tick": 700,
+   "uid": 0,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 800,
+   "uid": 1,
+   "field": "current_speed",
+   "max": 5
+  },
+  {
+   "tick": 1000,
+   "uid": 1,
+   "field": "current_speed",
+   "max": 5
+  },
+  {
+   "tick": 1000,
+   "uid": 1,
+   "field": "position",
+   "max": [
+    700,
+    null
+   ]
+  },
+  {
+   "tick": 1400,
+   "uid": 1,
+   "field": "position",
+   "min": [
+    740,
+    null
+   ]
+  }
+ ],
+ "defect_exemptions": {
+  "follow_error": {
+   "uids": [
+    1
+   ],
+   "reason": "This is what the clip shows: ordered in, the men go through the first block's files one by one, and their own files come apart. It reads 16.1 to 18.4 wu on seeds 0 to 4 against 13.5, and only after the order of tick 1000."
+  }
+ }
+}

@@ -154,6 +154,7 @@ script under `demos/inputs/`:
   (`demos/inputs/rider-carries-the-order.json` uses one).
   `general_stands` says where both generals are: `behind` the army (the default), or in the front rank on the `right` or in the `centre`
   (`demos/inputs/orders-from-the-centre-2263.json`).
+  A list of two says it for each side, team 0 first (`demos/inputs/a-general-on-each-wing-2263.json`).
   A unit the general is with has `"has_general": true` in the state dump, and an `expect` can ask for it.
 
   - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
@@ -387,7 +388,7 @@ script under `demos/inputs/`:
     (`0` their own camp edge, `1` the nearest friends, `2`, the default, every man makes up his own mind).
     See `demos/inputs/each-man-his-own-flight-1997.json`.
 
-  - `behind_the_fight` (optional) -- what the unit, if horse, does on its way to a foe behind friends
+  - `behind_the_fight` (optional) -- what the unit does on its way to a foe behind friends
     already fighting, as the int value of `BehindTheFight.Way`
     (`0` halts a rank's distance behind them, `1` presses on into their rear).
 

@@ -1,0 +1,25 @@
+{
+	"_comment": "Seventy-two infantry stand with a rock face close behind them, and thirty-six horse ride at them and come up against them. From about tick 670 on, a few men at a time are held fast by a foe's body against theirs, and a man held fast stops the comrades who press on him from behind. That is what the optional C++ library (native/README.md) also carries out, with two rules beside it: how two comrades who run into each other go on, and that no blow carries a man off the field.",
+	"seed": "249107",
+	"all_teams_control": true,
+	"map": {"field": [1500, 900], "terrain": [{"rect": [330, 250, 110, 420], "type": "hill", "kind": "block"}]},
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 492, "y": 460, "count": 72, "frontage": 18, "facing": [1, 0]},
+		{"team": 1, "type": "Cavalry", "x": 1000, "y": 460, "count": 36, "frontage": 9, "facing": [-1, 0]}
+	],
+	"camera": [
+		{"tick": 0, "x": 560, "y": 460, "zoom": 1.6}
+	],
+	"steps": [
+		{"tick": 6, "click": [492, 460]},
+		{"tick": 10, "key": "H", "ctrl": true},
+		{"tick": 18, "click": [1000, 460]},
+		{"tick": 26, "rmb_click": [492, 460]},
+		{"tick": 32, "key": "Escape"}
+	],
+	"expect": [
+		{"tick": 8, "uid": 0, "field": "position", "value": [492, 460]},
+		{"tick": 8, "uid": 1, "field": "position", "value": [1000, 460]}
+	],
+	"state": [8, 240, 480, 720, 900]
+}

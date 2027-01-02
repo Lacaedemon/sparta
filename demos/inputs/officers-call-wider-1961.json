@@ -1,0 +1,160 @@
+{
+  "_comment": "An officer orders his line wider, and the men go when they have heard him. Two regiments of swordsmen (uid 0, 8 files; uid 1, 12 files) are under Flanking maneuver (Ctrl+F6), and a line of 9 files comes at each. Each officer wants 13 files, 4 more than the foe he fights. He calls for them once the lines meet, and his men step out half a second later: five more files in uid 0, one more in uid 1. One file is enough to order.",
+  "seed": "19613",
+  "map": {
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 420,
+      "y": 380,
+      "count": 96,
+      "frontage": 8
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 960,
+      "y": 400,
+      "count": 96,
+      "frontage": 12
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 420,
+      "y": 690,
+      "count": 63,
+      "frontage": 9
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 960,
+      "y": 690,
+      "count": 63,
+      "frontage": 9
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 690,
+      "y": 540,
+      "zoom": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "tick": 5,
+      "click": [
+        420,
+        380
+      ]
+    },
+    {
+      "tick": 10,
+      "key": "F6",
+      "ctrl": true
+    },
+    {
+      "tick": 20,
+      "click": [
+        960,
+        400
+      ]
+    },
+    {
+      "tick": 25,
+      "key": "F6",
+      "ctrl": true
+    },
+    {
+      "tick": 35,
+      "click": [
+        690,
+        200
+      ]
+    }
+  ],
+  "state": [
+    30,
+    100,
+    150,
+    200,
+    250,
+    300,
+    350,
+    400,
+    450,
+    500,
+    550,
+    600,
+    650,
+    700
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        420,
+        380
+      ]
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        960,
+        400
+      ]
+    },
+    {
+      "tick": 30,
+      "uid": 0,
+      "field": "frontage",
+      "value": 8
+    },
+    {
+      "tick": 30,
+      "uid": 1,
+      "field": "frontage",
+      "value": 12
+    },
+    {
+      "tick": [
+        40,
+        650
+      ],
+      "uid": 0,
+      "field": "order_mode",
+      "value": "Flanking maneuver"
+    },
+    {
+      "tick": [
+        40,
+        650
+      ],
+      "uid": 1,
+      "field": "order_mode",
+      "value": "Flanking maneuver"
+    },
+    {
+      "tick": 650,
+      "uid": 0,
+      "field": "frontage",
+      "value": 13
+    },
+    {
+      "tick": 650,
+      "uid": 1,
+      "field": "frontage",
+      "value": 13
+    }
+  ]
+}

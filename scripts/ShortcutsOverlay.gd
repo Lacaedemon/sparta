@@ -23,6 +23,7 @@ const _ROWS: Array = [
 	["Form up in selection order", "Shift + RMB + drag"],
 	["Add waypoint", "Shift + RMB"],
 	["Units sent off together: march in line / each at its own pace", "Alt+L"],
+	["Press in among friends who fight / wait behind them", "Alt+I"],
 	["Next order waits for the signal (arm)", "Alt+G"],
 	["Give the signal (to all who wait, if none is selected)", "Alt+Shift+G"],
 	["Your general takes command (of the selected, or of all), or gives it back", "Ctrl+Shift+G"],
