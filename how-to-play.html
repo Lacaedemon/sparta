@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-f1620455ee3469612bd983a81cc55867.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-90844dec286a5b0640a11a8868529adb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -2236,7 +2236,27 @@ Table&nbsp;3: The campaign clock’s controls. Time pauses on its own when a cam
 </div>
 <p>Speed changes how fast the days pass, never what happens in them, so the same moves play out identically at 1x and at 8x.</p>
 <p><strong>A battle takes time.</strong> The whole world waits while you fight one. When you return, the clock goes on by as long as the battle lasted: a battle of six minutes costs every realm six minutes, so “Day 1, 00:00” becomes “Day 1, 00:06”. Battles settled on the map are charged in the same way, your rivals’ among them.</p>
-<p>Turn order still decides who moves: the clock is the timeline the campaign layer’s later phases hang march times, supply, and truce expiry on, so for now it counts the days your war has run rather than pacing it.</p>
+<p>Unless you choose real time (next), turn order decides who moves, and the clock only counts the days your war has run.</p>
+<p><strong>Armies that march in real time.</strong> Switch on <strong>Armies march in real time</strong> at the left of the map, and there are no more turns. It is off by default, and you can change it whenever none of the armies is on the march.</p>
+<ul>
+<li>Click an army of yours and then a province beside it, and the army sets out. It is on the road for days: 22 km a day on foot with its baggage, 40 km if it is all cavalry. You see it go as an arrowhead with its strength beside it.</li>
+<li>Press <kbd>Space</kbd> or <strong>Resume</strong> to let time run. You can give orders while it is paused.</li>
+<li>All sides move at the same time. Two armies at war who meet on one road fight where they meet, with no river and no defended ground between them.</li>
+<li>Click an army of yours on the road to turn it back.</li>
+<li>A beaten army goes back the way it came, and needs the days for it.</li>
+<li>While your army is away its province stands empty, for whoever marches in.</li>
+<li>Every ten days each side raises new men, its armies in camp get back some of their morale, and truces run down, as they do at the end of a turn.</li>
+</ul>
+<div id="fig-campaign-real-time" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-campaign-real-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="media/campaign-real-time.png" class="img-fluid figure-img" width="700">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-campaign-real-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;88: Armies on the march in real time. The dashed line is the road that each has still to go.
+</figcaption>
+</figure>
+</div>
 <p><strong>Distances.</strong> Each campaign map carries a ground scale — so many metres to the map unit — rather than being measured in bare pixels, so a completed move reports how far the army marched — “Reinforced Cisalpina. (311.3 km march)” — in the same metric units the battlefield’s scale bar uses.</p>
 <p><strong>Deployment distance.</strong> A province’s data may declare how far apart the two armies deploy when a fight over it is fought out in the tactical battle. A clash over an open plain can open wider than the standard 18 m between the front ranks, so both armies start as far-tier marks and march before they fight. A province that declares nothing opens at the standard distance. See <a href="./tactics.html#deployment-distance">Deployment distance</a> in the tactics guide.</p>
 <p><strong>The ground of a province.</strong> Some provinces say under their name what country they are: woods, marsh, hills or open country. A battle fought there is fought on such ground, and the same province has the same ground every time. A province that says nothing has the standard battlefield. See <a href="./tactics.html#the-ground-of-a-province">The ground of a province</a> in the tactics guide.</p>
@@ -2248,7 +2268,7 @@ Table&nbsp;3: The campaign clock’s controls. Time pauses on its own when a cam
 <img src="media/campaign-fog.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-campaign-fog-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;88: The campaign map with the fog of war on. Provinces beside your armies are in full color, remembered ones are dulled, and gray ones have never been seen.
+Figure&nbsp;89: The campaign map with the fog of war on. Provinces beside your armies are in full color, remembered ones are dulled, and gray ones have never been seen.
 </figcaption>
 </figure>
 </div>
