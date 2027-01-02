@@ -5,6 +5,7 @@ extends GutTest
 
 func after_each() -> void:
 	Replay.forced_seed = -1
+	Replay.mode = Replay.Mode.IDLE
 
 
 ## A battle of `scenario` whose enemy stands still, stepped once.
@@ -63,6 +64,19 @@ func test_the_key_hands_him_only_those_selected() -> void:
 	battle.get_node("SelectionManager")._select(chosen)
 	_press(battle)
 	assert_eq(OwnGeneral.led(_ours(battle)), [chosen])
+
+
+func test_the_key_does_nothing_in_a_replay_or_with_nobody_left() -> void:
+	var battle: Node = _battle(_army())
+	Replay.mode = Replay.Mode.PLAYBACK
+	_press(battle)
+	assert_eq(OwnGeneral.led(_ours(battle)).size(), 0, "a replay keeps to what was done")
+	Replay.mode = Replay.Mode.IDLE
+	for u: Unit in _ours(battle):
+		u.remove_from_group("units")
+	battle.get_node("HUD").flash_message("")
+	_press(battle)
+	assert_ne(battle.get_node("HUD")._flash_label.text, "Your general takes command", "nobody to hand over")
 
 
 func test_he_sends_the_horse_round_while_the_foot_goes_forward() -> void:
