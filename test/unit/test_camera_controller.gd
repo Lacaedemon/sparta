@@ -172,3 +172,28 @@ func test_input_yields_while_a_presentation_track_drives_the_camera() -> void:
 	# Restore the shared Replay autoload so other tests see a clean state.
 	Replay._camera_track = []
 	Replay.reset()
+
+
+## The engine hands a frame more of the battle's time when it is watched fast, but the player pans alike.
+func test_panning_keeps_its_speed_whatever_the_battle_runs_at() -> void:
+	var cam = _make_camera()
+	var press := InputEventKey.new()
+	press.keycode = KEY_D
+	press.physical_keycode = KEY_D
+	press.pressed = true
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
+	var went: Array[Vector2] = []
+	for share: float in [1.0, 4.0, 0.25]:
+		Engine.time_scale = share
+		cam.position = Vector2(800, 500)
+		cam._process(0.1 * share)
+		went.append(cam.position)
+	Engine.time_scale = 1.0
+	var let_go := press.duplicate()
+	let_go.pressed = false
+	Input.parse_input_event(let_go)
+	Input.flush_buffered_events()
+	assert_gt(went[0].x, 800.0, "the key pans")
+	for at: Vector2 in went:
+		assert_lt(at.distance_to(went[0]), 0.01)

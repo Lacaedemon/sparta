@@ -12,8 +12,8 @@
 #     SPARTA_DUMP_CLIPS. The catalog is the project tree's own, falling back to this
 #     repo's when the tree predates it (the rule dump-demo-states.sh follows). Clips go
 #     longest-processing-time-first to the lightest shard (ties to the lower index, then
-#     by name), weighing each clip by the physics ticks it covers (max_frames * 60 /
-#     fixed_fps), which is what a headless fixed-fps dump spends its time on. The split is
+#     by name), weighing each clip by the physics ticks it covers (demo_clip_ticks),
+#     which is what a headless fixed-fps dump spends its time on. The split is
 #     deterministic and covers every clip exactly once. A shard past the clip count gets
 #     an empty list: the caller must skip the dump then, since an empty
 #     SPARTA_DUMP_CLIPS means the WHOLE catalog.
@@ -45,6 +45,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+# shellcheck source=../lib/demo-clip-ticks.sh
+. "$REPO_ROOT/tools/lib/demo-clip-ticks.sh"
 
 usage() {
   echo "usage: $0 clips <project-dir> <shard-index> <shard-count>" >&2
@@ -68,8 +70,8 @@ shard_clips() {
     # shellcheck disable=SC1090
     . "$catalog"
     for spec in "${DEMOS[@]}"; do
-      IFS='|' read -r name _source fps frames _rest <<<"$spec"
-      printf '%s\t%s\n' "$name" $(( frames * 60 / fps ))
+      IFS='|' read -r name source fps frames _rest <<<"$spec"
+      printf '%s\t%s\n' "$name" "$(demo_clip_ticks "$project" "$source" "$fps" "$frames")"
     done
   ) \
     | LC_ALL=C sort -t "$(printf '\t')" -k2,2nr -k1,1 \

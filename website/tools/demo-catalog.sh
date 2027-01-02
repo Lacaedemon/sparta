@@ -8,7 +8,8 @@
 # type is "replay" (default, DemoRunner.tscn) or "input" (DemoInputRecorder.tscn).
 # Replays may be seed-only auto-battles or scripted scenarios with hand-authored orders.
 # A clip covers max_frames * (60 / fixed_fps) physics ticks (fixed_fps sets the VIDEO
-# frame rate; physics always runs 60 ticks/s — see demos/README.md).
+# frame rate, and the battle runs 60 ticks for each second of film; see demos/README.md).
+# A script that runs the battle faster (F8) states how far it goes, as "covers_ticks".
 DEMOS=(
   "showcase|demos/showcase.json|30|650|800|replay"
   "clash|demos/clash.json|30|240|640|replay"
@@ -148,6 +149,7 @@ DEMOS=(
   "move_cancel_on_engagement|demos/inputs/move-cancels-on-engagement.json|30|250|640|input"
   "phalanx_holds_ranks|demos/inputs/phalanx-holds-its-ranks.json|30|280|720|input"
   "slow_motion|demos/inputs/slow-motion.json|30|320|640|input"
+  "fast_forward|demos/inputs/fast-forward-605.json|30|300|720|input"
   "disengage_sacrifice_rearguard|demos/inputs/disengage-with-sacrifice-rearguard.json|30|150|640|input"
   "disengaged_march_through_contact|demos/inputs/disengaged-march-through-contact.json|30|210|720|input"
   "position_with_its_men|demos/inputs/position-with-its-men-2058.json|30|450|720|input"

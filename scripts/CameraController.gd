@@ -72,7 +72,8 @@ func _process(delta: float) -> void:
 
 	if dir != Vector2.ZERO:
 		# Pan faster when zoomed out so it feels consistent.
-		position += dir.normalized() * pan_speed * delta / zoom.x
+		# The engine's delta follows the battle's speed; the player's eye does not.
+		position += dir.normalized() * pan_speed * delta / Engine.time_scale / zoom.x
 		_clamp_position()
 
 
