@@ -742,9 +742,15 @@ func _ready() -> void:
 		spawn_line_ys = widened["spawn_lines"]
 	if Replay.mode != Replay.Mode.PLAYBACK:
 		_find_places()   # before the map is published below, since a large army makes the field grow
+		if CampaignBattle.active and CampaignBattle.pending.has("river") and rivers.is_empty():
+			rivers.assign(RiverMap.parse([BorderRiver.entry(CampaignBattle.pending["river"],
+					int(CampaignBattle.pending["river_seed"]), field, spawn_line_ys)])["rivers"])
+			if country == "":
+				country = "open"   # the standard battlefield's own rock would lie in the water
 		if country != "":
-			terrain = Country.lay(country, country_seed, field, spawn_line_ys)
-			rises = Country.rises(country, country_seed, field, spawn_line_ys)
+			var ground: Dictionary = BorderRiver.country_by(rivers, country, country_seed, field, spawn_line_ys)
+			terrain = ground["terrain"]
+			rises.assign(ground["rises"])
 
 	# The main menu's "All-Teams Control" button requests all-teams control across the scene
 	# swap the same way ParadeGround does below. Same replay-playback exclusion for the

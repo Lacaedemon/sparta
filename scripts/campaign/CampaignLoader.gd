@@ -35,6 +35,9 @@ extends RefCounted
 ##     "peace": [[factionA, factionB], ...],   # optional; pairs that start at peace.
 ##                                              # A 3rd element sets an initial truce in
 ##                                              # turns: [factionA, factionB, truceTurns].
+##     "rivers": [{"name", "between": [[id, id], ...], "course": [[x,y],...]}, ...],
+##                                              # optional; rivers that part provinces, and may
+##                                              # give their own figures (BorderRiver)
 ##     "ticks_per_day": 24,                    # optional; campaign clock ticks in one
 ##                                              # campaign day. Positive integer.
 ##     "metres_per_unit": 800.0,               # optional; ground metres one map-plane
@@ -223,6 +226,12 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 						+ "Set \"one_way\": true on province %d if that's intentional; otherwise it's likely a typo.")
 						% [prov["id"], n, n, prov["id"], prov["id"]])
 
+	# Optional rivers between provinces, which a battle over that border is then fought across.
+	var river_error: String = BorderRiver.error_in(raw.get("rivers", []), adj_index)
+	if river_error != "":
+		push_warning("Campaign map: " + river_error)
+		return {}
+
 	# Optional initial diplomacy: pairs of faction indices that start at peace,
 	# with an optional third element giving an initial truce length in turns.
 	# Validated here so a typo is caught at load time rather than silently ignored.
@@ -298,6 +307,7 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 	return {
 		"name": str(raw.get("name", "Campaign")),
 		"blurb": str(raw.get("blurb", "")),
+		"rivers": raw.get("rivers", []),
 		"faction_names": faction_names,
 		"faction_colors": faction_colors,
 		"provinces": provinces,

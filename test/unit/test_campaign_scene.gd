@@ -217,8 +217,6 @@ func test_contested_attack_launches_battle_not_auto_resolve() -> void:
 	assert_eq(CampaignBattle.pending["defender"], map._state.regiments_of(6), "and the defending one")
 	assert_eq(CampaignBattle.pending["attacker"].size(), 5, "regiment by regiment")
 	assert_false(CampaignBattle.snapshot.is_empty(), "the pre-battle state is snapshotted")
-	assert_false(CampaignBattle.pending.has("deployment_gap_m"),
-			"Helvetia declares no deployment gap, so the clash leaves the battle at its default")
 
 
 func test_capture_clash_carries_the_defended_province_deployment_gap() -> void:
@@ -243,6 +241,19 @@ func test_capture_clash_carries_the_country_of_the_defended_province() -> void:
 	assert_eq(CampaignBattle.pending["country_seed"], Country.seed_of("Gallic War", 6))
 	map._capture_clash(0, 1)
 	assert_false(CampaignBattle.pending.has("country"), "Aquitania declares none")
+
+
+func test_capture_clash_carries_the_river_between_the_two_provinces() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	map._capture_clash(0, 6)
+	assert_eq(CampaignBattle.pending["river"]["name"], "Rhone", "between the Province and the Helvetii")
+	assert_eq(CampaignBattle.pending["river_seed"], BorderRiver.seed_of("Gallic War", 6, 0))
+	assert_almost_eq(CampaignBattle.pending["deployment_gap_m"], BorderRiver.gap_m(CampaignBattle.pending["river"]), 0.001)
+	map._capture_clash(0, 1)
+	assert_false(CampaignBattle.pending.has("river"), "none parts the Province from Aquitania")
+	assert_false(CampaignBattle.pending.has("deployment_gap_m"),
+			"Aquitania declares no deployment gap, so the clash leaves the battle at its default")
 
 
 func test_resume_applies_won_battle_result() -> void:

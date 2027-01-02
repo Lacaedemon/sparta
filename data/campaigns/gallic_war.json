@@ -13,6 +13,13 @@
     { "name": "Ariovistus", "trait": "normal" }
   ],
   "peace": [[0, 2], [1, 2]],
+  "_rivers": "Caesar, Gallic War 1.1 and 1.2: the Garonne parts the Gauls from the Aquitani, the Marne and the Seine part them from the Belgae, the Rhine parts the Germans from the Belgae and the Helvetii, and the Rhone parts the Helvetii from the Roman province. He says the Rhone could be forded in some places (1.6). He bridged the Rhine (4.17); the fords there are this map's simplification.",
+  "rivers": [
+    { "name": "Garonne", "between": [[1, 2]], "course": [[392, 320], [392, 385], [410, 420], [428, 480], [434, 560]] },
+    { "name": "Seine and Marne", "between": [[2, 3]], "course": [[420, 285], [500, 282], [600, 280], [690, 285]] },
+    { "name": "Rhine", "between": [[3, 7], [6, 7]], "course": [[768, 110], [757, 200], [775, 240], [790, 291], [850, 291], [950, 285]] },
+    { "name": "Rhone", "between": [[0, 6]], "course": [[790, 475], [730, 470], [690, 490], [700, 560]] }
+  ],
   "provinces": [
     { "id": 0, "name": "Narbonensis", "owner": 0, "army": 5, "adj": [1, 2, 5, 6],
       "label": [560, 565],

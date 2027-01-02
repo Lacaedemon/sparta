@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/over-the-garonne-604.json",
+  "caption": "Aquitania and Celtica are parted by the Garonne, so a battle between them is fought across it. The foot wade the nearer ford toward the men who hold the other bank, while the horse go over by the second ford and come in on their flank.",
+  "fixed_fps": 30,
+  "max_frames": 1470,
+  "fps": 15,
+  "width": 720
+}

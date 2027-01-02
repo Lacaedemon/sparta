@@ -1,0 +1,12 @@
+{
+  "_comment": "What a river between two campaign provinces is like where an army can force its way over (scripts/campaign/BorderRiver.gd). A map may give a river its own figure for any key here. All lengths are metres. The channel is narrowed to the size of a battle, as the real rivers are far wider. width_m is the whole channel with its banks; each ford is ford_width_m long along the stream, so that a troop of horse can go over in ranks, its depth drawn from ford_depth_m (between the knee and the hip); one ford lies in every ford_every_m of the stream. stand_off_m is how far from the water each army draws up. All of these are the sim's own choices, not measurements.",
+  "width_m": 12.0,
+  "depth_m": 1.7,
+  "bank_rise_m": 0.2,
+  "bank_run_m": 1.0,
+  "shelf_m": 3.9,
+  "ford_width_m": 24.0,
+  "ford_depth_m": [0.4, 0.8],
+  "ford_every_m": 40.0,
+  "stand_off_m": 16.0
+}
