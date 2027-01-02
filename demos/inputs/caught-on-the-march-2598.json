@@ -1,5 +1,5 @@
 {
- "_comment": "A regiment attacked on the march turns and fights, then marches on. Ours (uid 0, 60 swordsmen) marches east along y 420. A foe (uid 1, 30 swordsmen of low spirits) is sent at its right flank from the south, and is there by tick 700. Ours turns to face him, and keeps its order. He breaks by tick 1400, and it goes on along its road.",
+ "_comment": "A regiment attacked on the march turns and fights, then marches on. Ours (uid 0, 60 swordsmen) marches east along y 420. A foe (uid 1, 30 swordsmen of low spirits) is sent at its right flank from the south, and is there by tick 700. Ours turns to face him, and keeps its order. He breaks between ticks 1300 and 1500, and it goes on along its road.",
  "seed": "259801",
  "all_teams_control": true,
  "map": {
@@ -208,7 +208,7 @@
    "tol": 0.25
   },
   {
-   "tick": 1440,
+   "tick": 1580,
    "uid": 1,
    "field": "state",
    "value": "ROUTING"
