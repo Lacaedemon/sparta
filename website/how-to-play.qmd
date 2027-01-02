@@ -2584,6 +2584,7 @@ The line at the bottom of the map tells you how many joined your armies.
 With **My general leads my battles** on, your own general commands from the first moment of a battle you fight out.
 An order to a unit takes that unit back from him (see [Tactics](tactics.qmd#your-general-takes-command)).
 The switch keeps its setting from one battle to the next.
+The message on the map after a battle says who led it: you, your general, or one of you until the other stepped in, and when.
 
 With **Auto-resolve battles** on, and whenever an AI faction is the one to attack, the battle is
 settled on the map.
