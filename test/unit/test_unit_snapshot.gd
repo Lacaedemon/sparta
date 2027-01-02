@@ -490,8 +490,8 @@ func test_spawn_role_tunables_and_late_state_round_trip() -> void:
 		"_combat_wheel_rate": -0.375, "_combat_wheel_offset": 0.625,
 		"_combat_wheel_last_offset": 0.875, "_combat_wheel_behind": true, "_combat_wheel_enemy_uid": 7,
 		"_combat_wheel_bearing": -1.25,
-		"flanking_maneuver_wrap_files": 6, "flanking_maneuver_cooldown_ticks": 90,
-		"flanking_maneuver_hysteresis": 3,
+		"flanking_maneuver_wrap_files": 6,
+		"_ranks_word_in": 0.3, "_width_word": 9, "_width_word_in": 0.2,
 	}
 	var original := _sample_unit()
 	var fresh := Unit.new()
@@ -528,7 +528,8 @@ func test_newly_captured_fields_default_for_older_snapshots() -> void:
 		"combat_wheel_ticks_ago": "_combat_wheel_tick",
 		"combat_wheel_last_offset": "_combat_wheel_last_offset", "combat_wheel_behind": "_combat_wheel_behind",
 		"combat_wheel_enemy_uid": "_combat_wheel_enemy_uid", "combat_wheel_bearing": "_combat_wheel_bearing",
-		"cycle_foe_uid": "_cycle_foe_uid",
+		"cycle_foe_uid": "_cycle_foe_uid", "ranks_word_in": "_ranks_word_in",
+		"width_word": "_width_word", "width_word_in": "_width_word_in",
 	}
 	for tunable in ["order_clear_step", "order_clear_tolerance", "formed_turn_tracking_frac",
 			"melee_press_fraction", "routing_melee_press_fraction", "disengage_step_distance",
@@ -539,8 +540,7 @@ func test_newly_captured_fields_default_for_older_snapshots() -> void:
 			"horse_pursuit", "cornered", "melee_front_line_scale",
 			"melee_front_line_min_cos",
 			"melee_side_contact_max_cos", "interior_strike_margin",
-			"combat_reface_snap_turn", "flanking_maneuver_wrap_files",
-			"flanking_maneuver_cooldown_ticks", "flanking_maneuver_hysteresis"]:
+			"combat_reface_snap_turn", "flanking_maneuver_wrap_files"]:
 		fields[tunable] = tunable
 	for key in fields:
 		d.erase(key)
