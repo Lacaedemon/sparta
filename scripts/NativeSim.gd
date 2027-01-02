@@ -47,6 +47,9 @@ static func push_back() -> RefCounted:
 		return null
 	var passes: RefCounted = ClassDB.instantiate(PUSH_BACK)
 	passes.configure(SoldierPushBack.COINCIDENT, SoldierPushBack.ROUNDOFF, SoldierBodies.REST_SPEED)
+	passes.configure_blows(SoldierCombat.STATIC_FRICTION_VELOCITY_GATE, SoldierCombat.STATIC_FRICTION_THRESHOLD,
+			SoldierCombat.FRICTION_BRACING_MULTIPLIER, SoldierCombat.KNOCKBACK_SPEED_MAX,
+			GaitLimits.FLEE_SPEED_MULTIPLIER)
 	return passes
 
 

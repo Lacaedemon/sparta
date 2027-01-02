@@ -58,12 +58,6 @@ void look_ahead(const Crowd &c, double delta, const Grid &grid, double longest, 
 	}
 }
 
-// PushBackBrake._pull_up
-double pull_up(double brake, double delta, double room) {
-	const double half = 0.5 * brake * delta;
-	return half + std::sqrt(half * half + 2.0 * brake * room);
-}
-
 // PushBackBrake._brake_meet
 double brake_meet(const Crowd &c, int m, int o) {
 	const Vector2 apart = c.start[m] - c.start[o];
