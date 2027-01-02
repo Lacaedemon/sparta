@@ -99,6 +99,13 @@ func test_the_general_lends_one_he_can_spare_and_then_no_more() -> void:
 	assert_eq(_led(battle), [200, 500], "the one he lent stays the player's")
 
 
+func test_a_bolder_general_lends_more() -> void:
+	var battle: Node = await _battle(YourCommand.Part.LEFT, [_foe(300, 40)])
+	battle.your_command.least_odds = 0.5
+	battle.enqueue_order([_at(battle, 800).uid, _at(battle, 500).uid], Vector2(1200, 600), -1)
+	assert_eq(_led(battle), [200], "24 men are enough against 40 for him")
+
+
 func test_he_lends_his_reserve_but_not_one_that_fights() -> void:
 	var battle: Node = await _battle(YourCommand.Part.LEFT, [_foe(300, 60), _foe(700, 60)])
 	var unit: Unit = _at(battle, 500)

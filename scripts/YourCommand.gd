@@ -18,9 +18,10 @@ const LABELS := {
 }
 const NAMES := {"all": Part.ALL, "left": Part.LEFT, "centre": Part.CENTRE, "right": Part.RIGHT}
 
-const LEAST_ODDS := 1.0   # estimate: men he keeps to each foe before them
+const LEAST_ODDS := 1.0   # estimate: the usual least_odds
 
 var his: Dictionary = {}   # the uids of those the general had from the start
+var least_odds: float = LEAST_ODDS   # how many men he keeps to each foe before them, if he is to lend a unit
 
 
 ## Those of `units` in `part` of their line, as its men see left and right. The wings are a third each, to the
@@ -59,7 +60,8 @@ func granted(asked: Array, units: Array, reserve: Array, foes: Array, say: Calla
 			out.append(u)
 			continue
 		var rest: Array = kept.filter(func(v: Unit) -> bool: return v != u)
-		var why: String = refusal(u, rest, units.filter(func(v: Unit) -> bool: return not kept.has(v)), reserve, foes)
+		var why: String = refusal(u, rest, units.filter(func(v: Unit) -> bool: return not kept.has(v)),
+				reserve, foes, least_odds)
 		if why == "":
 			kept = rest
 			out.append(u)
@@ -72,14 +74,14 @@ func granted(asked: Array, units: Array, reserve: Array, foes: Array, say: Calla
 ## Why the general will not lend `u`, or "" if he will. `rest` are the units he would be left with, `yours` the
 ## player's.
 static func refusal(u: Unit, rest: Array, yours: Array, reserve: Array, foes: Array,
-		least_odds: float = LEAST_ODDS) -> String:
+		men_to_each_foe: float = LEAST_ODDS) -> String:
 	if reserve.has(u):
 		return ""
 	if u.state == Unit.State.FIGHTING or u.is_engaged():
 		return "it is fighting"
 	var before_him: Array = foes.filter(func(foe: Unit) -> bool:
 		return _nearest(foe, rest + [u]) < _nearest(foe, yours))
-	return "" if _men(rest) >= least_odds * _men(before_him) else "he needs it where it stands"
+	return "" if _men(rest) >= men_to_each_foe * _men(before_him) else "he needs it where it stands"
 
 
 static func _nearest(foe: Unit, units: Array) -> float:
