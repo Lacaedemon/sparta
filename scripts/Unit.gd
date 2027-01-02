@@ -1087,13 +1087,11 @@ const ORDER_KNOCKBACK_FOCUS := 13
 const ORDER_GIVE_GROUND := 14
 const ORDER_PUSH := 15
 const ORDER_MULTIPLE_ENGAGE := 16
-# MARCH_TO_CONTACT: an advance-to-contact stance for a plain move order. NORMAL's
-# existing "plain move order with no explicit target = disengage/push through" rule
-# (see the ranged and melee gates in _think()) lets a marching unit auto-acquire and
-# then walk straight past a hostile it crosses -- correct as the deliberate default,
-# but sometimes the player wants the unit to stop and fight anything it meets along an
-# already-queued route, then continue once the fight is over. MARCH_TO_CONTACT does
-# exactly that: it widens the same two gates' disjunction so an auto-acquired foe
+# MARCH_TO_CONTACT: an advance-to-contact stance for a plain move order. Under NORMAL such
+# an order lets archers march past a foe in range without a shot, and takes a unit out of a fight
+# it is in already; it turns only on a foe who falls upon it on the way (CaughtOnTheMarch).
+# MARCH_TO_CONTACT has the unit stop and fight in those cases too, then go on once the fight is
+# over: it widens the ranged and melee gates of _think() so an auto-acquired foe
 # (target_enemy == null, not chasing) still triggers
 # fire/melee under a plain move order, instead of only under an explicit attack order or
 # no move order at all. It deliberately does NOT clear has_move_target anywhere, so the
@@ -1451,6 +1449,9 @@ var missile_closing_fraction: float = 0.75
 # where they stand onto a foe who moves across them (_face_for_action), and the ranks are squared
 # to the new front only once the loosing is over (_advance_grid_lag).
 var _loosing: bool = false
+# The march this unit has taken up, and whether it is to get away from a foe (CaughtOnTheMarch).
+var _marches_to: Vector2 = Vector2.INF
+var _leaves_a_foe: bool = false
 # Disengage and step back: how far a melee-engaged unit marches on the
 # combat-legal back-step maneuver (see disengage() below). Past melee contact (~62, same
 # baseline SKIRMISH_KITE_DISTANCE is pinned against) so the common case clears the fight
@@ -3777,6 +3778,7 @@ func _think(delta: float) -> void:
 	_quarry = null
 	_loosing = false
 	_refresh_enemy_contact()
+	CaughtOnTheMarch.note(self)
 
 	SoughtFoe.tend(self)
 	_update_current_order()
@@ -4152,9 +4154,11 @@ func _think(delta: float) -> void:
 		# MARCH_TO_CONTACT never disengages from a foe it's already in contact with
 		# either -- see ORDER_MARCH_TO_CONTACT's own doc comment for the stop-then-
 		# resume mechanism this shares with the "obey a move order" branch below.
-		# Nor does a block that waits its turn at a ford, or is at bay by the water: it fights, then marches on.
+		# Nor does a block that waits its turn at a ford, is at bay by the water, or was caught on the march
+		# (CaughtOnTheMarch): it fights, then marches on.
 		var waits: bool = in_contact and target_enemy == null and has_move_target \
-				and (FordTurn.stands_by(self, move_target) or RiverCrossing.at_bay(self, move_target))
+				and (FordTurn.stands_by(self, move_target) or RiverCrossing.at_bay(self, move_target)
+				or CaughtOnTheMarch.turns_on_him(self))
 		if in_contact and (target_enemy != null or not has_move_target or chasing \
 				or order_mode == ORDER_MARCH_TO_CONTACT or waits):
 			state = State.FIGHTING
@@ -14822,7 +14826,8 @@ func to_snapshot_dict() -> Dictionary:
 		"guide_haste_pace": guide_haste_pace,
 		"guide_wheel_worth": guide_wheel_worth,
 		"guide_wheel_pace": guide_wheel_pace,
-		"guide_front": guide_front, "guide_front_mark": guide_front_mark,
+		"guide_front": guide_front, "marches_to": _marches_to, "leaves_a_foe": _leaves_a_foe,
+		"guide_front_mark": guide_front_mark,
 		"guide_way": guide_way.duplicate(), "guide_way_to": guide_way_to,
 		"guide_ample_way": guide_ample_way, "guide_goes_on_at": guide_goes_on_at, "obstacle_look": obstacle_look, "slide_friction": slide_friction,
 		"guide_turn_rate": _guide_turn_rate, "guide_sidesteps": guide_sidesteps,
@@ -15183,6 +15188,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_wheel_pace = float(d.get("guide_wheel_pace", GuideWheel.PACE))
 	guide_front = d.get("guide_front", Vector2.ZERO)
 	guide_front_mark = d.get("guide_front_mark", Vector2.INF)
+	_marches_to = d.get("marches_to", Vector2.INF)
+	_leaves_a_foe = bool(d.get("leaves_a_foe", false))
 	guide_way = PackedVector2Array(d.get("guide_way", PackedVector2Array()))
 	guide_way_to = d.get("guide_way_to", Vector2.INF)
 	guide_ample_way = d.get("guide_ample_way", GuideLooks.AMPLE_WAY)

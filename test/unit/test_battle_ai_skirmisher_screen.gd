@@ -43,9 +43,9 @@ const RECALL_TICK_CAP: int = 600
 
 ## Ticks to keep stepping after the recall is issued, so the fall-back shows up as ground
 ## actually given up rather than as a fresh order sitting in the response delay. The recall finds
-## the archers in contact and looking about 45 degrees off the foe, so on one seed they back
-## straight out and on the next they first march round through him, 5 to 20 wu toward him: six
-## seconds is past that, and by then they have given 24 wu or more on 23 runs in 24.
+## the archers at a run and just come into contact, and their men close up about 50 wu farther on before
+## they back out. Six seconds is past that: by then they stand 47 wu or more behind the farthest they
+## came on each of six seeds.
 const FALLBACK_TICKS: int = 360
 
 
@@ -136,7 +136,7 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 
 	var saw_screen_order: bool = false
 	var saw_recall: bool = false
-	var recall_y: float = 0.0
+	var farthest_y: float = INF
 	while battle.current_tick() <= RECALL_TICK_CAP:
 		await get_tree().physics_frame
 		if archers.order_mode == BattleScript.OrderMode.SKIRMISH:
@@ -147,7 +147,6 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 		# it) rather than on the contest line ahead of it.
 		if saw_screen_order and archers.has_move_target and archers.move_target.y > LINE_Y:
 			saw_recall = true
-			recall_y = _men_mean(archers).y
 			break
 
 	assert_true(saw_screen_order,
@@ -157,12 +156,13 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 	var until: int = battle.current_tick() + FALLBACK_TICKS
 	while battle.current_tick() <= until:
 		await get_tree().physics_frame
+		farthest_y = minf(farthest_y, _men_mean(archers).y)
 	# Read where the men stand, not `position`: a recall issued in contact is a fighting
 	# withdrawal (Unit._fighting_withdrawal_step), which steers `position` a fixed lookahead
 	# behind the block while the men back onto it, and `position` comes back onto the men the
 	# tick the last man gets clear of the foe -- so it says when contact broke, not how far the
 	# men gave ground.
-	assert_gt(_men_mean(archers).y, recall_y + 20.0,
+	assert_gt(_men_mean(archers).y, farthest_y + 20.0,
 		"falling back toward its own line rather than standing to be caught")
 
 

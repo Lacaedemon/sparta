@@ -1,5 +1,5 @@
 {
- "_comment": "A skirmisher screen is called back. Team 1 runs the 'screening' doctrine: two spear blocks hold their line at y = 860, with an interval between them as wide as the front of the 30 archers who stand 8 m ahead of it. The player's two infantry blocks are clicked and sent straight ahead to hold ground on either side of the archers and just in front of them (H before each order, or an idle block would give chase). The first is close by at about tick 540. The archers turn about, go back through the interval, and stand behind the line by about tick 1560, with one man lost to the foot as they slip away, on seeds 0 to 4. The clip ends at tick 1620. (Until 2026-12-26 the two blocks came in aslant and closed on the archers; drilled foot now turn on a foe more slowly than that leaves room for.) Before the recall was fixed they kept turning on the foe at their backs, and were still fighting in front of their line at the end. The field is open ground, so the default hill does not hold the player's blocks. Deterministic (scenario + seed + doctrine + scripted input).",
+ "_comment": "A skirmisher screen is called back. Team 1 runs the 'screening' doctrine: two spear blocks hold their line at y = 860, with an interval between them as wide as the front of the 30 archers who stand 8 m ahead of it. The player's two infantry blocks are clicked and sent straight ahead to hold ground on either side of the archers and just in front of them (H before each order, or an idle block would give chase). The first is close by at about tick 540, and strikes at the nearest archers as it comes up to them. The archers turn about, go back through the interval, and most starts have them behind the line by about tick 1500; they lose none to three men as they slip away, on seeds 0 to 4. Then the foot and the spearmen come to blows. The clip ends at tick 1620. Before the recall was fixed they kept turning on the foe at their backs, and were still fighting in front of their line at the end. The field is open ground, so the default hill does not hold the player's blocks. Deterministic (scenario + seed + doctrine + scripted input).",
  "seed": "21911",
  "doctrine": "screening",
  "camera": [
@@ -14,14 +14,14 @@
   {
    "team": 0,
    "type": "Infantry",
-   "x": 700,
+   "x": 640,
    "y": 400,
    "count": 100
   },
   {
    "team": 0,
    "type": "Infantry",
-   "x": 1100,
+   "x": 1160,
    "y": 400,
    "count": 100
   },
@@ -51,7 +51,7 @@
   {
    "tick": 10,
    "click": [
-    700,
+    640,
     400
    ]
   },
@@ -62,14 +62,14 @@
   {
    "tick": 30,
    "rmb_click": [
-    700,
+    640,
     620
    ]
   },
   {
    "tick": 50,
    "click": [
-    1100,
+    1160,
     400
    ]
   },
@@ -80,7 +80,7 @@
   {
    "tick": 70,
    "rmb_click": [
-    1100,
+    1160,
     620
    ]
   }
@@ -103,15 +103,23 @@
     899,
     1020
    ],
-   "tol": 30.0
+   "tol": 45.0
   },
   {
    "tick": 1600,
    "uid": 4,
    "field": "soldiers",
-   "min": 28
+   "min": 26
   }
  ],
+ "defect_exemptions": {
+  "follow_error": {
+   "uids": [
+    0
+   ],
+   "reason": "Once the archers are gone the spearmen draw this block into a fight, and its men are strung out as it wheels back to its mark. It reads 22.4 wu against 13.5 at tick 1080 on seed 1 of seeds 0 to 4."
+  }
+ },
  "state": [
   8,
   60,

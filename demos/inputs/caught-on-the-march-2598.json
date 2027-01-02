@@ -1,0 +1,241 @@
+{
+ "_comment": "A regiment attacked on the march turns and fights, then marches on. Ours (uid 0, 60 swordsmen) marches east along y 420. A foe (uid 1, 30 swordsmen of low spirits) is sent at its right flank from the south, and is there by tick 700. Ours turns to face him, and keeps its order. He breaks between ticks 1300 and 1500, and it goes on along its road.",
+ "seed": "259801",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   1700,
+   1000
+  ],
+  "terrain": []
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 760,
+   "y": 520,
+   "zoom": 0.95
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 280,
+   "y": 420,
+   "count": 60,
+   "frontage": 10,
+   "facing": [
+    1,
+    0
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 640,
+   "y": 800,
+   "count": 30,
+   "frontage": 10,
+   "facing": [
+    0,
+    -1
+   ],
+   "morale": 45
+  }
+ ],
+ "steps": [
+  {
+   "tick": 20,
+   "click": [
+    280,
+    420
+   ]
+  },
+  {
+   "tick": 30,
+   "rmb_click": [
+    1400,
+    420
+   ]
+  },
+  {
+   "tick": 45,
+   "click": [
+    640,
+    800
+   ]
+  },
+  {
+   "tick": 55,
+   "rmb_click": [
+    280,
+    420
+   ]
+  },
+  {
+   "tick": 70,
+   "click": [
+    1500,
+    900
+   ]
+  }
+ ],
+ "state": [
+  20,
+  40,
+  60,
+  80,
+  100,
+  120,
+  140,
+  160,
+  180,
+  200,
+  220,
+  240,
+  260,
+  280,
+  300,
+  320,
+  340,
+  360,
+  380,
+  400,
+  420,
+  440,
+  460,
+  480,
+  500,
+  520,
+  540,
+  560,
+  580,
+  600,
+  620,
+  640,
+  660,
+  680,
+  700,
+  720,
+  740,
+  760,
+  780,
+  800,
+  820,
+  840,
+  860,
+  880,
+  900,
+  920,
+  940,
+  960,
+  980,
+  1000,
+  1020,
+  1040,
+  1060,
+  1080,
+  1100,
+  1120,
+  1140,
+  1160,
+  1180,
+  1200,
+  1220,
+  1240,
+  1260,
+  1280,
+  1300,
+  1320,
+  1340,
+  1360,
+  1380,
+  1400,
+  1420,
+  1440,
+  1460,
+  1480,
+  1500,
+  1520,
+  1540,
+  1560,
+  1580,
+  1600,
+  1620,
+  1640,
+  1660,
+  1680,
+  1700,
+  1720,
+  1740,
+  1760,
+  1780,
+  1800,
+  1820,
+  1840,
+  1860,
+  1880,
+  1900
+ ],
+ "expect": [
+  {
+   "tick": 600,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 800,
+   "uid": 0,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1200,
+   "uid": 0,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 800,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0,
+    1
+   ],
+   "tol": 0.25
+  },
+  {
+   "tick": 1580,
+   "uid": 1,
+   "field": "state",
+   "value": "ROUTING"
+  },
+  {
+   "tick": 1700,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 1880,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    1,
+    0
+   ],
+   "tol": 0.15
+  }
+ ],
+ "defect_exemptions": {
+  "follow_error": {
+   "uids": [
+    0
+   ],
+   "reason": "The fight leaves the men mixed up, and they dress their ranks again as they march on, not standing. It reads 16.4 to 26.1 wu on seeds 0 to 4 against 13.5, from tick 1360 to 1640, and by tick 1760 the ranks are straight."
+  }
+ }
+}

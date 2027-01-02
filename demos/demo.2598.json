@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/caught-on-the-march-2598.json",
+  "caption": "Sixty swordsmen march east, and thirty come at their flank from the south. They turn on them, fight till the thirty break, and march on.",
+  "fixed_fps": 30,
+  "max_frames": 960,
+  "fps": 15,
+  "width": 720
+}

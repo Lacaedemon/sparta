@@ -153,6 +153,7 @@ DEMOS=(
   "slow_motion|demos/inputs/slow-motion.json|30|320|640|input"
   "fast_forward|demos/inputs/fast-forward-605.json|30|300|720|input"
   "disengage_sacrifice_rearguard|demos/inputs/disengage-with-sacrifice-rearguard.json|30|150|640|input"
+  "caught_on_the_march|demos/inputs/caught-on-the-march-2598.json|30|960|720|input"
   "disengaged_march_through_contact|demos/inputs/disengaged-march-through-contact.json|30|210|720|input"
   "position_with_its_men|demos/inputs/position-with-its-men-2058.json|30|450|720|input"
   "men_go_in|demos/inputs/men-go-in-2313.json|30|710|720|input"

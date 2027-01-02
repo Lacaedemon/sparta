@@ -3270,19 +3270,13 @@ into different tools:
   --- so once this stance's widened frontage brings a second (or third)
   enemy within reach, it starts taking casualties immediately, in the same
   cadence, with nothing needing to rotate onto it.
-- **March to contact** (<kbd>F3</kbd>) --- an advance-to-contact stance for a
-  plain move order. Normally, a plain move order with no explicit attack
-  target pushes straight through any hostile it crosses --- the unit
-  auto-acquires and fires or fights only under an explicit attack order, or
-  once it has no move order left at all. Under March to contact, that same
-  plain move order instead stops the unit to fight anything it meets along
-  the way, then --- once the fight ends --- resumes toward its original
-  destination on its own, with no separate order needed. Unlike Chase, it
-  never actively pursues a foe: a hostile that breaks contact and retreats is
-  let go rather than followed, and the march simply continues. Arm it before
-  issuing a move order to advance a unit through contested ground and let it
-  handle whatever it meets along the way, without babysitting each
-  engagement.
+- **March to contact** (<kbd>F3</kbd>) --- an advance-to-contact stance for a plain move order.
+  A unit on any march turns and fights a foe who falls upon it, and then marches on ([Disengaging](#disengaging)).
+  Under March to contact, archers also halt to shoot at any foe who comes within range,
+  and a unit that gets the order while it is fighting finishes that fight first.
+  Once the fight ends it goes on toward its original destination, with no separate order needed.
+  Unlike Chase, it never pursues a foe: one who breaks contact is let go, and the march simply continues.
+  Arm it before you issue a move order through contested ground, so that you need not watch each fight.
 - **Brace** (<kbd>F4</kbd>) --- a deliberate "plant and hold" stance for
   receiving a charge. Bracing is graded, not a flat switch: a merely-engaged
   line (no explicit order) is only partly set, and one still under way is
@@ -5164,7 +5158,7 @@ Where you chose riders, or word along the line, the signal goes that way too.
 - **A relief or a reinforcement goes at once.**
   It cannot wait for a signal.
 
-## Disengaging --- a risky lever
+## Disengaging --- a risky lever {#disengaging}
 
 Right-click the ground (a **move** order) to pull a unit *out* of melee. It's how
 you retreat a battered regiment or redeploy cavalry to a fresh flank.
@@ -5183,9 +5177,29 @@ Stop the unit and it re-engages anything nearby. Timing the disengage --- late e
 that the enemy is committed, early enough that you survive the exit --- is one of the
 game's sharper decisions.
 
-A move order that would walk a regiment *through* an enemy it is not fighting still
-arrests at contact. The kinematic march yields rather than compressing the rear ranks
-into a front that is already held; go around, or wait for a gap.
+**A regiment attacked while it marches turns and fights**, then marches on once the foe is gone (@fig-caught-on-the-march).
+It keeps its order meanwhile, so you need not give it again.
+So Caesar's men faced about when the Boii and Tulingi came at their open flank as they followed the Helvetii (*Gallic War* 1.25).
+A regiment that you order *away* from a foe keeps going, with its back to him: one that is in a fight when the order comes, and one whose way leads off from the nearest foe it sees.
+
+::: {#fig-caught-on-the-march .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/caught_on_the_march.jpg">
+  <source src="media/caught_on_the_march.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Sixty swordsmen march east, and thirty come at their flank from the south.
+They turn on them, fight till the thirty break, and march on.
+:::
+
+A regiment ordered to march *through* an enemy stops where the two meet, and fights him there.
+The rear ranks do not press up into a front that is already held.
+Go round, or wait for a gap.
 
 ::: {#fig-disengaged-march-through-contact .demo}
 
@@ -5198,9 +5212,8 @@ into a front that is already held; go around, or wait for a gap.
 </video>
 ```
 
-A player Infantry regiment is ordered straight through a held enemy line. The
-front arrests at contact and the rear ranks stay dressed instead of compressing
-into the held men.
+A player Infantry regiment is ordered straight through a held enemy line.
+Its front stops where the two meet and fights there, and the rear ranks stay dressed.
 :::
 
 A regiment in a fight stands where its men stand.
