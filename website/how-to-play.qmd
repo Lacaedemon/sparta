@@ -2444,6 +2444,7 @@ Under the two armies you pick where they fight.
 - **Armies** is how far apart the front lines draw up: 18 m as usual, or 40, 80 or 150 m.
   A longer way to go gives you time to change your line before the enemy arrives.
   The enemy marches all the way to you if you stand, which takes him nearly a minute from 80 m.
+  <kbd>F8</kbd> passes the time faster.
 
 There is no limit on the army as a whole, so each side can put forty regiments or
 more on the field at once. An army too large for one line forms up in up to three,
