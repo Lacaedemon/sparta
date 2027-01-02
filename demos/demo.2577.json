@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Documentation only: adds entries to docs/asset-sources.md and docs/related-games.md. Nothing in the game changes."
+}
