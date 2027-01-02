@@ -33,6 +33,14 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 	return out
 
 
+## The same for `unit` sent at `foe`: behind a friend sent at him too it keeps its distance while he stands.
+## After men who run nobody keeps ranks, and each block rides or runs as fast as it can.
+static func pace_at(unit: Unit, foe: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:
+	if foe != null and foe.state == Unit.State.ROUTING:
+		return pace_wanted
+	return pace(unit, to, extents, pace_wanted)
+
+
 ## How far `unit`, marching along the unit vector `dir`, can go before the first of its men stands a rank's
 ## distance behind a man of `f`, whose men hold the ground `box`: negative where it is nearer already, INF
 ## where it would pass them all by, however far it went, or where their ranks reach back past its middle.
