@@ -20,8 +20,8 @@ static func count_of_days(n: int) -> String:
 
 ## How much food the province `id` has left: "food 80%", or "" where armies need none.
 static func of_a_province(state: CampaignStateRef, id: int) -> String:
-	return "food %d%%" % roundi(100.0 * state.food.lies_in(state, id)
-			/ (state.food.full_days * state.food.grown(state, id))) if state.food.on else ""
+	return "food %d%%" % roundi(100.0 * state.food.lies_in(state, id) / state.food.holds(state, id)) \
+			if state.food.on else ""
 
 
 ## Of the armies that have run out of food, those of `player`, a line each. All of them are then told of.

@@ -246,12 +246,15 @@ func _process(delta: float) -> void:
 			_flash_label.text = ""
 
 
-func update_turn(turn: int, faction_name: String, color: Color, ruler: String = "") -> void:
+## `date` is the time of year, or "" where it does not matter.
+func update_turn(turn: int, faction_name: String, color: Color, ruler: String = "", date: String = "") -> void:
 	var label_text := "Turn %d — %s" % [turn, faction_name]
 	if CampaignBattle.real_time:
 		label_text = faction_name
 	if ruler != "":
 		label_text += " (%s)" % ruler
+	if date != "":
+		label_text += ", %s" % date
 	_turn_label.text = label_text
 	_turn_label.add_theme_color_override("font_color", color)
 

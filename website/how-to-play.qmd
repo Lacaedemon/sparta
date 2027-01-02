@@ -2665,8 +2665,10 @@ It is off by default, and it goes with turns as well as with real time.
 - Every province grows food each day, and the map writes how much it has left, as a share of what it can hold.
 - An army eats from the province it is in.
   A horse eats about three times as much as a man, so horsemen cost over four times as much as foot.
-- A province feeds half as many again as the army that it began the war with, for good.
+- Over a whole year a province feeds half as many again as the army that it began the war with.
   A larger army eats it bare.
+- What the land gives goes by the season (@tbl-campaign-seasons), and the date stands beside your name at the top left.
+  The Gallic War begins on 28 March, when last year's stores are nearly all there is.
 - After that the army lives off its packs, which hold food for ten days.
 - When those are empty too, its men lose heart and go home, a few each day.
 - Select an army, and the line at the bottom says how long it can stay: "food here for 17 days", or "fed by the land" (@fig-campaign-food).
@@ -2679,8 +2681,23 @@ One that will soon run short goes to a province with more, and they gather only 
 
 ![](media/campaign-food.png){width="700px"}
 
-Cisalpina has been eaten almost bare by 26 regiments.
+On 9 April, 23 regiments have eaten most of what Cisalpina had.
 The line at the bottom says that they can stay for 17 days more, packs and all.
+:::
+
+::: {#tbl-campaign-seasons}
+
+| Months | What the land gives, against an average month |
+|---|---|
+| December to February | about half |
+| March to May | six to eight tenths, more as spring goes on |
+| June | as much |
+| July and August | twice as much, the harvest |
+| September | four tenths more |
+| October | as much |
+| November | seven tenths |
+
+The land's year on the campaign map.
 :::
 
 **Distances.** Each campaign map carries a ground scale --- so many metres to the map

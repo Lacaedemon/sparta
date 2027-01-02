@@ -19,6 +19,8 @@ const CampaignLevyRef = preload("res://scripts/campaign/CampaignLevy.gd")
 const CampaignQuickBattleRef = preload("res://scripts/campaign/CampaignQuickBattle.gd")
 const CampaignSightRef = preload("res://scripts/campaign/CampaignSight.gd")
 const CampaignFoodRef = preload("res://scripts/campaign/CampaignFood.gd")
+const CampaignYearRef = preload("res://scripts/campaign/CampaignYear.gd")
+const Kept = preload("res://scripts/campaign/Kept.gd")
 
 const NO_WINNER := -1
 ## fell_back_to of an army that had nowhere to go.
@@ -93,6 +95,8 @@ var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
 var sight := CampaignSightRef.new()
 # What the armies eat, and what food each province has left.
 var food := CampaignFoodRef.new()
+# The time of year, which goes on while armies need food.
+var year: CampaignYearRef
 
 
 ## Build from a map dict: {faction_names:[...], provinces:[{id,name,owner,army,adj}, ...],
@@ -103,6 +107,7 @@ var food := CampaignFoodRef.new()
 ## tests; -1 randomises.
 func _init(map: Dictionary, rng_seed: int = -1) -> void:
 	rivers = map.get("rivers", [])
+	year = CampaignYearRef.new(map.get("begins", CampaignYearRef.BEGINS))
 	faction_names = []
 	for fname in map.get("faction_names", []):
 		faction_names.append(str(fname))
@@ -660,7 +665,8 @@ func snapshot() -> Dictionary:
 		"learnt_in_a_fight": learnt_in_a_fight,
 		"quick_battle_figures": quick_battle_figures,
 		"sight": sight.snapshot(),
-		"food": food.snapshot(),
+		"food": Kept.of(food, food.KEPT),
+		"year": Kept.of(year, year.KEPT),
 		"marches": marches.duplicate(true),
 	}
 
@@ -695,6 +701,7 @@ func restore(snap: Dictionary) -> void:
 	marches = snap.get("marches", []).duplicate(true)
 	sight.restore(snap.get("sight", {}))
 	sight.look(self)
-	food.restore(snap.get("food", {}))
+	Kept.put_back(food, snap.get("food", {}))
+	Kept.put_back(year, snap.get("year", {}))
 	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)
 	quick_battle_figures = snap.get("quick_battle_figures", quick_battle_figures)

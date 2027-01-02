@@ -3905,6 +3905,9 @@ With **Armies need food** switched on, a large army is strong for a few weeks an
   Keep your armies in provinces of their own, where the land feeds them, and bring them together just before you attack.
 - **Keep moving.**
   The next province is full, and the one behind you grows its food again.
+- **March with the harvest.**
+  In July and August a province feeds three times the army that it began the war with, and in winter not even all of that one.
+  So use the spring to take what you can with what you have, and bring the great army together in summer.
 - **Count your horsemen.**
   Eighty of them eat as much as about 350 men on foot.
 - **Let him starve.**
@@ -3915,7 +3918,12 @@ With **Armies need food** switched on, a large army is strong for a few weeks an
 
 The figures for what a man and a horse eat, about 3 lb and 10 lb of grain a day, are those that Donald Engels reckoned for Alexander's army
 (his pages 9 and 18, as quoted for [the man](https://legioilynx.com/2016/10/11/to-india-and-beyond/) and for [the horse](https://legioilynx.com/2012/02/09/horses-camels-elephants-oh-my/)).
-What the land gives and how fast men leave are the game's own.
+The harvest in summer follows the ancient accounts.
+The Spartans marched into Attica when its grain stood ripe
+([Thucydides 2.19](https://cts.perseids.org/read/greekLit/tlg0003/tlg001/1st1K-eng1/2.19.1-2.19.2)),
+and Caesar, early in his first summer in Gaul, found the corn still unripe and too little fodder
+([*Gallic War* 1.16](https://fgh.perseids.org/read/latinLit/phi0448/phi001/perseus-eng2/1.16)).
+How much each month gives and how fast men leave are the game's own.
 
 ## Rivers between provinces
 

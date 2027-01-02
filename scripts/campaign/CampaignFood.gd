@@ -15,8 +15,8 @@ var left: Dictionary = {}
 ## What a man of each type eats, his beast with him. About 3 lb of grain a day for a man and 10 lb of
 ## feed for a horse, after Engels' reckoning for Alexander's army. Polybius (6.39) has three times that.
 var eats: Dictionary = {"Spearmen": 1.0, "Infantry": 1.0, "Archers": 1.0, "Cavalry": 1.0 + 10.0 / 3.0}
-## What a province grows, as a multiple of what the army it began the war with eats, and in rations a day
-## at the least. It holds `full_days` of that when it is full. These and the rest are our own figures.
+## What a province grows on an average day, as a multiple of what the army it began the war with eats, and
+## in rations at the least. It holds `full_days` of that when it is full. These and the rest are our own figures.
 var feeds: float = 1.5
 var least: float = 300.0
 var full_days: float = 30.0
@@ -35,14 +35,19 @@ func eaten(regiments: Array) -> float:
 	return regiments.reduce(func(sum: float, r: Dictionary) -> float: return sum + eats[r["type"]] * int(r["count"]), 0.0)
 
 
-## The rations that the province `id` grows in a day.
+## The rations that the province `id` holds when it is full.
+func holds(state: CampaignStateRef, id: int) -> float:
+	return full_days * maxf(least, feeds * eaten(state.provinces[id]["first_army"]))
+
+
+## The rations that it grows in a day at this time of year.
 func grown(state: CampaignStateRef, id: int) -> float:
-	return maxf(least, feeds * eaten(state.provinces[id]["first_army"]))
+	return holds(state, id) / full_days * state.year.growth()
 
 
 ## The rations that lie in the province `id`.
 func lies_in(state: CampaignStateRef, id: int) -> float:
-	return left.get(id, full_days * grown(state, id))
+	return left.get(id, holds(state, id))
 
 
 ## For how many days the packs of `regiments` last. An army fresh from home has them full.
@@ -51,7 +56,7 @@ func in_packs(regiments: Array) -> float:
 			return sum + r.get("food", carries) * eats[r["type"]] * int(r["count"]), 0.0) / maxf(eaten(regiments), 1.0)
 
 
-## For how many days `regiments` can live in the province `id`, INF if its land feeds them for good.
+## For how many days `regiments` can live in the province `id`, INF if its land feeds them at this time of year.
 func lasts(state: CampaignStateRef, regiments: Array, id: int) -> float:
 	var short: float = eaten(regiments) - grown(state, id)
 	return INF if short <= 0.0 else (lies_in(state, id) + in_packs(regiments) * eaten(regiments)) / short
@@ -61,10 +66,11 @@ func lasts(state: CampaignStateRef, regiments: Array, id: int) -> float:
 func day(state: CampaignStateRef) -> void:
 	if not on:
 		return
+	state.year.pass_day()
 	for id: int in state.provinces:
 		left[id] = lies_in(state, id) + grown(state, id)
 		_eat(state.regiments_of(id), id, state.owner_of(id))
-		left[id] = minf(left[id], full_days * grown(state, id))
+		left[id] = minf(left[id], holds(state, id))
 	for column: Dictionary in state.marches:
 		_eat(column["regiments"], column["from" if column["gone_m"] * 2.0 < column["length_m"] else "to"], column["faction"])
 	state.marches = state.marches.filter(func(column: Dictionary) -> bool: return not column["regiments"].is_empty())
@@ -86,15 +92,3 @@ func _eat(regiments: Array, id: int, faction: int) -> void:
 	regiments.assign(regiments.filter(func(r: Dictionary) -> bool: return int(r["count"]) > 0))
 	if packs > 0.0 and after <= 0.0:
 		ran_out.append({"faction": faction, "id": id})
-
-
-func snapshot() -> Dictionary:
-	var kept: Dictionary = {}
-	for field: String in KEPT:
-		kept[field] = get(field)
-	return kept.duplicate(true)
-
-
-func restore(kept: Dictionary) -> void:
-	for field: String in kept:
-		set(field, kept[field])
