@@ -79,6 +79,14 @@ static func place_of(i: int, lead: int, dress: int, bodies: PackedVector2Array,
 ## man i's are "by"[k] for k from "start"[i] up to "start"[i + 1]. A man can have one on each side
 ## (a guide's file inside the block) and, past a gap in a rank, a file leader dressing on him too.
 static func dressed_on(dressers: PackedInt32Array, n: int) -> Dictionary:
+	return Remembered.answer(_dressed_known, _file_by_dresser, [dressers, n]).duplicate(true)
+
+
+static var _dressed_known: Dictionary = {}   # the last answers of _file_by_dresser (Remembered)
+
+
+## dressed_on, worked out.
+static func _file_by_dresser(dressers: PackedInt32Array, n: int) -> Dictionary:
 	var start := PackedInt32Array()
 	start.resize(n + 1)
 	start.fill(0)

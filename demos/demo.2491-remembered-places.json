@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/files-shorten-under-arrows-2491.json",
+  "caption": "Swordsmen march past a unit of archers who shoot at them. Men fall, and the files they stood in get shorter. The game used to work out each man's place, rank and neighbours in the block anew many times a tick. It now keeps the answers until a man falls or the block changes. The march and the losses are the same as before.",
+  "fixed_fps": 30,
+  "max_frames": 500,
+  "fps": 15,
+  "width": 720
+}
