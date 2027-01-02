@@ -146,9 +146,10 @@ static func roll_the_line_target(u: Unit, predicate: Callable = Callable()) -> U
 ## be acquired, scoped to non-default missile profile auto-acquisition.
 ##
 ## `predicate` (default an invalid Callable, meaning "no filter" --- every caller that omits
-## it ranks exactly as before): when valid, called once per surviving candidate
-## (`predicate.call(other)`) and a candidate it rejects is excluded from ranking itself,
-## not merely from the return value. This is deliberately NOT the same as ranking
+## it ranks exactly as before): when valid, a candidate it rejects (`predicate.call(other)`) is
+## excluded from ranking itself, not merely from the return value. It must only answer, never
+## count or record: under fog it is called for every candidate, otherwise only for one who can
+## change the pick. This is deliberately NOT the same as ranking
 ## unconditionally and having the caller reject the winner afterward: a closer candidate the
 ## predicate rejects must not be able to shadow a farther candidate it would have accepted
 ## out of consideration entirely -- that shadowing (a hidden-under-fog enemy sitting closer

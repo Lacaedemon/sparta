@@ -5,8 +5,8 @@
 	"map": {"field": [1300, 900], "terrain": []},
 	"scenario": [
 		{"team": 0, "type": "Infantry", "x": 420, "y": 450, "count": 60, "frontage": 12, "facing": [1, 0]},
-		{"team": 1, "type": "Infantry", "x": 560, "y": 430, "count": 8, "frontage": 8, "facing": [-1, 0], "morale": 6},
-		{"team": 1, "type": "Spearmen", "x": 740, "y": 480, "count": 10, "frontage": 10, "facing": [-1, 0], "morale": 3}
+		{"team": 1, "type": "Infantry", "x": 560, "y": 470, "count": 8, "frontage": 8, "facing": [-1, 0], "morale": 6},
+		{"team": 1, "type": "Spearmen", "x": 780, "y": 400, "count": 10, "frontage": 10, "facing": [-1, 0], "morale": 3}
 	],
 	"camera": [{"tick": 0, "x": 640, "y": 450, "zoom": 1.2}],
 	"steps": [

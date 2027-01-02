@@ -3,11 +3,11 @@ extends RefCounted
 ## A block's front-line measurements (MeleeFrontGeometry): whether it can take part in an
 ## extension, its front-rank depth, its front half-width, its extension bound and how far that
 ## reaches past a centre-based contact range (MeleeFrontGeometry.query_extension). Every contact
-## scan reads them for every pair, so each unit keeps one profile, recomputed when an input it
-## was computed from changes. Every call compares, without allocating, every input an order or
-## the sim changes (headcount, file assignment generation and file count, formation, frontage,
-## anchor, closed ranks, tier, reform mode, scale, type flags). The spacing and pitches change
-## only with the formation, and the strength cap, discipline and sub-unit fields only at spawn,
+## scan reads them for every pair of blocks that both take part, so each unit keeps one profile,
+## recomputed when an input it was computed from changes. Every call compares, without allocating,
+## every input an order or the sim changes (headcount, file assignment generation and file count,
+## formation, frontage, anchor, closed ranks, tier, reform mode, scale, type flags). The spacing
+## and pitches change only with the formation, and the strength cap, discipline and sub-unit fields only at spawn,
 ## a merge or a restore, each alongside one of those; they are compared once per physics frame.
 
 var eligible: bool = false
