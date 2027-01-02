@@ -3836,7 +3836,8 @@ The Rhine, "very broad and deep", lies between the Helvetii and the Germans (1.2
 and the Rhone between the Helvetii and the Allobroges of the Roman province, where it "is crossed by a ford in some places" (1.6).
 The true rivers are wider than a battlefield of this size has room for, and Caesar built a bridge over the Rhine (4.17).
 The game gives the Rhine fords all the same, so that an army can cross it.
-A battle that is settled on the map takes no account of the river yet.
+A battle that is settled on the map counts the river too: the men who attack over it fell about half as many as they would on open ground.
+Your rivals know it, and attack over a river only with the men for it.
 
 ::: {#fig-river-between-provinces .demo}
 

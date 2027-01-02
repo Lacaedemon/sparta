@@ -100,6 +100,7 @@ What exists today, exactly. Every symbol below is in the code on `main`.
   `CampaignQuickBattle` settles them, and the state gives it the luck of each
   side (`ROLL_MIN 0.75`-`ROLL_MAX 1.25`) and the edge of men who defend their
   own ground (`DEFENDER_BONUS := 1.2`).
+  An attack over a river (`BorderRiver.between`) fells `over_a_river` of the foes it would on open ground.
 
 - `scripts/campaign/CampaignQuickBattle.gd` -- settles a battle on the map,
   regiment against regiment.

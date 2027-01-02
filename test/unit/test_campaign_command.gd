@@ -73,3 +73,32 @@ func test_on_the_map_two_armies_too_weak_alone_join_and_then_attack() -> void:
 	state.end_turn()
 	map._run_enemy_ai()
 	assert_eq(state.owner_of(9), US, "and take the province together")
+
+
+## Two provinces with a river between them, `ours` and `theirs` full regiments of foot in them.
+func _over_a_river(ours: int, theirs: int, attack_seed: int = 1) -> State:
+	return State.new({"faction_names": ["Us", "Foe"], "provinces": [
+			{"id": 0, "owner": US, "army": ours, "adj": [1, 2]}, {"id": 1, "owner": FOE, "army": theirs, "adj": [0]},
+			{"id": 2, "owner": FOE, "army": theirs, "adj": [0]}],
+			"rivers": [{"name": "Rhine", "between": [[1, 0]], "course": []}]}, attack_seed)
+
+
+func test_an_army_that_would_win_on_open_ground_does_not_attack_over_a_river() -> void:
+	var state := _over_a_river(5, 4)
+	assert_true(state.expects_to_take(0, 2), "on open ground")
+	assert_false(state.expects_to_take(0, 1), "over the river")
+	assert_eq(Command.attack(state, 0), 2)
+	assert_true(_over_a_river(12, 4).expects_to_take(0, 1), "enough men win the fords all the same")
+
+
+func test_a_battle_over_a_river_costs_the_attacker_more_and_the_defender_less() -> void:
+	var open: Dictionary = _over_a_river(4, 4).move_or_attack(0, 2)
+	var river: Dictionary = _over_a_river(4, 4).move_or_attack(0, 1)
+	assert_lt(river["attacker_men"], open["attacker_men"], "with the same luck")
+	assert_gt(river["defender_men"], open["defender_men"])
+
+
+func test_what_a_river_is_worth_can_be_set() -> void:
+	var state := _over_a_river(5, 4)
+	state.quick_battle_figures.over_a_river = 1.0
+	assert_true(state.expects_to_take(0, 1))

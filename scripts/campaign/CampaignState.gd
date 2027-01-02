@@ -34,6 +34,8 @@ const DEFAULT_TRUCE_TURNS := 3
 var provinces: Dictionary = {}
 # province id -> Array[int] of adjacent province ids
 var adjacency: Dictionary = {}
+# The rivers that part provinces, as the map has them (BorderRiver).
+var rivers: Array = []
 # faction id -> display name
 var faction_names: Array[String] = []
 # faction id -> {name, trait} ruler dictionary. Left untyped because GDScript 4 has no
@@ -91,6 +93,7 @@ var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
 ## else at war. A fixed `rng_seed` (>= 0) makes auto-resolve deterministic for
 ## tests; -1 randomises.
 func _init(map: Dictionary, rng_seed: int = -1) -> void:
+	rivers = map.get("rivers", [])
 	faction_names = []
 	for fname in map.get("faction_names", []):
 		faction_names.append(str(fname))
@@ -281,13 +284,19 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 	var attacker_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
 	var defender_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
 	return resolve_attack(from_id, to_id, CampaignQuickBattleRef.fight(from["regiments"], to["regiments"],
-			attacker_luck, defender_luck * DEFENDER_BONUS, learnt_in_a_fight, quick_battle_figures))
+			attacker_luck * _edge_of_an_attack(from_id, to_id), defender_luck * DEFENDER_BONUS, learnt_in_a_fight, quick_battle_figures))
 
 
 ## Whether the army of `from_id` would take `to_id` if luck favoured neither side.
 func expects_to_take(from_id: int, to_id: int) -> bool:
-	return CampaignQuickBattleRef.fight(regiments_of(from_id), regiments_of(to_id), 1.0, DEFENDER_BONUS,
+	return CampaignQuickBattleRef.fight(regiments_of(from_id), regiments_of(to_id),
+			_edge_of_an_attack(from_id, to_id), DEFENDER_BONUS,
 			learnt_in_a_fight, quick_battle_figures)["attacker_won"]
+
+
+## What the ground between the two provinces makes of the foes an attack from `from_id` fells.
+func _edge_of_an_attack(from_id: int, to_id: int) -> float:
+	return 1.0 if BorderRiver.between(rivers, from_id, to_id).is_empty() else quick_battle_figures.over_a_river
 
 
 ## Apply a decided clash, `outcome` being {attacker_won, attacker, defender, seconds}: the

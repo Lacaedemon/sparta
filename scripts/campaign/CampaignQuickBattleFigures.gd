@@ -43,6 +43,11 @@ var morale_tells: float = 0.15
 var reaches_beside: float = 0.35
 ## How many places away, at most, a foe is beside another.
 var beside_places: float = 1.0
+## The share of the foes that attackers fell where they have to win the fords of a river first. They come
+## out a few at a time, and the foe who holds the bank (HoldsTheBank) strikes each rank as it does: he
+## falls about half as fast as on open ground, and they as fast as ever. Measured
+## from lines of four regiments, foot alone and with horse and archers.
+var over_a_river: float = 0.55
 ## The seconds before the lines meet and after the last regiment breaks.
 var unfought_s: float = 36.5
 
