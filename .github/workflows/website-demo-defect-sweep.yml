@@ -39,9 +39,9 @@ on:
         default: true
       clip_set:
         description: >-
-          Which clips to judge: the website catalog, the scripted inputs in demos/inputs
-          that no catalog row plays (others), or both. `clips` then names clips of that set,
-          so give one set with it.
+          Which clips to judge: the website catalog, the scripted inputs in
+          demos/inputs that no catalog row plays (others), or both. `clips`
+          then names clips of that set, so give one set with it.
         type: choice
         options: [both, catalog, others]
         default: both
@@ -82,8 +82,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # catalog: the clips on the website. others: every other scripted input, which nothing
-        # else judges on main, so a clip that stopped showing its point went unnoticed.
+        # catalog: the clips on the website. others: every other scripted
+        # input, which nothing else judges on main, so a clip that stopped
+        # showing its point went unnoticed.
         clip_set: ${{ fromJSON((!inputs.clip_set || inputs.clip_set == 'both') && '["catalog", "others"]' || format('["{0}"]', inputs.clip_set)) }}
     # One full headless catalog sweep. --fixed-fps detaches the sim from the wall clock, so
     # this is CPU-bound rather than clip-duration-bound; website-demo-diff.yml budgets 18
