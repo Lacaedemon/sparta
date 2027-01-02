@@ -241,8 +241,8 @@ func test_multiple_engage_frontage_reflow_widens_to_combined_adjacent_width() ->
 	assert_eq(UnitFormation.frontage(u), 14, "widened to the combined width of both adjacent enemies (8 + 6)")
 
 
-func test_multiple_engage_frontage_reflow_clamps_to_max_soldiers() -> void:
-	var u := _make_unit(10)   # max_soldiers caps the widened frontage well below the raw sum
+func test_multiple_engage_frontage_is_no_wider_than_the_unit_has_men() -> void:
+	var u := _make_unit(10)   # ten men stand no wider than ten files, far below the raw sum
 	u.set_frontage(5)
 	u.order_response_delay = 0.0
 	var e1 := _make_unit(120)
@@ -250,7 +250,7 @@ func test_multiple_engage_frontage_reflow_clamps_to_max_soldiers() -> void:
 	var e2 := _make_unit(120)
 	e2.set_frontage(6)
 	u._multiple_engage_reflow([e1, e2], 0.1)
-	assert_eq(UnitFormation.frontage(u), 10, "clamped to this unit's own max_soldiers")
+	assert_eq(UnitFormation.frontage(u), 10, "a file for each man at most")
 
 
 func test_multiple_engage_widens_by_a_single_file_too() -> void:
