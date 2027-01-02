@@ -391,8 +391,8 @@ func _capture_clash(from_id: int, to_id: int, due: Dictionary = {}) -> void:
 		CampaignBattle.pending["defender"] = MarchesEnd.foes(_state, due).duplicate(true)
 	# The defended province decides how far apart the two armies deploy, when its
 	# campaign data declares a gap; otherwise the key stays absent and the battle
-	# opens at its default line gap.
-	var defended: Dictionary = _state.provinces[to_id]
+	# opens at its default line gap. Two armies that meet on the road stand in no province yet.
+	var defended: Dictionary = {} if on_the_road else _state.provinces[to_id]
 	if defended.has("deployment_gap_m"):
 		CampaignBattle.pending["deployment_gap_m"] = float(defended["deployment_gap_m"])
 	# And what country they meet in, with the place's own seed, so that every battle fought over

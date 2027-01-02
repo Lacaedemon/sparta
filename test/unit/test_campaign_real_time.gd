@@ -124,11 +124,13 @@ func test_a_foe_met_on_the_road_is_handed_to_the_battle_too() -> void:
 	var map: Node = (await _scene()).get_node("CampaignMap")
 	var ours: Dictionary = _sent(map, HELVETIA)
 	var theirs: Dictionary = map._real_time.send(map._state, HELVETIA, CISALPINA)
+	map._state.provinces[HELVETIA].merge({"country": "hills", "deployment_gap_m": 60.0}, true)
 	ours["gone_m"] = ours["length_m"] * 0.6
 	theirs["gone_m"] = theirs["length_m"] * 0.5
 	map._capture_clash(CISALPINA, HELVETIA, map._settle_what_is_due())
 	assert_eq(CampaignBattle.pending["defender"], theirs["regiments"])
-	assert_false(CampaignBattle.pending.has("river"))
+	for of_the_province in ["river", "country", "deployment_gap_m"]:
+		assert_false(CampaignBattle.pending.has(of_the_province), of_the_province)
 	CampaignBattle.result = {"attacker_won": false, "attacker": Army.raise(1), "defender": Army.raise(2)}
 	var back: Node = await _scene()
 	assert_string_contains(_said(back), "Your army lost to Gallic Tribes on the road to Helvetia")
