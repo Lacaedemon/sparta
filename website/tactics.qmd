@@ -3806,6 +3806,7 @@ the defender's line moves back by the difference,
 and the field grows with it so the defenders keep the same ground behind them.
 A province that declares nothing fights at the standard distance,
 so the campaigns you already know play exactly as before until their data says otherwise.
+For a custom battle you pick the distance yourself, on the [setup screen](how-to-play.qmd#custom-battle).
 
 Beyond 30 m both armies open in the far simulation tier (grid marks instead of bodies)
 and promote back to individual soldiers once the gap between the blocks closes inside 20 m,

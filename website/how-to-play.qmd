@@ -2436,6 +2436,15 @@ actual stats --- the flavor name is presentation, the resolved type is what
 fights. Start is disabled while either side's roster is empty, since a
 one-sided matchup would end the battle immediately.
 
+Under the two armies you pick where they fight.
+
+- **Ground** is the kind of country between them: the standard battlefield, open country, woods, marsh, woods and marsh, or hills.
+  The same kinds of country lie under the [provinces of a campaign](#campaign-map).
+  Each new battle deals the ground afresh, and **Restart Battle** keeps the one you have.
+- **Armies** is how far apart the front lines draw up: 18 m as usual, or 40, 80 or 150 m.
+  A longer way to go gives you time to change your line before the enemy arrives.
+  The enemy marches all the way to you if you stand, which takes him nearly a minute from 80 m.
+
 There is no limit on the army as a whole, so each side can put forty regiments or
 more on the field at once. An army too large for one line forms up in up to three,
 with its light foot shared among them and its horse on both wings, and the field
@@ -2458,7 +2467,7 @@ such a battle plays in slow motion, and the picture moves in jerks.
 ![](media/custom-battle-setup.png){width="700px"}
 
 Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many
-each side fields of every unit.
+each side fields of every unit, the ground between them and how far apart they draw up.
 :::
 
 ### Your faction names its own formations

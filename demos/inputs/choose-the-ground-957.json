@@ -1,0 +1,98 @@
+{
+  "_comment": "A custom battle fought in woods and marsh with the armies 40 m apart instead of 18, as the Custom Battle screen deals it (country, country_seed and deployment_gap_m are what it hands to the battle). The player's foot march straight out, the enemy comes on by himself, and the lines meet half way, among the woods and the marsh.",
+  "seed": "95740",
+  "country": "woods_and_marsh",
+  "country_seed": 9,
+  "deployment_gap_m": 40.0,
+  "camera": [
+    {
+      "tick": 0,
+      "x": 640,
+      "y": 700,
+      "zoom": 0.6
+    },
+    {
+      "tick": 700,
+      "x": 640,
+      "y": 700,
+      "zoom": 0.6
+    },
+    {
+      "tick": 1100,
+      "x": 480,
+      "y": 640,
+      "zoom": 0.85
+    }
+  ],
+  "steps": [
+    {
+      "tick": 20,
+      "box": {
+        "from": [
+          -60,
+          120
+        ],
+        "to": [
+          820,
+          380
+        ]
+      }
+    },
+    {
+      "tick": 60,
+      "rmb_click": [
+        331,
+        640
+      ]
+    },
+    {
+      "tick": 100,
+      "click": [
+        900,
+        620
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        271,
+        237
+      ],
+      "tol": 3
+    },
+    {
+      "tick": 8,
+      "uid": 6,
+      "field": "position",
+      "value": [
+        271,
+        1163
+      ],
+      "tol": 3
+    },
+    {
+      "tick": 300,
+      "uid": 1,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 1200,
+      "uid": 1,
+      "field": "engaged",
+      "value": true
+    }
+  ],
+  "state": [
+    8,
+    300,
+    600,
+    900,
+    1200,
+    1320
+  ]
+}
