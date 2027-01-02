@@ -67,6 +67,7 @@ const DEFAULTS := {
 	"shout_m": 20.0,           # estimate: a shout understood over the same noise
 	"telling_s": 2.0,          # estimate: an officer, or a trumpeter, hears it and passes it on
 	"general_back_m": 10.0,    # estimate: how far behind his rearmost men the general stands
+	"fall_shakes": 25.0,       # estimate: morale a unit loses on hearing its general fell, twice what a friend breaking costs
 	"changed_mind_m": 5.0,     # estimate: a mark moved less than this is not worth a second rider
 }
 const SOUND_SPEED := 343.0 * WorldScale.WU_PER_M
