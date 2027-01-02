@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/command-the-left-wing-642.json",
+  "caption": "You command the left wing, the two regiments on the right of the picture, and your general leads the other three. You ask him for the one in the centre and he lends it, since the two he keeps still match the foe before them. You ask for the next and he keeps it. Your wing and the regiment you were lent then go for the enemy in front of you.",
+  "fixed_fps": 30,
+  "max_frames": 870,
+  "fps": 15,
+  "width": 720
+}

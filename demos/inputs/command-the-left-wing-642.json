@@ -1,0 +1,248 @@
+{
+ "_comment": "The player commands the left wing (the two blocks on the right of the picture) and his own general the other three. He asks for the block in the centre: the general has 80 foot before him and can spare one of his three, so it goes over to the wing. He asks for the next as well, and the general keeps it. Then the wing and the block he was lent go for the 60 foot in front of them, while the general fights his own two.",
+ "seed": "642077",
+ "your_part": "left",
+ "map": {
+  "terrain": []
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 610,
+   "y": 520,
+   "zoom": 0.62
+  },
+  {
+   "tick": 480,
+   "x": 610,
+   "y": 520,
+   "zoom": 0.62
+  },
+  {
+   "tick": 900,
+   "x": 760,
+   "y": 600,
+   "zoom": 0.72
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 260,
+   "y": 230,
+   "count": 40,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 520,
+   "y": 230,
+   "count": 40,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 780,
+   "y": 230,
+   "count": 40,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1060,
+   "y": 230,
+   "count": 40,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 1330,
+   "y": 230,
+   "count": 40,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 330,
+   "y": 860,
+   "count": 40,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 600,
+   "y": 860,
+   "count": 40,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1180,
+   "y": 860,
+   "count": 60,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 60,
+   "click": [
+    780,
+    232
+   ]
+  },
+  {
+   "tick": 90,
+   "rmb_click": [
+    900,
+    500
+   ]
+  },
+  {
+   "tick": 240,
+   "click": [
+    520,
+    262
+   ]
+  },
+  {
+   "tick": 270,
+   "rmb_click": [
+    800,
+    560
+   ]
+  },
+  {
+   "tick": 420,
+   "box": {
+    "from": [
+     640,
+     100
+    ],
+    "to": [
+     1560,
+     620
+    ]
+   }
+  },
+  {
+   "tick": 460,
+   "rmb_click": [
+    1150,
+    712
+   ]
+  },
+  {
+   "tick": 520,
+   "click": [
+    900,
+    1040
+   ]
+  }
+ ],
+ "state": [
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680,
+  1740
+ ],
+ "expect": [
+  {
+   "tick": 60,
+   "uid": 2,
+   "field": "delegated_group_id",
+   "value": 10
+  },
+  {
+   "tick": 420,
+   "uid": 0,
+   "field": "delegated_group_id",
+   "value": 10
+  },
+  {
+   "tick": 420,
+   "uid": 1,
+   "field": "delegated_group_id",
+   "value": 10
+  },
+  {
+   "tick": 840,
+   "uid": 1,
+   "field": "delegated_group_id",
+   "value": 10
+  },
+  {
+   "tick": 960,
+   "uid": 2,
+   "field": "position",
+   "value": [
+    950,
+    440
+   ],
+   "tol": 60
+  },
+  {
+   "tick": 1200,
+   "uid": 3,
+   "field": "state",
+   "value": "FIGHTING"
+  }
+ ]
+}

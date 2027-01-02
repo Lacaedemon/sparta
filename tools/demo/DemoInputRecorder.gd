@@ -38,6 +38,8 @@ var _doctrine: String = ""
 # The plan team 1's general made before the battle, from the input script's optional "general_plan" field
 # (ModelPlan.checked's shape). Empty == none. No recording ever asks a model for one.
 var _general_plan: Dictionary = {}
+# What the player commands, from the optional "your_part" field: "all" (the default), "left", "centre" or "right".
+var _your_part: int = YourCommand.Part.ALL
 # Which Faction.Type each team fights under, from the input script's optional "factions"
 # field (per-team names, e.g. ["Sparta", "Rome"]) -- display identity only, so the historical
 # formation/form-up/doctrine names reach the HUD in a recording the same way a prebattle
@@ -250,6 +252,11 @@ func _ready() -> void:
 			return
 		_rosters = parsed["rosters"]
 	_doctrine = str(script.get("doctrine", ""))
+	if not YourCommand.NAMES.has(script.get("your_part", "all")):
+		_fail(2, "[demo-input] your_part is one of %s, not %s" % [", ".join(YourCommand.NAMES.keys()),
+				script["your_part"]])
+		return
+	_your_part = YourCommand.NAMES[script.get("your_part", "all")]
 	# Strict like scenario: the plan decides how the enemy fights in the clip.
 	if script.has("general_plan"):
 		_general_plan = ModelPlan.checked(script["general_plan"])
@@ -388,6 +395,7 @@ func _start_battle() -> void:
 		_battle.country = _country
 		_battle.country_seed = _country_seed
 	_battle.model_general = false
+	_battle.your_part = _your_part
 	_battle.general_plan = _general_plan
 	if _doctrine != "":
 		_battle.ai_doctrine = _doctrine   # likewise: overrides Battle's own default doctrine

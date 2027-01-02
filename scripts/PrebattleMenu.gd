@@ -40,8 +40,8 @@ func _ready() -> void:
 
 
 func _on_start_battle_requested(team_0_roster: Array, team_1_roster: Array,
-		team_0_faction_id: int, team_1_faction_id: int) -> void:
-	_arm_custom_matchup(team_0_roster, team_1_roster, team_0_faction_id, team_1_faction_id)
+		team_0_faction_id: int, team_1_faction_id: int, ground: Dictionary) -> void:
+	_arm_custom_matchup(team_0_roster, team_1_roster, team_0_faction_id, team_1_faction_id, ground)
 	get_tree().change_scene_to_file("res://scenes/Battle.tscn")
 
 
@@ -52,10 +52,11 @@ func _on_start_battle_requested(team_0_roster: Array, team_1_roster: Array,
 ## change_scene_to_file against the live GUT runner's scene tree (see
 ## test_main_menu.gd/test_hud_scene_transitions.gd for the same convention). The two faction
 ## ids default to Faction.NONE so a caller that only cares about the rosters (the pre-faction
-## call shape) still arms a matchup that renders the plain formation names.
+## call shape) still arms a matchup that renders the plain formation names. An empty `ground`
+## is the standard battlefield.
 func _arm_custom_matchup(team_0_roster: Array, team_1_roster: Array,
 		team_0_faction_id: int = FactionRef.NONE,
-		team_1_faction_id: int = FactionRef.NONE) -> void:
+		team_1_faction_id: int = FactionRef.NONE, ground: Dictionary = {}) -> void:
 	var t0: Array[String] = []
 	for u in team_0_roster:
 		t0.append(str(u))
@@ -66,3 +67,4 @@ func _arm_custom_matchup(team_0_roster: Array, team_1_roster: Array,
 	CustomMatchup.pending_team_1 = t1
 	CustomMatchup.pending_faction_0 = team_0_faction_id
 	CustomMatchup.pending_faction_1 = team_1_faction_id
+	CustomMatchup.pending_ground = ground

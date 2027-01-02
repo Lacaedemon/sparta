@@ -69,6 +69,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Delegate to AI subcommander | <kbd>Ctrl</kbd>+<kbd>Shift</kbd> + <kbd>0</kbd>-<kbd>9</kbd> hands the selection to AI subcommander group *N* (press again on the same selection to take it back); any explicit order to a delegated unit reclaims it immediately -- see [Tactics](tactics.qmd#player-delegation) |
 | Tell their officer what to do | <kbd>Alt+O</kbd>, or the button **Their officer** in the unit settings panel, hands the selection to an officer and steps through his orders: hold this ground, lie in wait for an enemy who passes, lead as he sees fit -- see [Tactics](tactics.qmd#hold-this-ground-or-lie-in-wait) |
 | Your general takes command | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> hands your whole army to your own general, or only the selected units (press again to take them back); an order to a unit takes that one back -- see [Tactics](tactics.qmd#your-general-takes-command) |
+| Command only a wing | Menu, under **You command, from the next battle on**: the left wing, the centre or the right wing. Your general leads the rest, and an order to one of his units asks him for it -- see [Tactics](tactics.qmd#command-only-a-wing) |
 | Distance legend | **☰ Menu → Distance legend** toggles the map-scale bar (top-left, on by default) |
 | Order distance labels | **☰ Menu → Order distance labels** toggles the metric distance shown on each order line in the hold-<kbd>Space</kbd> survey (on by default) |
 | Unit speed labels | **☰ Menu → Unit speed labels** shows each unit's current speed in metres/second above it in the hold-<kbd>Space</kbd> survey (off by default) |
@@ -2437,6 +2438,16 @@ actual stats --- the flavor name is presentation, the resolved type is what
 fights. Start is disabled while either side's roster is empty, since a
 one-sided matchup would end the battle immediately.
 
+Under the two armies you pick where they fight.
+
+- **Ground** is the kind of country between them: the standard battlefield, open country, woods, marsh, woods and marsh, or hills.
+  The same kinds of country lie under the [provinces of a campaign](#campaign-map).
+  Each new battle deals the ground afresh, and **Restart Battle** keeps the one you have.
+- **Armies** is how far apart the front lines draw up: 18 m as usual, or 40, 80 or 150 m.
+  A longer way to go gives you time to change your line before the enemy arrives.
+  The enemy marches all the way to you if you stand, which takes him nearly a minute from 80 m.
+  <kbd>F8</kbd> passes the time faster.
+
 There is no limit on the army as a whole, so each side can put forty regiments or
 more on the field at once. An army too large for one line forms up in up to three,
 with its light foot shared among them and its horse on both wings, and the field
@@ -2459,7 +2470,7 @@ such a battle plays in slow motion, and the picture moves in jerks.
 ![](media/custom-battle-setup.png){width="700px"}
 
 Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many
-each side fields of every unit.
+each side fields of every unit, the ground between them and how far apart they draw up.
 :::
 
 ### Your faction names its own formations
@@ -2586,6 +2597,7 @@ The line at the bottom of the map tells you how many joined your armies.
 With **My general leads my battles** on, your own general commands from the first moment of a battle you fight out.
 An order to a unit takes that unit back from him (see [Tactics](tactics.qmd#your-general-takes-command)).
 The switch keeps its setting from one battle to the next.
+With that switch off, the part of the army you chose to command in the battle Menu counts here too (see [Tactics](tactics.qmd#command-only-a-wing)).
 The message on the map after a battle says who led it: you, your general, or one of you until the other stepped in, and when.
 
 With **Auto-resolve battles** on, and whenever an AI faction is the one to attack, the battle is

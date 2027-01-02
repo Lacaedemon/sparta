@@ -62,10 +62,12 @@ func test_arm_custom_matchup_defaults_the_factions_to_none() -> void:
 	# A caller that names only the rosters arms a matchup whose HUD keeps the plain names,
 	# rather than inheriting whichever faction a previous battle happened to leave behind.
 	CustomMatchup.pending_faction_0 = FactionScript.Type.MACEDON
+	CustomMatchup.pending_ground = {"country": "woods", "country_seed": 3}
 	var menu := _menu()
 	menu._arm_custom_matchup(["Spartan Hoplites"], ["Hastati"])
 	assert_eq(CustomMatchup.pending_faction_0, FactionScript.NONE)
 	assert_eq(CustomMatchup.pending_faction_1, FactionScript.NONE)
+	assert_eq(CustomMatchup.pending_ground, {}, "and the standard battlefield")
 
 
 func test_the_screens_start_signal_carries_the_chosen_factions() -> void:
@@ -78,13 +80,15 @@ func test_the_screens_start_signal_carries_the_chosen_factions() -> void:
 	screen.armies[1].pick_faction(FactionScript.Type.MACEDON)
 	# Appended into, not reassigned: a GDScript lambda captures a local by value, so an
 	# assignment inside it would never reach this scope.
+	screen.ground.pick("", 80.0)
 	var seen: Array = []
 	screen.start_battle_requested.connect(
-			func(t0: Array, t1: Array, f0: int, f1: int) -> void: seen.append_array([t0, t1, f0, f1]))
+			func(t0: Array, t1: Array, f0: int, f1: int, ground: Dictionary) -> void:
+				seen.append_array([t0, t1, f0, f1, ground]))
 	screen._on_start_pressed()
 	assert_eq(seen, [FactionScript.get_roster(FactionScript.Type.CARTHAGE),
 			FactionScript.get_roster(FactionScript.Type.MACEDON),
-			FactionScript.Type.CARTHAGE, FactionScript.Type.MACEDON])
+			FactionScript.Type.CARTHAGE, FactionScript.Type.MACEDON, {"deployment_gap_m": 80.0}])
 
 
 func test_back_button_is_present() -> void:

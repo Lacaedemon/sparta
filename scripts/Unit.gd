@@ -3668,12 +3668,15 @@ func _refresh_enemy_contact() -> void:
 	# whether or not the early break below cuts it short (counted at the break, not the loop bound).
 	var contact_checks: int = 0
 	var no_men: bool = _no_men_between(self)   # then every pair is measured between the regiments
-	for u in contact_candidates:
-		if u is Unit and u.team != team and u.state != State.DEAD and (no_men or _no_men_between(u)):
+	var extends_contact: bool = MeleeFrontProfile.takes_part(self)   # else the distance alone decides
+	for o in contact_candidates:
+		var u: Unit = o as Unit
+		if u != null and u.team != team and u.state != State.DEAD and (no_men or _no_men_between(u)):
 			contact_checks += 1
-			var c_dist: float = maxf(attack_range, u.attack_range) + RADIUS + u.RADIUS
+			var c_dist: float = maxf(attack_range, u.attack_range) + RADIUS + RADIUS
 			var dist_sq: float = position.distance_squared_to(u.position)
-			if not MeleeFrontLine.within_contact(self, u, c_dist, dist_sq):
+			if not (dist_sq <= c_dist * c_dist \
+					or extends_contact and MeleeFrontLine.within_contact(self, u, c_dist, dist_sq)):
 				continue
 			_in_enemy_contact = true
 			break
@@ -3942,8 +3945,9 @@ func _think(delta: float) -> void:
 	_under_fire_can_reply = false
 	var had_threat: bool = false
 	var cannot_reply: bool = false
-	for u in get_tree().get_nodes_in_group("units"):
-		if u is Unit and u.team != team and u.is_ranged and u.has_missile_ammo() \
+	for o in get_tree().get_nodes_in_group("units"):
+		var u: Unit = o as Unit
+		if u != null and u.is_ranged and u.team != team and u.has_missile_ammo() \
 				and u.state != State.DEAD and u.state != State.ROUTING:
 			if u._enemy_is_perceived(self) and MissileReach.within(u, self, u.missile_range):
 				had_threat = true
