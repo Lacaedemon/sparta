@@ -39,6 +39,8 @@ static func _decode_order(o: Dictionary) -> Dictionary:
 		entry["walk_advance_toggle"] = int(o["walk_advance_toggle"])
 	if o.has("reform_toggle"):
 		entry["reform_toggle"] = int(o["reform_toggle"])
+	if o.has("press_in_toggle"):
+		entry["press_in_toggle"] = int(o["press_in_toggle"])
 	if o.has("file_major_reform_mode_toggle"):
 		entry["file_major_reform_mode_toggle"] = int(o["file_major_reform_mode_toggle"])
 	# Absent in a pre-line replay (and in every plain form-up), which then reads back as

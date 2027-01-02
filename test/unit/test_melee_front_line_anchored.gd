@@ -189,7 +189,8 @@ func test_the_end_of_a_tick_notes_the_ranks_closing() -> void:
 	a.subunit_structure = Unit.SubunitStructure.FILE_GROUP
 	a.subunit_size = 32
 	a.frontage_override = 0   # the automatic frontage, which closing the ranks halves
-	a.soldiers = 40           # a third of its strength: the ranks close this tick
+	a.soldiers = 40           # a third of its strength
+	a.order_response_delay = 0.0   # the men do as they are told at once: the ranks close this tick
 	var before: float = _stale_grid(a)
 	assert_false(a._ranks_closed, "setup: open")
 	assert_almost_eq(SpatialHash.max_query_extension(), before, 0.001, "setup: the grid's reading")

@@ -22,7 +22,12 @@ static func _stopped(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray) ->
 ## Note in `c` that each man of the pairs of `pairs` whose bodies touch once they have settled
 ## (within the touching distance, give or take the roundoff in where each of the two stands,
 ## PushBackTouch._roundoff) felt the other.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _touching(c: Crowd, pairs: PackedInt32Array) -> void:
+	var native: RefCounted = NativeSim.push_back()
+	if native != null:
+		native.touching(c, pairs)
+		return
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
@@ -42,17 +47,24 @@ static func _note(c: Crowd, i: int, j: int) -> void:
 ## Each man of `bodies` (the units of `c`, in its order), the comrades of his unit he felt this tick,
 ## by their index in it: Unit._sim_felt.
 static func _scatter(bodies: Array[Unit], c: Crowd) -> void:
-	var first := PackedInt32Array()   # each unit's first man in the crowd
-	var felt: Array = []
-	var k: int = 0
+	var first := PackedInt32Array([0])   # each unit's first man in the crowd, and then its size
 	for u in bodies:
-		first.append(k)
-		var n: int = u._sim_soldier_pos.size()
+		first.append(first[-1] + u._sim_soldier_pos.size())
+	var native: RefCounted = NativeSim.push_back()
+	var felt: Array = _lists(c, first) if native == null else native.felt_lists(c, first)
+	for g in range(bodies.size()):
+		bodies[g]._sim_felt = felt[g]
+
+
+## Unit by unit of `c`, each man's list of whom he felt, `first` being each unit's first man.
+## native/src/ copies this in C++ (native/README.md): change both together.
+static func _lists(c: Crowd, first: PackedInt32Array) -> Array:
+	var felt: Array = []
+	for g in range(first.size() - 1):
 		var each: Array = []
-		for i in range(n):
+		for i in range(first[g + 1] - first[g]):
 			each.append(PackedInt32Array())
 		felt.append(each)
-		k += n
 	for q in range(0, c.felt_by.size(), 2):
 		var g: int = c.group[c.felt_by[q]]
 		var mine: PackedInt32Array = felt[g][c.felt_by[q] - first[g]]
@@ -60,8 +72,7 @@ static func _scatter(bodies: Array[Unit], c: Crowd) -> void:
 		if not mine.has(him):
 			mine.append(him)
 			felt[g][c.felt_by[q] - first[g]] = mine
-	for g in range(bodies.size()):
-		bodies[g]._sim_felt = felt[g]
+	return felt
 
 
 ## Close `unit`'s felt lists (Unit._sim_felt) up over man `dead`, who falls (SoldierMelee.reap): his

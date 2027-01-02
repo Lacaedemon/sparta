@@ -249,6 +249,7 @@ static func knockback_impulse(lethality_a: float, c: float, defender_mass: float
 ## overrides `speed_cap` for knockback focus's per-order push-distance parameter (see
 ## clear_line_speed_cap / KNOCKBACK_FOCUS_INDEFINITE_SPEED_CAP); every other caller keeps the
 ## unchanged default. Pure; no RNG -- replay-safe.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func capped_knockback_velocity(vel: Vector2, impulse: Vector2,
 		speed_cap: float = KNOCKBACK_SPEED_MAX) -> Vector2:
 	var cap: float = maxf(vel.length(), speed_cap)
@@ -403,6 +404,7 @@ const FRICTION_BRACING_MULTIPLIER: float = 0.5  # bracing raises effective mass 
 ## throughout SoldierCollision.gd's momentum-split math (bidirectional_impulse,
 ## overcomes_static_friction, enemy_contact_impulse) -- extracted here so the three call
 ## sites share one definition instead of repeating the formula inline. Pure; never negative.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func effective_mass(mass: float, brace: float) -> float:
 	return maxf(0.0, mass) * (1.0 + FRICTION_BRACING_MULTIPLIER * maxf(0.0, brace))
 

@@ -1,6 +1,7 @@
 class_name PushBackGround
 extends RefCounted
 ## SoldierPushBack's ground: no blow carries a man off it faster than he can pull up.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
@@ -44,6 +45,10 @@ static func _carry_cap(c: Crowd, m: int, way: Vector2, delta: float) -> float:
 static func _keep_on_ground(c: Crowd, before: PackedVector2Array, delta: float) -> void:
 	if c.vel == before:
 		return   # no blow changed a speed
+	var native: RefCounted = NativeSim.push_back()
+	if native != null:
+		native.keep_on_ground(c, before, delta)
+		return
 	for m in range(c.pos.size()):
 		var v: Vector2 = c.vel[m]
 		if v == before[m] or not c.group_ground[c.group[m]].has_area():

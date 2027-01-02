@@ -309,12 +309,29 @@ func test_the_hud_reads_out_an_army_and_the_end_of_a_fight() -> void:
 	# The Gauls hold Helvetia (6) and, next to it, Celtica (2), which has their larger army.
 	var home: String = map._province_name(map._state._way_back(6))
 	map._announce(map._state.resolve_attack(0, 6, {"attacker_won": true,
-			"attacker": [CampaignArmyRef.regiment("Cavalry", 77)], "defender": [CampaignArmyRef.regiment("Infantry", 1)], "seconds": 170.0}))
+			"attacker": [CampaignArmyRef.regiment("Cavalry", 77)], "defender": [CampaignArmyRef.regiment("Infantry", 1)], "seconds": 170.0,
+			"led": "led by your general"}))
 	assert_string_contains(hud._flash_label.text, "with 77 men left; the defenders fall back to %s with 1 man." % home)
-	assert_string_contains(hud._flash_label.text, "3 min battle")
+	assert_string_contains(hud._flash_label.text, "3 min battle, led by your general)")
 	map._announce(map._state.resolve_attack(6, 2, {"attacker_won": false,
 			"attacker": [], "defender": [CampaignArmyRef.regiment("Infantry", 30)]}))
 	assert_string_contains(hud._flash_label.text, "repulsed; the attackers are lost.")
+
+
+func test_a_long_message_keeps_within_the_window_and_stays_longer() -> void:
+	var hud := (await _scene()).get_node("CampaignHUD")
+	hud.flash("Short.")
+	await get_tree().process_frame
+	var low: float = hud._flash_label.get_global_rect().end.y
+	assert_eq(hud._flash_label.get_line_count(), 1)
+	assert_between(hud._flash_timer, 2.5, 3.0)
+	hud.flash("The attackers fall back to Cisalpina with 212 men. ".repeat(5))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(hud._flash_label.get_line_count(), 1, "it takes another line")
+	assert_almost_eq(hud._flash_label.get_global_rect().end.y, low, 0.5, "upward, clear of the help line")
+	assert_lte(hud._flash_label.get_global_rect().end.x, hud.get_viewport().get_visible_rect().end.x)
+	assert_gt(hud._flash_timer, 10.0, "time to read it")
 
 
 # --- campaign clock wiring -------------------------------------------------

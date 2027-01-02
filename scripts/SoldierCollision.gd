@@ -118,6 +118,7 @@ static func braced_defender_impulse(
 ##   brace: bracing value (0 = unbraced)
 ##
 ## Returns: true if the body should move, false if static friction holds it in place.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func overcomes_static_friction(
 	impulse_magnitude: float,
 	body_velocity_magnitude_sq: float,

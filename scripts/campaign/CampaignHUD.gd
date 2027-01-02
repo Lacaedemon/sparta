@@ -172,10 +172,15 @@ func _ready() -> void:
 	_selection_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
 	add_child(_selection_label)
 
-	# Transient action message (bottom-left, above the help line).
+	# Transient action message (along the bottom, above the help line). A long one takes a second line, upward.
 	_flash_label = Label.new()
-	_flash_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_flash_label.position = Vector2(16, -82)
+	_flash_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_flash_label.offset_left = 16
+	_flash_label.offset_right = -16
+	_flash_label.offset_top = -59
+	_flash_label.offset_bottom = -59
+	_flash_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_flash_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_flash_label.add_theme_font_size_override("font_size", 16)
 	_flash_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.5))
 	add_child(_flash_label)
@@ -313,9 +318,10 @@ func update_selection(text: String) -> void:
 	_selection_label.text = text
 
 
-func flash(text: String) -> void:
+## Show a message for `seconds`, or for as long as it takes to read at `letters` a second if that is longer.
+func flash(text: String, seconds: float = 3.0, letters: float = 20.0) -> void:
 	_flash_label.text = text
-	_flash_timer = 3.0
+	_flash_timer = maxf(seconds, text.length() / letters)
 
 
 func show_victory(text: String) -> void:

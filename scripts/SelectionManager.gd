@@ -454,6 +454,9 @@ func _dispatch_key(event: InputEventKey) -> bool:
 		else:
 			_arm_on_signal()
 		return true
+	if event.alt_pressed and _is_key(event, KEY_I):
+		_toggle_press_in()
+		return true
 	if event.alt_pressed and _is_key(event, KEY_L):
 		_toggle_in_line()
 		return true
@@ -813,6 +816,19 @@ func _toggle_in_line() -> void:
 	if _hud != null:
 		_hud.flash_message("Units sent off together march in line, each waiting for its neighbours" if _in_line
 				else "Units sent off together march each at its own pace")
+
+
+## Send the selected units in among friends who fight across their way, or have them wait behind them
+## again: all of them the other way from the first.
+func _toggle_press_in() -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK or not has_selection():
+		return
+	var press_in: bool = _selected[0].behind_the_fight != BehindTheFight.Way.PRESS_ON
+	set_selected_press_in(press_in)
+	if _hud != null:
+		_hud.show_press_in(press_in)
+		_hud.flash_message("They press in among friends who fight" if press_in
+				else "They wait behind friends who fight")
 
 
 ## Those of `uids` who are to keep level with each other on the march they are given: all, or none.
@@ -2485,6 +2501,21 @@ func set_selected_walk_advance(value: bool) -> void:
 		return
 	var toggle: int = BattleRef.UnitSettingToggle.ON if value else BattleRef.UnitSettingToggle.OFF
 	_battle.enqueue_unit_settings(uids, toggle, BattleRef.UnitSettingToggle.LEAVE)
+	Sfx.play(&"order")
+
+
+## Set whether every selected unit presses in among friends who fight across its way, or waits behind them
+## (the info panel's checkbox and Alt+I). See set_selected_walk_advance.
+func set_selected_press_in(value: bool) -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return
+	var uids: Array = _selected_uids()
+	if uids.is_empty():
+		return
+	var leave: int = BattleRef.UnitSettingToggle.LEAVE
+	_battle.enqueue_unit_settings(uids, leave, leave, BattleRef.REFORM_MODE_TOGGLE_LEAVE,
+			BattleRef.LINE_INDEX_UNCHANGED,
+			BattleRef.UnitSettingToggle.ON if value else BattleRef.UnitSettingToggle.OFF)
 	Sfx.play(&"order")
 
 

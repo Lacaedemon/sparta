@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/second-block-waits-2594.json",
+  "caption": "Two blocks of swordsmen are sent at the same enemy. The first fights, and the second waits close behind it in its ranks. Then the player presses Alt+I, and its men press in among the first block's.",
+  "fixed_fps": 30,
+  "max_frames": 700,
+  "fps": 15,
+  "width": 720
+}

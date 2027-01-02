@@ -17,34 +17,17 @@ static func _files(n: int) -> int:
 # the survivors reform into a deeper, denser block instead of holding the full-strength
 # line's width with a thin, brittle depth -- the historical practice the file-closer
 # (ouragos) enforced (see UnitFormation.block_slots' docstring).
-# Trigger on a single hysteresis-gapped fraction-of-strength crossing, evaluated ONCE PER
-# TICK and cached (Unit._ranks_closed), not recomputed continuously -- the same
-# every-soldier-jumps-at-once churn the stable full-strength frontage above already
-# avoids. CONTRACT_FRAC (50%) is a worked example: a unit down to half
-# strength has lost enough depth that a still-full-width line is reading as thin cover,
-# not a solid block. RECOVER_FRAC sits a further 15 points up (mirrors FormationTier's
-# PROMOTE/DEMOTE gap) so a unit hovering right at half strength -- reinforced by absorb(),
-# or just trading casualties back and forth near the line -- doesn't flap the whole grid
-# back and forth tick to tick; it only re-widens once meaningfully recovered.
-const CLOSE_RANKS_CONTRACT_FRAC: float = 0.5
-const CLOSE_RANKS_RECOVER_FRAC: float = 0.65
+# The unit's officer decides it (OfficersWord) once this share of his men is left: a unit down to
+# half strength has lost enough depth that a still-full-width line is reading as thin cover, not a
+# solid block. It is kept on the unit (Unit._ranks_closed) and not worked out at every call, since
+# the men close up when they have heard the order and not the moment the last man of the half falls.
+const CLOSE_RANKS_FRAC: float = 0.5
 
 
-## Whether the auto frontage should currently be contracted a notch, with hysteresis:
-## contract at or below CLOSE_RANKS_CONTRACT_FRAC of max strength, recover at or above
-## CLOSE_RANKS_RECOVER_FRAC, and HOLD the current state in the gap between (so a unit
-## sitting near the line doesn't flicker the grid tick to tick). Mirrors
-## SoldierFlock.lod_should_detail's currently-active-plus-new-reading shape. Pure --
-## unit-testable without a live Unit.
-static func should_close_ranks(currently_closed: bool, soldiers: int, max_soldiers: int) -> bool:
-	if max_soldiers <= 0:
-		return currently_closed
-	var frac: float = float(soldiers) / float(max_soldiers)
-	if frac <= CLOSE_RANKS_CONTRACT_FRAC:
-		return true
-	if frac >= CLOSE_RANKS_RECOVER_FRAC:
-		return false
-	return currently_closed
+## Whether so many of the unit's men have fallen that its officer has the ranks close. Pure.
+static func half_have_fallen(soldiers: int, max_soldiers: int,
+		left: float = CLOSE_RANKS_FRAC) -> bool:
+	return max_soldiers > 0 and float(soldiers) <= left * float(max_soldiers)
 
 
 ## Number of files (columns) for `count` soldiers at `size` men per subunit:
@@ -68,7 +51,7 @@ static func cavalry_files(n: int) -> int:
 ## Under declared subunit size (`FILE_GROUP` with `subunit_size > 0`), a unit fields
 ## `auto_files_for_subunit_size(max_soldiers, subunit_size)` files (subunits) at full strength.
 ## To prevent per-casualty target-slot churn during melee, loss of soldiers narrows the unit
-## at the discrete hysteresis-gapped `_ranks_closed` threshold (<= 50% max strength), where
+## when its officer has the ranks close (`_ranks_closed`, <= 50% max strength), where
 ## auto frontage steps down to `auto_files_for_subunit_size(ceil(max_soldiers * 0.5), subunit_size)`
 ## (the fixed 50%-of-max-strength count) so the mauled survivors reform into fewer subunit columns
 ## -- resolving the `_ranks_closed` overlap explicitly without multi-step narrowing during melee.
@@ -85,7 +68,7 @@ static func frontage(u: Unit) -> int:
 	if u.subunit_structure == Unit.SubunitStructure.FILE_GROUP and u.subunit_size > 0:
 		var full: int = auto_files_for_subunit_size(u.max_soldiers, u.subunit_size)
 		if u._ranks_closed:
-			var half_count: int = int(ceil(float(u.max_soldiers) * CLOSE_RANKS_CONTRACT_FRAC))
+			var half_count: int = int(ceil(float(u.max_soldiers) * CLOSE_RANKS_FRAC))
 			var closed: int = auto_files_for_subunit_size(half_count, u.subunit_size)
 			return mini(full, closed)
 		return full

@@ -138,6 +138,19 @@ func test_the_note_of_what_was_built_matches_these_sources_and_no_others() -> vo
 	DirAccess.remove_absolute(note)
 
 
+## A script that the library copies says so beside the copied part. One missing from the note could
+## change while the game went on with the old copy.
+func test_every_script_that_says_it_is_copied_is_in_the_note() -> void:
+	var paths: PackedStringArray = NativeSources.paths()
+	var found: int = 0
+	for file: String in DirAccess.get_files_at(NativeSources.SCRIPTS):
+		var path: String = NativeSources.SCRIPTS.path_join(file)
+		if file.ends_with(".gd") and "native/src/ copies" in FileAccess.get_file_as_string(path):
+			found += 1
+			assert_has(paths, path)
+	assert_gt(found, 20, "the comment is still worded so")
+
+
 func _write(path: String, text: String) -> void:
 	FileAccess.open(path, FileAccess.WRITE).store_string(text)
 

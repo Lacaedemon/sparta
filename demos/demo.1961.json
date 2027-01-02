@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/officers-call-wider-1961.json",
+  "caption": "Two regiments of swordsmen under Flanking maneuver, one 8 files wide and one 12, each met by a line of 9 files. Each officer calls for 13 files once the lines meet, and his men step out half a second later: five more files on the left, one more on the right. Before, a line that was one file short was left as it was, and the others changed in the same instant.",
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "fps": 15,
+  "width": 720
+}

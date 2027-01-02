@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/second-block-behind-two-halves-2594.json",
+  "caption": "Two blocks of swordsmen are sent at the same spearmen. The spearmen cut the first block in two, and both halves fight on. The second block waits behind both of them, where before it saw only one half and marched into the other.",
+  "fixed_fps": 30,
+  "max_frames": 425,
+  "fps": 15,
+  "width": 720
+}
