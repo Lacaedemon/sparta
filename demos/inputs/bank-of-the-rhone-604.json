@@ -1,0 +1,234 @@
+{
+  "_comment": "The Helvetii hold the Rhone against an army from the Roman province. The river and its two fords lie as a campaign battle there has them (BorderRiver.entry, with the seed of those two provinces), 12 m across, one ford 58 cm deep and one 77 cm. The enemy's general has nothing but his own rules: his two blocks go and stand behind the fords, wait there while 72 foot wade each ford, and go for them when a rank of them is out. Both blocks of the attacker are ordered at the block opposite.",
+  "seed": "60418",
+  "map": {
+    "field": [
+      1600,
+      1700
+    ],
+    "terrain": [],
+    "holds_bank": true,
+    "rivers": [
+      {
+        "rect": [
+          0,
+          620,
+          1600,
+          240
+        ],
+        "flow": "x",
+        "depth_m": 1.7,
+        "bank_rise_m": 0.2,
+        "bank_run_m": 1.0,
+        "shelf_m": 3.9,
+        "fords": [
+          {
+            "from": 237,
+            "to": 717,
+            "depth_m": 0.58
+          },
+          {
+            "from": 957,
+            "to": 1437,
+            "depth_m": 0.77
+          }
+        ]
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 420,
+      "y": 390,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 72,
+      "frontage": 12
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1190,
+      "y": 390,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 72,
+      "frontage": 12
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 560,
+      "y": 1225,
+      "facing": [
+        0,
+        -1
+      ],
+      "count": 72,
+      "frontage": 12
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 1080,
+      "y": 1225,
+      "facing": [
+        0,
+        -1
+      ],
+      "count": 72,
+      "frontage": 12
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 800,
+      "y": 760,
+      "zoom": 0.8
+    },
+    {
+      "tick": 1000,
+      "x": 800,
+      "y": 860,
+      "zoom": 0.8
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        420,
+        390
+      ]
+    },
+    {
+      "tick": 20,
+      "rmb_click": [
+        560,
+        1225
+      ]
+    },
+    {
+      "tick": 30,
+      "click": [
+        1190,
+        390
+      ]
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        1080,
+        1225
+      ]
+    },
+    {
+      "tick": 60,
+      "click": [
+        800,
+        300
+      ]
+    }
+  ],
+  "state": [
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200,
+    1300,
+    1400,
+    1500,
+    1600,
+    1700,
+    1800
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        420,
+        390
+      ],
+      "tol": 6
+    },
+    {
+      "tick": 1100,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        477,
+        962
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 1100,
+      "uid": 3,
+      "field": "position",
+      "value": [
+        1197,
+        985
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 1100,
+      "uid": 3,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 1100,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 72
+    },
+    {
+      "tick": 1600,
+      "uid": 2,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 1600,
+      "uid": 3,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 1800,
+      "uid": 2,
+      "field": "position",
+      "min": [
+        null,
+        900
+      ]
+    },
+    {
+      "tick": 1800,
+      "uid": 3,
+      "field": "position",
+      "min": [
+        null,
+        900
+      ]
+    }
+  ]
+}

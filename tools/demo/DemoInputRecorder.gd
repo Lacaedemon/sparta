@@ -368,6 +368,7 @@ func _start_battle() -> void:
 		_battle.terrain = _map["terrain"]
 	if _map.has("rivers"):
 		_battle.rivers = _map["rivers"]
+	_battle.holds_bank = _map.get("holds_bank", false)
 	if _map.has("rises"):
 		_battle.rises = _map["rises"]
 	if _map.has("wading_limit"):

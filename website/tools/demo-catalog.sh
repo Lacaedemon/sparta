@@ -170,6 +170,7 @@ DEMOS=(
   "ground_of_a_province|demos/inputs/ground-of-belgica-604.json|30|830|720|input"
   "hills_of_a_province|demos/inputs/hills-of-helvetia-604.json|30|890|720|input"
   "river_between_provinces|demos/inputs/over-the-garonne-604.json|30|1470|720|input"
+  "holding_the_bank|demos/inputs/bank-of-the-rhone-604.json|30|900|720|input"
   "campaign_deployment_gap|demos/inputs/campaign-deployment-gap.json|30|720|640|input"
   "fog_of_war|demos/inputs/fog-of-war-toggle.json|30|480|640|input"
   "missile_profile_reach|demos/inputs/missile-profile-reach.json|30|240|720|input"

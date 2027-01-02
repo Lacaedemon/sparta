@@ -166,6 +166,7 @@ script under `demos/inputs/`:
     `"water_c": 5` says how warm the water is, in degrees Celsius.
     Cold water weakens the men who stand in it, and a river without this key chills nobody.
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
+    `"holds_bank": true` beside it has the enemy's general defend the river: his units stand behind the fords and strike men who come out (`demos/inputs/bank-of-the-rhone-604.json`).
 
   - `rises` lays hills that men can climb: `[{"rect": [x, y, w, h], "height_m": 1.2, "crown": 0.1}]`.
     Each is an oval inside its `rect` (world units), and `crown` is the share of the way out that is level ground on top (0 if left out).

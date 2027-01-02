@@ -12,7 +12,7 @@ extends RefCounted
 
 ## Parse a `map` block into {field: Rect2, terrain: Array, spawn_lines: Array,
 ## sight_scale: float, fog_of_war: bool, orders: Dictionary (OrderCarriage.parse's shape),
-## rivers: Array[River], wading_limit: String, rises: Array[Rise]}.
+## rivers: Array[River], wading_limit: String, rises: Array[Rise], holds_bank: bool}.
 ## Every key is optional; an absent key means "keep the battle's current
 ## default" and comes back absent from the result, so a caller merges only what
 ## the block actually set. Returns {error: String} instead when the block is
@@ -93,6 +93,10 @@ static func parse(block: Dictionary) -> Dictionary:
 		if not (block["wading_limit"] is String) or not WadingTable.shipped()["limits"].has(block["wading_limit"]):
 			return {"error": "map.wading_limit must name a limit in data/wading.json"}
 		out["wading_limit"] = block["wading_limit"]
+	if block.has("holds_bank"):
+		if not block["holds_bank"] is bool:
+			return {"error": "map.holds_bank must be a boolean"}
+		out["holds_bank"] = block["holds_bank"]
 	if block.has("spawn_lines"):
 		var s = block["spawn_lines"]
 		if not (s is Array) or (s as Array).size() != 2 or not _num(s[0]) or not _num(s[1]):

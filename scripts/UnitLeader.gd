@@ -333,7 +333,7 @@ static func _directive_cmd(u: Unit, directive: Dictionary) -> Dictionary:
 		Subcommander.DIRECTIVE_SUPPORT:
 			return _support_directive_cmd(u, directive)
 		Subcommander.DIRECTIVE_HOLD_LINE, Subcommander.DIRECTIVE_COVER_FLANK:
-			return _move_directive_cmd(u, directive)
+			return _move_directive_cmd(u, directive, Subcommander.POINT_EPSILON, int(directive.get("mode", -1)))
 		# DIRECTIVE_WITHDRAW and DIRECTIVE_STRIKE have no arm here on purpose: decide()'s own
 		# branches catch them before the fallback can ever reach this dispatch.
 		SkirmisherScreen.DIRECTIVE_SCREEN:
@@ -404,7 +404,8 @@ static func _support_directive_cmd(u: Unit, directive: Dictionary) -> Dictionary
 ## at the tight radius every tick would issue a fresh order, and a unit that restarts its
 ## order-response delay once a second never reaches marching pace at all. Those callers pass
 ## the directive's own station radius instead. `mode` is stamped on the order when >= 0 (a
-## Battle.OrderMode), leaving the default NORMAL stance when it is not.
+## Battle.OrderMode), leaving the default NORMAL stance when it is not. A directive with a "mode" of its own is
+## given again to a unit that stands in another one. One with a "face" (an angle) has the unit front that way.
 static func _move_directive_cmd(u: Unit, directive: Dictionary,
 		tolerance: float = Subcommander.POINT_EPSILON, mode: int = -1) -> Dictionary:
 	var point := Vector2(float(directive.get("x", u.position.x)), float(directive.get("y", u.position.y)))
@@ -417,7 +418,7 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 		or (not u.has_move_target and (u.position.distance_squared_to(point) < eps_sq
 				or (sent_there and u.position.distance_squared_to(u.march_ended_at) < eps_sq
 				and FriendsGround.still_stand(u)))))
-	if already_going_there:
+	if already_going_there and u.order_mode == int(directive.get("mode", u.order_mode)):
 		return {}
 	var cmd: Dictionary = {
 		"units": [u.uid],
@@ -431,6 +432,8 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 		cmd["mode"] = mode
 	if directive.has("flank_uid"):
 		cmd["cover"] = int(directive["flank_uid"])
+	if directive.has("face"):
+		cmd["face"] = float(directive["face"])
 	return cmd
 
 
