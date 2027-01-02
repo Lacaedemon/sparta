@@ -45,13 +45,6 @@ ONLY_CLIPS="${SPARTA_RECORD_CLIPS:-}"
 # A misspelt narrowing must fail here, not record nothing and exit 0.
 demo_catalog_check_selection "$ONLY_CLIPS" SPARTA_RECORD_CLIPS
 
-# Wrap Godot in a virtual framebuffer on a headless host (CI). Movie Maker needs a
-# render context; software GL under Xvfb is fine (no GPU required).
-GODOT_RUN=("$GODOT_BIN")
-if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
-  GODOT_RUN=(xvfb-run -a "$GODOT_BIN")
-fi
-
 command -v ffmpeg >/dev/null 2>&1 || { echo "error: ffmpeg not found on PATH" >&2; exit 1; }
 
 cd "$PROJECT_ROOT"
@@ -66,6 +59,13 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 # shellcheck source=../../tools/lib/isolated-user-dir.sh
 . "$PROJECT_ROOT/tools/lib/isolated-user-dir.sh"
 isolate_godot_user_dir
+
+# Wrap Godot in a virtual framebuffer on a headless host (CI). Movie Maker needs a
+# render context; software GL under Xvfb is fine (no GPU required).
+GODOT_RUN=("$GODOT_BIN")
+if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
+  GODOT_RUN=(xvfb-run -a "$GODOT_BIN")
+fi
 
 # Import once so scripts/scenes resolve. Movie Maker would import on first run
 # anyway, but a clean import surfaces script errors up front.

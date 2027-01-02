@@ -122,6 +122,48 @@ out="$(APPDATA="$real" XDG_DATA_HOME="$real" PYTHONUSERBASE='' GH_CONFIG_DIR='' 
 if [ "$out" = "[][]" ]; then ok "nothing is pinned off Windows"
 else fail "pinned variables set off Windows: $out"; fi
 
+# On macOS the folder hangs off HOME, which moves for Godot alone.
+home="$tmp/home of a mac"
+mac_folder="Library/Application Support/Godot/app_userdata/Sparta"
+mkdir -p "$home/$mac_folder"
+printf 'form_up_dist_default=3\n' > "$home/$mac_folder/settings.cfg"
+cat > "$tmp/fake mac godot" <<'EOF'
+#!/usr/bin/env bash
+d="$HOME/Library/Application Support/Godot/app_userdata/Sparta"
+mkdir -p "$d"
+printf 'form_up_dist_default=0\n' > "$d/settings.cfg"
+echo "$HOME|$*"
+EOF
+chmod +x "$tmp/fake mac godot"
+home_before="$(find "$home" -type f -exec cksum {} +)"
+on_a_mac() { HOME="$home" GODOT_BIN="$tmp/fake mac godot" bash -c "set -eu; OSTYPE=darwin24; . '$LIB'; $1"; }
+
+out="$(on_a_mac 'isolate_godot_user_dir; "$GODOT_BIN" --a "b c"; echo "$HOME"')"
+folder="${out%%|*}"
+if [ "$folder" != "$home" ] && [ "$out" = "$folder|--a b c
+$home" ]; then ok "on macOS Godot gets a HOME of its own and the script keeps its own"
+else fail "on macOS the run gave: $out"; fi
+if [ -n "$folder" ] && [ ! -e "$folder" ]; then ok "the folder for Godot's HOME is removed on exit"
+else fail "the folder '$folder' was left behind"; fi
+
+# A script started by another one, and a command with a folder of its own, each use theirs.
+out="$(on_a_mac "isolate_godot_user_dir; \"\$GODOT_BIN\"
+  bash -c \"OSTYPE=darwin24; . '$LIB'; isolate_godot_user_dir; \\\"\\\$GODOT_BIN\\\"\"
+  run_in_isolated_user_dir \"\$GODOT_BIN\"")"
+if [ "$(printf '%s\n' "$out" | sort -u | grep -c .)" = 3 ]; then ok "on macOS nested runs use different folders"
+else fail "on macOS nested runs shared a folder: $out"; fi
+
+out="$(on_a_mac 'run_in_isolated_user_dir "$GODOT_BIN"')"
+if [ "$out" != "$home|" ]; then ok "on macOS a wrapped command gets a HOME of its own"
+else fail "on macOS a wrapped command kept the real HOME"; fi
+if [ "$(find "$home" -type f -exec cksum {} +)" = "$home_before" ]; then ok "on macOS the real settings.cfg is untouched"
+else fail "on macOS the real settings.cfg changed"; fi
+
+# A binary that is not there keeps its name, so the script can say which one it missed.
+out="$(HOME="$home" bash -c "set -eu; OSTYPE=darwin24; GODOT_BIN=no-such-godot; . '$LIB'; isolate_godot_user_dir; echo \"\$GODOT_BIN\"")"
+if [ "$out" = no-such-godot ]; then ok "on macOS a missing binary keeps its name"
+else fail "on macOS a missing binary became: $out"; fi
+
 # An earlier trap that fails under set -e must not stop the folder's removal.
 folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
   "set -e; trap 'false' EXIT; . '$LIB'; isolate_godot_user_dir; echo \"\$APPDATA\"" || true)"

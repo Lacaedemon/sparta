@@ -39,6 +39,15 @@ jobs:
       - name: Set up Godot project
         uses: ./.github/actions/setup-godot-project
 
+      # On a Mac the user folder hangs off HOME, which the scripts move for Godot alone.
+      - name: Put a player's settings on the Mac
+        if: runner.os == 'macOS'
+        run: |
+          player="$HOME/Library/Application Support/Godot/app_userdata/Sparta"
+          mkdir -p "$player"
+          echo "the player's own" > "$player/settings.cfg"
+          find "$player" -type f -exec cksum {} + | sort > "$RUNNER_TEMP/player-before.txt"
+
       - name: Build the library
         run: tools/native/build.sh
 
@@ -67,6 +76,13 @@ jobs:
           tools/native/same-battle.sh demos/inputs/spears-through-a-gap-2491.json 1440
           # Units of one side stand in each other's way here, so their men steer apart.
           tools/native/same-battle.sh demos/inputs/campaign-deployment-gap.json 1400
+
+      - name: See that the player's settings on the Mac are as they were
+        if: runner.os == 'macOS'
+        run: |
+          player="$HOME/Library/Application Support/Godot/app_userdata/Sparta"
+          find "$player" -type f -exec cksum {} + | sort > "$RUNNER_TEMP/player-after.txt"
+          diff "$RUNNER_TEMP/player-before.txt" "$RUNNER_TEMP/player-after.txt"
 
       - name: Keep the library
         uses: actions/upload-artifact@v4
