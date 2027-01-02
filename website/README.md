@@ -80,7 +80,7 @@ A clip that could not be recorded keeps the copy the live site has.
 The run then fails and an issue is filed, but the site still deploys.
 If the clips cannot be gathered at all, nothing is deployed and the live site stays as it is.
 The `publish` job calls the shared reusable workflow
-[`Morrison-Lab/gha/.github/workflows/quarto-publish.yml@v2`](https://github.com/Morrison-Lab/gha),
+[`Morrison-Lab/gha/.github/workflows/quarto-publish.yml@v3`](https://github.com/Morrison-Lab/gha),
 which pulls that artifact into `website/media`, renders the Quarto project, and
 deploys to the `gh-pages` branch. The render/deploy logic lives in `gha` (reused
 across SERG Quarto repos), not hand-rolled here.
