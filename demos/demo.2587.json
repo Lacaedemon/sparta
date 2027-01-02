@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/a-strong-reserve-files-in.json",
+  "caption": "A reserve of 80 levies files into a block of 80. The block opens its files to twice their interval, each man of the reserve walks straight up into the interval before him, and every man finds his place. Before this change, men whose files lay across from their intervals were sent round the flank, and 34 of them never got in.",
+  "fixed_fps": 30,
+  "max_frames": 690,
+  "fps": 15,
+  "width": 720
+}

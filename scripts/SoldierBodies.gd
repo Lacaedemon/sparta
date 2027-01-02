@@ -526,8 +526,10 @@ static func step(unit: Unit, delta: float) -> void:
 	# of them to places the other way about from where the two stand (UncrossedDeal), so none has to
 	# go round the block (arrival_target).
 	var dealt: bool = OnHisWay.straight_in(unit)
-	# Nor has one whose file falls back or comes up: he goes by his own lane (FallBackLanes).
-	var straight_in: bool = dealt or FallBackLanes.under_way(unit)
+	# Nor has one whose file falls back or comes up: he goes by his own lane (FallBackLanes). Nor a man
+	# of a reserve filing in (UnitReinforce.commit holds the anchor while they do): the interval he goes
+	# to stands open before him.
+	var straight_in: bool = dealt or FallBackLanes.under_way(unit) or unit.position_anchor_held()
 	# Where each man heads for: his place, or a body off it while he lets a comrade leave it.
 	var heads_for: PackedVector2Array = target_slots
 	if dealt and target_slots.size() == n:

@@ -660,6 +660,23 @@ host's own files open as they spread, and the host goes from 9 files
 to 18 with its front rank holding its ground.
 :::
 
+Each man of the reserve walks straight up into the interval opened before him, in a levied block as in a trained one (@fig-strong-reserve-files-in).
+
+::: {#fig-strong-reserve-files-in .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/strong_reserve_files_in.jpg">
+  <source src="media/strong_reserve_files_in.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve of 80 levies files into a block of 80.
+The block opens its 12 files to 24, the reserve comes up between them, and within 16 seconds of that every man stands in his place.
+:::
+
 - **Select the reserve, arm with <kbd>Shift</kbd> + <kbd>M</kbd> (files) or
   <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> (ranks), right-click
   the host.** The arm is one-shot, like a stance arm: it applies to the next
