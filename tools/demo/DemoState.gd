@@ -459,6 +459,7 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		# player-controlled) unit -- see Unit.player_group_id / Unit.subcommander_rank_title.
 		"delegated_group_id": u.player_group_id if u.is_delegated() else null,
 		"subcommander_rank": u.subcommander_rank_title if u.is_delegated() else null,
+		"officers_task": OfficersTask.NAMES[u.officers_task] if u.is_delegated() else null,
 		"target_enemy_uid": target_uid,
 		"engaged": u.is_engaged(),
 		# Pure-proximity contact (Unit._in_enemy_contact) -- distinct from "engaged" (a combat-

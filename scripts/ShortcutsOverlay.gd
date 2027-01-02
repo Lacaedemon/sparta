@@ -26,6 +26,7 @@ const _ROWS: Array = [
 	["Press in among friends who fight / wait behind them", "Alt+I"],
 	["Next order waits for the signal (arm)", "Alt+G"],
 	["Give the signal (to all who wait, if none is selected)", "Alt+Shift+G"],
+	["Hand the selected to an officer, and step what he does: hold, lie in wait, lead", "Alt+O"],
 	["Your general takes command (of the selected, or of all), or gives it back", "Ctrl+Shift+G"],
 	["Merge selected units", "M"],
 	["Reinforce: insert by files (arm, then RMB host)", "Shift+M"],

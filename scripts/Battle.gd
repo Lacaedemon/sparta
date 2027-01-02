@@ -3899,7 +3899,9 @@ func enqueue_unit_settings(uids: Array, walk_advance_toggle: int = UnitSettingTo
 ## is what an omitted key already decodes back to via _apply_order_cmd's own
 ## `cmd.get("frontage", 0)`, so a revoke needs no explicit recorded entry at all. See
 ## _apply_order_cmd's ORDER_DELEGATION_ONLY branch for the matching decode.
-func enqueue_delegation(uids: Array, group_id: int) -> void:
+## `task` is what their officer is to do there (OfficersTask.Task). It rides in "mode", which a delegation has no
+## other use for.
+func enqueue_delegation(uids: Array, group_id: int, task: int = OfficersTask.Task.AS_HE_SEES_FIT) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	if uids.is_empty():
@@ -3909,11 +3911,20 @@ func enqueue_delegation(uids: Array, group_id: int) -> void:
 		"x": 0.0,
 		"y": 0.0,
 		"target": ORDER_DELEGATION_ONLY,
-		"mode": OrderMode.NORMAL,
+		"mode": task,
 		"frontage": group_id + 1,
 	}
 	_pending_orders.append(cmd)
 	_apply_order_live(cmd)
+
+
+## The number of an officer who leads none of the player's units yet, from 1 up, or 0 when all ten do.
+func officer_to_spare() -> int:
+	var busy: Array = _team_roster(0).map(func(u: Unit) -> int: return u.player_group_id)
+	for group in range(1, OwnGeneral.GROUP):
+		if not busy.has(group):
+			return group
+	return 0
 
 
 ## Enqueue an order-cancellation command for the given units. Recorded so replays reproducible
@@ -4073,6 +4084,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			if group_id != Unit.UNDELEGATED:
 				_signal_orders.forget([u.uid])   # the subcommander gives it its orders now
 			u.subcommander_rank_title = rank_title if group_id != Unit.UNDELEGATED else ""
+			OfficersTask.tell(u, int(cmd.get("mode", OfficersTask.Task.AS_HE_SEES_FIT)))
 		return
 	# Formation-change-only: update each unit's formation and separation footprint,
 	# leaving all movement and order-mode state untouched.
@@ -4772,6 +4784,7 @@ func _revoke_delegation(uids: Array) -> void:
 		if u != null and u.is_delegated():
 			u.player_group_id = Unit.UNDELEGATED
 			u.subcommander_rank_title = ""
+			u.officers_task = OfficersTask.Task.AS_HE_SEES_FIT
 
 
 func _uids_contain(uids: Array, target: int) -> bool:
@@ -5118,6 +5131,8 @@ func _run_player_delegated_ai() -> void:
 		var group: Array = groups[group_id]
 		var has_general: bool = group_id == OwnGeneral.GROUP
 		var group_directives: Dictionary = generals if has_general else Subcommander.decide_group(group, all_units)
+		if not has_general:
+			group_directives.merge(_go_by_their_tasks(group, all_units), true)
 		for u in group:
 			if has_general and _dispatch != null and not generals.has(u.uid):
 				continue   # he has not heard from his general yet
@@ -5129,6 +5144,16 @@ func _run_player_delegated_ai() -> void:
 			elif _has_nothing_to_do(u, directive):
 				idle.append(u)
 	_look_for_foes(0, idle)
+
+
+## What the units of `group` do by the tasks the player gave their officer. He is told when they spring an ambush.
+func _go_by_their_tasks(group: Array, known: Array) -> Dictionary:
+	var in_wait: Callable = func(u: Unit) -> bool: return u.officers_task == OfficersTask.Task.LIE_IN_WAIT
+	var hidden: bool = group.any(in_wait)
+	var out: Dictionary = OfficersTask.directives(group, known)
+	if hidden and not group.any(in_wait) and _hud != null:
+		_hud.flash_message("Your men spring from their ambush")
+	return out
 
 
 ## The player takes his part of the line, and his general the rest.

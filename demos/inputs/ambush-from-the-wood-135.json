@@ -1,0 +1,220 @@
+{
+ "_comment": "The player hands the foot in the wood to an officer and tells him to lie in wait. Horse of his own stand up the road, in sight of the enemy's foot, and ride off as these come on. The foot follow them past the wood, where they see nobody. Once they have gone by, the men in the wood spring at their flank and back, and the horse turn round and charge.",
+ "seed": "135071",
+ "fog_of_war": true,
+ "map": {
+  "terrain": [
+   {
+    "rect": [
+     310,
+     470,
+     240,
+     330
+    ],
+    "type": "forest",
+    "kind": "slow",
+    "speed": 0.8,
+    "ground": "woods"
+   }
+  ]
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 560,
+   "y": 640,
+   "zoom": 0.72
+  },
+  {
+   "tick": 900,
+   "x": 560,
+   "y": 640,
+   "zoom": 0.72
+  },
+  {
+   "tick": 1200,
+   "x": 600,
+   "y": 500,
+   "zoom": 0.72
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 460,
+   "y": 640,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    1,
+    0
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "x": 780,
+   "y": 850,
+   "count": 24,
+   "frontage": 8,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 780,
+   "y": 1130,
+   "count": 60,
+   "frontage": 10,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 20,
+   "click": [
+    780,
+    850
+   ]
+  },
+  {
+   "tick": 50,
+   "rmb_click": [
+    780,
+    260
+   ]
+  },
+  {
+   "tick": 90,
+   "click": [
+    460,
+    640
+   ]
+  },
+  {
+   "tick": 120,
+   "key": "O",
+   "alt": true
+  },
+  {
+   "tick": 160,
+   "key": "O",
+   "alt": true
+  },
+  {
+   "tick": 1100,
+   "box": {
+    "from": [
+     600,
+     180
+    ],
+    "to": [
+     960,
+     400
+    ]
+   }
+  },
+  {
+   "tick": 1140,
+   "rmb_click": [
+    782,
+    470
+   ]
+  }
+ ],
+ "state": [
+  20,
+  60,
+  110,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560
+ ],
+ "expect": [
+  {
+   "tick": 20,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    780,
+    850
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 180,
+   "uid": 0,
+   "field": "officers_task",
+   "value": "lie in wait"
+  },
+  {
+   "tick": 480,
+   "uid": 0,
+   "field": "officers_task",
+   "value": "lie in wait"
+  },
+  {
+   "tick": 480,
+   "uid": 2,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 480,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    460,
+    640
+   ],
+   "tol": 6
+  },
+  {
+   "tick": 1020,
+   "uid": 0,
+   "field": "officers_task",
+   "value": "as he sees fit"
+  },
+  {
+   "tick": 1440,
+   "uid": 0,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 1440,
+   "uid": 2,
+   "field": "state",
+   "value": "FIGHTING"
+  }
+ ]
+}

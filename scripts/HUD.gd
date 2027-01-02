@@ -78,6 +78,7 @@ var _walk_advance_check: CheckBox
 var _reform_before_move_check: CheckBox
 var _press_in_check: CheckBox
 var _file_major_reform_btn: Button
+var _officers_task_btn: Button
 # Own panel (bottom-left) housing the three controls above -- kept separate from the
 # unit info panel (center-left) per the screen-margins layout; see _build_settings_panel.
 var _settings_panel: PanelContainer
@@ -1159,6 +1160,7 @@ func show_unit(u, group_count: int) -> void:
 	_reform_before_move_check.set_pressed_no_signal(u.reform_before_move)
 	_press_in_check.visible = true
 	show_press_in(u.behind_the_fight == BehindTheFight.Way.PRESS_ON)
+	show_officers_task(u)
 	_file_major_reform_btn.visible = true
 	_file_major_reform_btn.text = "Reform: %s" \
 			% _REFORM_MODE_NAMES.get(u.file_major_reform_mode, "?")
@@ -1185,6 +1187,7 @@ func clear_unit() -> void:
 	_walk_advance_check.visible = false
 	_reform_before_move_check.visible = false
 	_press_in_check.visible = false
+	_officers_task_btn.visible = false
 	_file_major_reform_btn.visible = false
 	_rebuild_order_tree(null)
 	if _ctrl_bar != null:
@@ -1355,6 +1358,12 @@ func _on_reform_before_move_toggled(pressed: bool) -> void:
 func _on_file_major_reform_pressed() -> void:
 	if _sel_mgr != null:
 		_sel_mgr.cycle_selected_file_major_reform_mode()
+
+
+## Show what `u`'s officer was told (OfficersTask), where one of the player's officers leads it.
+func show_officers_task(u) -> void:
+	_officers_task_btn.visible = u.is_delegated() and u.player_group_id != OwnGeneral.GROUP
+	_officers_task_btn.text = "Their officer: %s" % OfficersTask.NAMES[u.officers_task]
 
 
 ## Advance the acceleration sample toward this tick's mean speed. Same-tick repeat
@@ -2142,6 +2151,14 @@ func _build_settings_panel() -> void:
 	# the control bar's Group-mode/Formation quick-toggle buttons' click-to-cycle shape.
 	# Same "shows the lead unit, writes the whole selection" convention as the two
 	# checkboxes above (SelectionManager.cycle_selected_file_major_reform_mode).
+	_officers_task_btn = Button.new()
+	_officers_task_btn.visible = false
+	_officers_task_btn.tooltip_text = "What the officer you handed these units to is to do (Alt+O)."
+	_officers_task_btn.pressed.connect(func() -> void:
+		if _sel_mgr != null:
+			_sel_mgr.step_officers_task())
+	col.add_child(_officers_task_btn)
+
 	_file_major_reform_btn = Button.new()
 	_file_major_reform_btn.text = "Reform: File-major"
 	_file_major_reform_btn.visible = false
