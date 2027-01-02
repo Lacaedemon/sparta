@@ -4859,9 +4859,9 @@ word too. His orders name a place or a man to support, which no trumpet or flag 
 they go by rider, or by word along the line where you chose that.
 Where you chose whichever suits, he uses both.
 His units act on the last word
-they had from him, though each still answers a threat it sees for itself. Your own general's orders
-travel in the same way. Units you hand to a
-subcommander take his orders at once.
+they had from him, though each still answers a threat it sees for itself.
+Your own general's orders travel in the same way.
+Units you hand to a subcommander take his orders at once.
 
 Drills wait for the word too, a turn on the spot (<kbd>V</kbd>, <kbd>Q</kbd>, <kbd>E</kbd>) among them.
 
