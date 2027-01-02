@@ -2146,7 +2146,10 @@ How he goes about it comes from your own doctrine.
 You can step in whenever you like.
 An order to any unit takes that unit back, and he goes on with the rest.
 Press the same keys again to take everybody back at once.
-His orders reach his units at once, even where yours travel by rider.
+Where [orders travel](#how-orders-travel), his travel too.
+An officer you hand over during the battle stands until the first rider reaches him,
+and after that he acts on the last word he had (@fig-own-general-rides).
+One who is in trouble sends to your general for help, and the answer rides back.
 
 ::: {#fig-own-general .demo}
 
@@ -2162,6 +2165,22 @@ His orders reach his units at once, even where yours travel by rider.
 Your general has the whole army.
 The foot goes forward and the horse ride round the end of the enemy's line.
 Partway there you order the left regiment to another spot, which takes it back from him, and he goes on with the rest.
+:::
+
+::: {#fig-own-general-rides .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/own_general_rides.jpg">
+  <source src="media/own_general_rides.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Your general takes command of a line that stands ready, where orders go by rider.
+A rider goes out to each officer, and each regiment steps off when its own rider has told it what to do, the nearest first.
+Three go forward, and one goes behind the line as his reserve.
 :::
 
 ## Weapon reach
@@ -4840,7 +4859,8 @@ word too. His orders name a place or a man to support, which no trumpet or flag 
 they go by rider, or by word along the line where you chose that.
 Where you chose whichever suits, he uses both.
 His units act on the last word
-they had from him, though each still answers a threat it sees for itself. Units you hand to a
+they had from him, though each still answers a threat it sees for itself. Your own general's orders
+travel in the same way. Units you hand to a
 subcommander take his orders at once.
 
 Drills wait for the word too, a turn on the spot (<kbd>V</kbd>, <kbd>Q</kbd>, <kbd>E</kbd>) among them.

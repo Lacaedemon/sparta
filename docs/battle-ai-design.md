@@ -51,6 +51,7 @@ not of the code today.
 `Battle._run_player_delegated_ai()` (phase 4)
 mirrors the same pipeline for player-delegated groups.
 `scripts/OwnGeneral.gd` stands a `General` up for the units the player hands to his own general.
+Where orders travel, his go by messenger too, and his officers act on the last word they had (`HeldDirectives`), as the enemy's do.
 
 **Orders-queue phases 2-3 (#523, #524), which phase 1 below lists as a
 dependency, are both closed.**
