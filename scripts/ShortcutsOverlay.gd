@@ -64,6 +64,7 @@ const _ROWS: Array = [
 	["Show all orders + formation preview", "Hold Space"],
 	["Active pause", "P or Shift+Space"],
 	["Slow motion (cycle 100%/50%/25%/10%, Shift reverses)", "F5"],
+	["Fast forward (cycle 100%/200%/400%, Shift reverses)", "F8"],
 	["Unit card tray (organize units into battle lines)", "F1"],
 	["Fog of war (hide enemies outside your units' sight)", "F7"],
 	["— Help —", ""],

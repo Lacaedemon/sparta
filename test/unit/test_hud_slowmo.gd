@@ -16,6 +16,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	SimClock.reset()
 	Engine.time_scale = _orig_time_scale
 	Replay.reset()
 	Replay.forced_seed = -1
@@ -142,3 +143,32 @@ func test_exit_tree_resets_time_scale_so_it_cannot_leak_into_the_next_battle() -
 
 	assert_eq(Engine.time_scale, 1.0,
 			"freeing the HUD resets time_scale so a later battle/test isn't silently slowed")
+
+
+func test_f8_runs_more_ticks_a_second_and_says_so() -> void:
+	var hud := _hud()
+	var seen: Array = []
+	for shift: bool in [false, false, false, true]:
+		hud._unhandled_input(_key_event(KEY_F8, shift))
+		seen.append([Engine.physics_ticks_per_second / SimClock.ticks_per_s, SimClock.pace(),
+				hud._slowmo_label.visible])
+	assert_eq(seen, [[2, 1.0, true], [4, 1.0, true], [1, 1.0, false], [4, 1.0, true]])
+	assert_true(hud._slowmo_label.text.contains("400%"), hud._slowmo_label.text)
+
+
+func test_fast_and_slow_take_over_from_each_other() -> void:
+	var hud := _hud()
+	hud._cycle_slowmo()
+	hud._cycle_fast()
+	assert_eq([SimClock.pace(), Engine.physics_ticks_per_second], [1.0, SimClock.ticks_per_s * 2])
+	hud._cycle_slowmo()
+	assert_eq([SimClock.pace(), Engine.physics_ticks_per_second], [0.5, SimClock.ticks_per_s])
+	assert_true(hud._slowmo_label.text.contains("50%"), hud._slowmo_label.text)
+
+
+func test_f8_matches_a_real_press_only() -> void:
+	var hud := _hud()
+	var released := _key_event(KEY_F8)
+	released.pressed = false
+	assert_eq([hud._is_fast_keypress(_key_event(KEY_F8)), hud._is_fast_keypress(_key_event(KEY_F5)),
+			hud._is_fast_keypress(released)], [true, false, false])

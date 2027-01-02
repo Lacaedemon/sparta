@@ -1,5 +1,5 @@
 extends GutTest
-## A replay watched slowly shows the battle that was fought, only slower.
+## A replay watched slowly, or fast, shows the battle that was fought, only at another speed.
 
 const HUDScript = preload("res://scripts/HUD.gd")
 const TICKS: int = 120
@@ -21,26 +21,30 @@ func _battle() -> Node:
 	return battle
 
 
-## Where every man stands after each tick, with F5 pressed before each tick in `slower`.
-func _men(battle: Node, slower: Array) -> Array[PackedVector2Array]:
+## Where every man stands after each tick (none where a frame ran several), with the speed `cycle`d before each tick in `presses`.
+func _men(battle: Node, presses: Array, cycle: String = "_cycle_slowmo") -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
+	out.resize(TICKS)
 	while battle.current_tick() < TICKS:
 		var before: int = battle.current_tick()
-		if slower.has(before):
+		if presses.has(before):
 			await get_tree().process_frame
-			battle.get_node("HUD")._cycle_slowmo()
+			battle.get_node("HUD").call(cycle)
 		await get_tree().physics_frame
 		while battle.current_tick() == before:
 			await get_tree().physics_frame
+		if battle.current_tick() > TICKS:
+			break
 		var men := PackedVector2Array()
 		for u: Unit in get_tree().get_nodes_in_group("units"):
 			men.append_array(u._sim_soldier_pos)
-		out.append(men)
+		out[battle.current_tick() - 1] = men
 	return out
 
 
-## The first tick on which a replay watched with F5 at `watched` differs from the battle, or -1.
-func _first_difference(fought_slowly: Array, watched: Array) -> int:
+## The first tick on which a replay watched with the speed `cycle`d at `watched` differs from the battle, or -1.
+func _first_difference(fought_slowly: Array, watched: Array,
+		cycle: String = "_cycle_slowmo") -> int:
 	Replay.forced_seed = 77
 	var live: Node = _battle()
 	live.enqueue_order([0], Vector2(400, 640), -1)
@@ -50,17 +54,40 @@ func _first_difference(fought_slowly: Array, watched: Array) -> int:
 	await get_tree().process_frame
 	assert_true(Replay.start_playback(path), "the replay loads")
 	var again: Node = _battle()
-	var seen: Array[PackedVector2Array] = await _men(again, watched)
+	var seen: Array[PackedVector2Array] = await _men(again, watched, cycle)
 	again.free()
 	assert_ne(fought[0], fought[TICKS - 1], "the men moved")
+	return _parted(fought, seen)
+
+
+func _parted(one: Array[PackedVector2Array], other: Array[PackedVector2Array]) -> int:
+	assert_false(other[TICKS - 1].is_empty(), "both reach the last tick")
 	for i in TICKS:
-		if seen[i] != fought[i]:
+		if one[i] != other[i] and not one[i].is_empty() and not other[i].is_empty():
 			return i
 	return -1
 
 
 func test_a_replay_watched_slowly_shows_the_same_battle() -> void:
 	assert_eq(await _first_difference([], [30, 50, 70, 90]), -1)
+
+
+func test_a_replay_watched_fast_shows_the_same_battle() -> void:
+	assert_eq(await _first_difference([40, 60], [20, 30], "_cycle_fast"), -1)
+
+
+func test_a_live_battle_watched_fast_is_the_same_battle_and_records_no_change_of_pace() -> void:
+	var fought: Array = []
+	for presses: Array in [[], [20, 30]]:
+		Replay.forced_seed = 77
+		var battle: Node = _battle()
+		battle.enqueue_order([0], Vector2(400, 640), -1)
+		fought.append(await _men(battle, presses, "_cycle_fast"))
+		assert_eq(Engine.physics_ticks_per_second, SimClock.ticks_per_s * (1 if presses == [] else 4))
+		assert_eq(Replay._time_scale_track, [])
+		battle.free()
+		await get_tree().process_frame
+	assert_eq(_parted(fought[0], fought[1]), -1)
 
 
 func test_a_battle_fought_in_slow_motion_and_watched_slowly_is_the_same_battle() -> void:
@@ -81,7 +108,7 @@ func _can_hit(length: float, rate: int) -> bool:
 
 func test_every_speed_leaves_a_tick_as_long_as_it_was_fought() -> void:
 	for fought: float in HUDScript.SLOWMO_PRESETS:
-		for watched: float in HUDScript.SLOWMO_PRESETS:
+		for watched: float in HUDScript.SLOWMO_PRESETS + HUDScript.FAST_PRESETS:
 			SimClock.reset()
 			SimClock.fight_at(fought)
 			SimClock.watch_at(watched)

@@ -1,0 +1,130 @@
+{
+  "_comment": "Watching a long march at double and then four times the speed. Sixty foot and thirty horse cross open ground from west to east. F8 at tick 120 doubles the ticks that go by each second, F8 at tick 360 doubles them again, and F8 at tick 1080 brings normal speed back. Each tick is as long as ever, so the units are where they would be without the key.",
+  "seed": "605808",
+  "drill": true,
+  "map": {
+    "terrain": []
+  },
+  "state": [
+    8,
+    60,
+    120,
+    360,
+    720,
+    1080,
+    1200
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 640,
+      "y": 560,
+      "zoom": 0.95
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 240,
+      "y": 480,
+      "count": 60,
+      "facing": [
+        1,
+        0
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 240,
+      "y": 780,
+      "count": 30,
+      "facing": [
+        1,
+        0
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "box": {
+        "from": [
+          20,
+          300
+        ],
+        "to": [
+          470,
+          990
+        ]
+      }
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        1300,
+        630
+      ]
+    },
+    {
+      "tick": 80,
+      "click": [
+        900,
+        330
+      ]
+    },
+    {
+      "tick": 120,
+      "key": "F8"
+    },
+    {
+      "tick": 360,
+      "key": "F8"
+    },
+    {
+      "tick": 1080,
+      "key": "F8"
+    }
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        240,
+        480
+      ]
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        240,
+        780
+      ]
+    },
+    {
+      "tick": 1080,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        656,
+        480
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 1080,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        804,
+        780
+      ],
+      "tol": 8
+    }
+  ]
+}
