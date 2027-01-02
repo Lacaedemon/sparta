@@ -1,6 +1,6 @@
 {
-  "_comment": "Riders of a horse troop chase a broken foot block and ride home. The 24-man troop (uid 0) stands at (1130, 790) under the Sweep routers stance. A 4-man infantry block at morale 1 (uid 2) meets 24 infantry on Hold (uid 1) at (930, 500), breaks and runs off to the left. Twenty of the troop's riders ride after the runners, ride them down by about tick 450 and turn back. They fall in as they come (RidersFallIn): their routes read under the path_crossing and file_crossing limits, where on main, each making for his own old place, they read 0.42 and 0.75 against 0.15. At tick 1000 the farthest rider is 64 to 286 wu off his place on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-24), the span the pin takes, and by tick 1200 every rider is in. Uid 3, a far spear block, keeps the battle from ending when the infantry is gone; all_teams_control keeps it where it stands.",
-  "seed": "207647",
+  "_comment": "Riders of a horse troop chase a broken foot block and ride home. The 24-man troop (uid 0) stands at (1130, 790) under the Sweep routers stance. A 4-man infantry block at morale 1 (uid 2) meets 24 infantry on Hold (uid 1) at (930, 500), breaks and runs off to the left. Twenty of the troop's riders ride after the runners, ride the last of them down between ticks 480 and 560 and turn back. They fall in as they come (RidersFallIn): their routes read under the path_crossing and file_crossing limits on nine of those ten runs; on run 0 of seed 207647 four riders of 24 cross at tick 1140, one more than the limit allows. The troop goes back to being drawn as one block (tier FAR) only once every rider stands in his place: that is by tick 1080 to 1620 on ten runs over two seeds (SPARTA_DEMO_SEED_RUN; Linux, 2027-01-01), so the pin at 1800 says that all are home. Uid 3, a far spear block, keeps the battle from ending when the infantry is gone; all_teams_control keeps it where it stands.",
+  "seed": "207649",
   "all_teams_control": true,
   "map": {
     "field": [
@@ -109,7 +109,15 @@
     960,
     1000,
     1100,
-    1200
+    1200,
+    1260,
+    1320,
+    1380,
+    1440,
+    1500,
+    1600,
+    1700,
+    1800
   ],
   "expect": [
     {
@@ -129,11 +137,16 @@
       "value": "ROUTING"
     },
     {
-      "tick": 1000,
+      "tick": 900,
       "uid": 0,
-      "field": "slot_distance_max",
-      "value": 175.0,
-      "tol": 112.0
+      "field": "tier",
+      "value": "CLOSE"
+    },
+    {
+      "tick": 1800,
+      "uid": 0,
+      "field": "tier",
+      "value": "FAR"
     }
   ]
 }

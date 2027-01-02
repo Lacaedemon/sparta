@@ -1100,6 +1100,9 @@ See `tools/README.md`, "Perturbed melee-outcome delta", for the settings and the
 The weekly absolute sweep (`.github/workflows/website-demo-defect-sweep.yml`,
 reporting to the `demo-defect-sweep` tracking issue) judges every catalog clip on the
 Linux runner.
+A second job of the same run judges the scripted inputs in `demos/inputs` that no catalog row plays,
+and reports to an issue of its own.
+Both scripts take that set with `SPARTA_DEMO_SET=others`.
 A verdict is a pure function of its transcript
 plus the analyzer and the clip's `expect`/`defect_exemptions` declarations at the commit
 (`DemoDefects` is deterministic),
@@ -1134,6 +1137,7 @@ git checkout <commit>
 #    the tracking issue names the run and artifact.
 #    It holds transcripts/ (hash streams and full state dumps, one directory per clip,
 #    plus platform.txt), analyzer-json/ (the raw per-clip verdicts) and sweep.md.
+#    (the report on the clips that are on no page has an artifact ending in -others)
 gh run download <run-id> -R Lacaedemon/sparta -n website-demo-defect-sweep-<run-id> -D /tmp/tx-ci
 cat /tmp/tx-ci/transcripts/platform.txt   # os=Linux, the Godot version, the tick cadence
 
@@ -1156,20 +1160,22 @@ cat /tmp/tx-ci/transcripts/platform.txt   # os=Linux, the Godot version, the tic
     --json
 
 # 3. To see how far YOUR platform's sim drifts from the runner's on that clip, dump it
-#    here and compare the hash streams (first divergent tick + tier):
-SPARTA_DUMP_CLIPS=<clip> website/tools/dump-demo-states.sh /tmp/tx-local
+#    here and compare the hash streams (first divergent tick + tier).
+#    CLIP_SET is the set the report covers: catalog, or others for the scripts on no page.
+SPARTA_DEMO_SET=<CLIP_SET> SPARTA_DUMP_CLIPS=<clip> website/tools/dump-demo-states.sh /tmp/tx-local
 "$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- /tmp/tx-ci/transcripts/<clip> \
     --compare-hashes /tmp/tx-local/<clip>
 ```
 
 `SPARTA_DUMP_CLIPS` narrows both the dump and the sweep script to the named rows
-(comma-separated), so a one-clip local reproduction costs one clip, not the catalog.
+(comma-separated), so a one-clip local reproduction costs one clip, not the whole set.
+A name that is not in the chosen set stops the script with an error.
 When the clip you need is not in the latest sweep's artifact, dispatch a narrowed run
 from any branch without touching the tracking issue:
 
 ```sh
 gh workflow run website-demo-defect-sweep.yml -R Lacaedemon/sparta --ref <branch> \
-    -f report=false -f clips=<clip>[,<clip>...]
+    -f report=false -f clip_set=<CLIP_SET> -f clips=<clip>[,<clip>...]
 ```
 
 Its artifact lands on that run under the same name.
