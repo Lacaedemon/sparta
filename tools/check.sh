@@ -1816,6 +1816,31 @@ check_shell_tests() {
   return 0
 }
 
+# demo_dump_failed <clip> <dump dir> <what happened> -- say that a clip was not judged, show the
+# end of its run's own output (<dump dir>.log), and remove both.
+demo_dump_failed() {
+  err "$3 for $1 -- it was not scanned. The end of its output:"
+  tail -n 15 "$2.log" >&2 || true
+  rm -rf "$2" "$2.log"
+}
+
+# judge_demo_dump <clip> <declarations> <dump dir> -- run the DemoDefects verdicts over a clip's
+# dump, with the `expect` and `defect_exemptions` of <declarations>, and remove the dump.
+# Returns 1 when a verdict fails and also when nothing could be judged.
+judge_demo_dump() {
+  local rc=0
+  "$GODOT_BIN" --headless --path "$PROJECT_ROOT" -s tools/demo/analyze_transcript.gd -- \
+    "$3" --script "$PROJECT_ROOT/$2" || rc=$?
+  rm -rf "$3" "$3.log"
+  case "$rc" in
+    0) return 0 ;;
+    1) err "Defect scan failed for $1 (declarations: $2)" ;;
+    3) err "Malformed expect/defect_exemptions block in $2 -- nothing was scanned" ;;
+    *) err "No usable state dump for $1 (analyzer exit $rc) -- nothing was scanned" ;;
+  esac
+  return 1
+}
+
 check_demo_defects() {
   # Deterministic demo defect scan, diff-scoped like check_units so legacy demos never
   # fail it. Two independent passes over this change's demo-declaration files:
@@ -1918,32 +1943,17 @@ check_demo_defects() {
     [ -z "$ticks" ] && ticks="8,60,120,180,240,300"
     dir="$(mktemp -d "${TMPDIR:-/tmp}/sparta-check.XXXXXX")"
     info "Scanning $script at ticks $ticks"
-    # Same grading as the CI step: a failed dump and an unusable-input analyzer exit
-    # (rc 2) WARN rather than fail -- absence of data is not a defect -- and only a
-    # genuine defect verdict (rc 1) fails, so local and CI verdicts stay in sync.
+    # Same grading as the CI step: a clip whose dump fails, or leaves the analyzer nothing
+    # to read, was not judged, and a clip that was not judged must not read as a pass.
     if ! SPARTA_DEMO_STATE_FULL=1 \
-         "$PROJECT_ROOT/tools/demo/dump-state.sh" "$script" "$ticks" "$dir" >/dev/null 2>&1; then
-      warn "State dump failed for $script -- skipping its scan (CI warns the same way)."
-      rm -rf "$dir"
+         "$PROJECT_ROOT/tools/demo/dump-state.sh" "$script" "$ticks" "$dir" >"$dir.log" 2>&1; then
+      demo_dump_failed "$script" "$dir" "State dump failed"
+      failed=1
       continue
     fi
     # The script always goes in: it carries both the declared `expect` assertions
     # and any `defect_exemptions`, and the analyzer treats either as optional.
-    rc=0
-    "$GODOT_BIN" --headless --path "$PROJECT_ROOT" -s tools/demo/analyze_transcript.gd -- \
-      "$dir" --script "$PROJECT_ROOT/$script" || rc=$?
-    if [ "$rc" -eq 1 ]; then
-      err "Defect scan failed for $script"
-      failed=1
-    elif [ "$rc" -eq 3 ]; then
-      # The script's own declarations are malformed, so NOTHING was judged for this
-      # clip. Gate on it: a silent skip here loses every metric behind a green check.
-      err "Malformed expect/defect_exemptions block in $script -- nothing was scanned"
-      failed=1
-    elif [ "$rc" -ne 0 ]; then
-      warn "Defect scan input unusable for $script (rc=$rc); nothing gated."
-    fi
-    rm -rf "$dir"
+    judge_demo_dump "$script" "$script" "$dir" || failed=1
   done <<< "$changed"
 
   if [ -n "$changed_sidecars" ] && [ "$has_replay_dump" -eq 1 ]; then
@@ -1952,8 +1962,8 @@ check_demo_defects() {
     # --import pass registers on a cold checkout -- the same reason
     # tools/demo/dump-state.sh and website/tools/dump-demo-states.sh both import
     # before driving a scene. Do it once, up front, rather than letting a cold
-    # tree's failure get swallowed into the "State dump failed" warn below, which
-    # would silently no-op this whole pass.
+    # tree's failure come out as the "State dump failed" error below, which
+    # would fail the clip for the wrong reason.
     ensure_project_imported || return 1
     while IFS= read -r sidecar; do
       [ -f "$PROJECT_ROOT/$sidecar" ] || continue   # deleted in this diff
@@ -1975,30 +1985,18 @@ check_demo_defects() {
         env SPARTA_DEMO_REPLAY="res://$replay" SPARTA_DEMO_STATE="$ticks" \
             SPARTA_DEMO_STATE_DIR="$dir" SPARTA_DEMO_STATE_FULL=1 \
         "$GODOT_BIN" --headless --fixed-fps 60 --path "$PROJECT_ROOT" \
-          res://tools/demo/DemoRunner.tscn >/dev/null 2>&1 || rc=$?
+          res://tools/demo/DemoRunner.tscn >"$dir.log" 2>&1 || rc=$?
       if run_bounded_timed_out "$rc"; then
-        warn "State dump timed out after ${DUMP_TIMEOUT}s for $replay and was killed (no orphan left behind) -- skipping its scan."
-        rm -rf "$dir"
+        demo_dump_failed "$replay" "$dir" "State dump timed out after ${DUMP_TIMEOUT}s and was killed (no orphan left behind)"
+        failed=1
         continue
       fi
       if [ "$rc" -ne 0 ]; then
-        warn "State dump failed for $replay -- skipping its scan (CI warns the same way)."
-        rm -rf "$dir"
+        demo_dump_failed "$replay" "$dir" "State dump failed (exit $rc)"
+        failed=1
         continue
       fi
-      rc=0
-      "$GODOT_BIN" --headless --path "$PROJECT_ROOT" -s tools/demo/analyze_transcript.gd -- \
-        "$dir" --script "$PROJECT_ROOT/$sidecar" || rc=$?
-      if [ "$rc" -eq 1 ]; then
-        err "Defect scan failed for $replay (sidecar $sidecar)"
-        failed=1
-      elif [ "$rc" -eq 3 ]; then
-        err "Malformed expect/defect_exemptions block in $sidecar -- nothing was scanned"
-        failed=1
-      elif [ "$rc" -ne 0 ]; then
-        warn "Defect scan input unusable for $replay (rc=$rc); nothing gated."
-      fi
-      rm -rf "$dir"
+      judge_demo_dump "$replay" "$sidecar" "$dir" || failed=1
     done <<< "$changed_sidecars"
   fi
 

@@ -46,7 +46,8 @@ extends SceneTree
 ## itself declares something malformed.
 ##
 ## 2 and 3 are deliberately distinct. 2 means the data to judge is absent (no snapshots, a
-## failed dump) -- there is nothing to gate on, so callers warn and move on. 3 means a
+## failed dump): a caller that judges a PR's own clip fails on it, since nothing was
+## checked, and the website's sweep lists the clip as not judged and moves on. 3 means a
 ## script the author wrote is wrong, and the scan therefore judged NOTHING for that clip;
 ## folding that into 2 would let a single typo in a `defect_exemptions` block silently
 ## disable every metric for the clip behind a green check. Callers gate on 3.
