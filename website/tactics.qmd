@@ -3864,6 +3864,11 @@ With **Armies need food** switched on, a large army is strong for a few weeks an
   So use the spring to take what you can with what you have, and bring the great army together in summer.
 - **Count your horsemen.**
   Eighty of them eat as much as about 350 men on foot.
+- **Mind the road behind you.**
+  Provinces with small garrisons, or none, send the most, and the near ones lose the least on the way.
+  Hold the province that joins your army to the others: if it falls, nothing more comes through.
+- **Cut his.**
+  A small army on the road behind a large one stops its carts for as long as it is there.
 - **Let him starve.**
   An enemy stack that you do not dare to attack eats its province bare.
   If it has to part to live, you can meet it in pieces.
@@ -3905,7 +3910,7 @@ Each bank keeps the country of the province that is attacked: woods in Belgica a
 
 The rivers are those that Caesar names.
 The Garonne parts the Aquitani from the Gauls, and the Marne and the Seine part the Gauls from the Belgae
-([*Gallic War* 1.1](https://classics.mit.edu/Caesar/gallic.1.1.html)).
+([*Gallic War* 1.1](https://standardebooks.org/ebooks/julius-caesar/commentaries-on-the-gallic-war/w-a-mcdevitte_w-s-bohn/text/chapter-1)).
 The Rhine, "very broad and deep", lies between the Helvetii and the Germans (1.2),
 and the Rhone between the Helvetii and the Allobroges of the Roman province, where it "is crossed by a ford in some places" (1.6).
 The true rivers are wider than a battlefield of this size has room for, and Caesar built a bridge over the Rhine (4.17).

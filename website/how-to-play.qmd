@@ -2669,8 +2669,23 @@ It is off by default, and it goes with turns as well as with real time.
   The Gallic War begins on 28 March, when last year's stores are nearly all there is.
 - After that the army lives off its packs, which hold food for ten days.
 - When those are empty too, its men lose heart and go home, a few each day.
-- Select an army, and the line at the bottom says how long it can stay: "food here for 17 days", or "fed by the land" (@fig-campaign-food).
+- Select an army, and the line at the bottom says how long it can stay: "food here for 17 days", or "fed by the land", or "fed from home" (@fig-campaign-food).
 - In turns, ten days go by between one of your turns and the next.
+
+**Food from home.**
+Every province of yours sends what its land grows beyond what the army there eats, to whichever of your armies needs more than it finds where it is.
+The carts go by your own provinces only, and a fifth of the load is lost on each road between two of them, because the oxen eat as well.
+Select an army, and yellow lines show the roads by which its food comes today (@fig-campaign-supply).
+An enemy army that marches on a road closes it, and so does losing the province that the road leads through.
+An army on its way into the enemy's country is fed from behind in the same way.
+
+::: {#fig-campaign-supply .demo}
+
+![](media/campaign-supply.png){width="700px"}
+
+22 regiments at Cisalpina are fed by four provinces behind them.
+Each wheel is a province that sends food today.
+:::
 
 Your rivals' armies need food too.
 One that will soon run short goes to a province with more, and they gather only where they can live.
