@@ -104,6 +104,51 @@ func test_walk_advance_checkbox_toggle_writes_the_whole_selection() -> void:
 	assert_true(u2.walk_advance, "not just the lead one")
 
 
+func test_press_in_by_checkbox_and_by_alt_i_writes_the_whole_selection() -> void:
+	var hud := _hud()
+	var sm := SelectionManagerScript.new()
+	autofree(sm)
+	var b = BattleScript.new()
+	autofree(b)
+	sm._battle = b
+	hud._on_press_in_toggled(true)   # no selection manager yet: nothing to order
+	sm._toggle_press_in()
+	sm.set_selected_press_in(true)
+	assert_true(b._pending_orders.is_empty(), "nobody is selected, so nobody is ordered")
+	var pair: Array[Unit] = []
+	for uid in [1, 2]:
+		var u := UnitScript.new()
+		add_child_autofree(u)
+		u.uid = uid
+		b._by_uid[uid] = u
+		sm._select(u)
+		pair.append(u)
+	hud._sel_mgr = sm
+	sm._hud = hud
+	hud.show_unit(pair[0], 2)
+	assert_true(hud._press_in_check.visible and not hud._press_in_check.button_pressed, "they wait unless told")
+	hud._on_press_in_toggled(true)
+	for u in pair:
+		assert_eq(u.behind_the_fight, BehindTheFight.Way.PRESS_ON, "both are ordered in")
+	var key := InputEventKey.new()
+	key.keycode = KEY_I
+	key.physical_keycode = KEY_I
+	key.pressed = true
+	key.alt_pressed = true
+	assert_true(sm._dispatch_key(key))
+	for u in pair:
+		assert_eq(u.behind_the_fight, BehindTheFight.Way.WAIT, "Alt+I has them wait again")
+	assert_false(hud._press_in_check.button_pressed, "and the box shows it")
+	assert_string_contains(hud._flash_label.text, "wait behind")
+	Replay.mode = Replay.Mode.PLAYBACK
+	sm._toggle_press_in()
+	sm.set_selected_press_in(true)
+	Replay.mode = Replay.Mode.IDLE
+	assert_eq(pair[0].behind_the_fight, BehindTheFight.Way.WAIT, "no orders while a replay plays")
+	hud.clear_unit()
+	assert_false(hud._press_in_check.visible)
+
+
 func test_reform_before_move_checkbox_toggle_writes_the_whole_selection() -> void:
 	var hud := _hud()
 	var sm := SelectionManagerScript.new()

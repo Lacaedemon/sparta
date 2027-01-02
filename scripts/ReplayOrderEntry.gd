@@ -13,7 +13,7 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 		explicatio_opening: int = 0, close_order: int = 0,
 		gait: int = -1, knockback_indefinite: bool = false,
 		between_steps: bool = false, on_signal: bool = false,
-		abreast: Array = []) -> Dictionary:
+		abreast: Array = [], press_in_toggle: int = 0) -> Dictionary:
 	var entry := {
 		"tick": tick,
 		"units": uids.duplicate(),
@@ -106,4 +106,8 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 	# Whom the unit marches in line with (MarchInLine); omitted when it goes by itself.
 	if not abreast.is_empty():
 		entry["abreast"] = abreast.duplicate()
+	# Whether the unit presses in among friends who fight or waits behind them (BehindTheFight), as a
+	# Battle.UnitSettingToggle; omitted when 0, which leaves it as it was.
+	if press_in_toggle != 0:
+		entry["press_in_toggle"] = press_in_toggle
 	return entry

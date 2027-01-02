@@ -386,7 +386,7 @@ script under `demos/inputs/`:
     (`0` their own camp edge, `1` the nearest friends, `2`, the default, every man makes up his own mind).
     See `demos/inputs/each-man-his-own-flight-1997.json`.
 
-  - `behind_the_fight` (optional) -- what the unit, if horse, does on its way to a foe behind friends
+  - `behind_the_fight` (optional) -- what the unit does on its way to a foe behind friends
     already fighting, as the int value of `BehindTheFight.Way`
     (`0` halts a rank's distance behind them, `1` presses on into their rear).
 

@@ -1,15 +1,16 @@
 class_name BehindTheFight
 extends RefCounted
-## What horse sent at a foe do where friends already fighting stand across their way: the guide pulls
+## What a block sent at a foe does where friends already fighting stand across its way: the guide pulls
 ## up a rank's distance behind them, as behind a friend on the march (KeepBehind), and goes on once the
 ## ground ahead is clear, or a foe near enough to charge (ChargeGround) stands before them on his way.
-## Ridden on into their rear, the leading ranks stop against solid men while the rest come on, and the
-## block strings out.
+## Led on into their rear, the leading ranks stop against solid men while the rest come on: horse string
+## out, and foot end up mixed in among the files of the men who fight.
 ##
-## No source read so far tells which of the two horse did, so both are kept, each under its own name.
+## No source read so far tells which of the two either did, so both are kept, each under its own name.
+## To wait is what a block does unless it is told to press in (Battle.enqueue_unit_settings).
 
 
-## What the horse do there (Unit.behind_the_fight). WAIT: pull up behind the friends. PRESS_ON: ride on
+## What the block does there (Unit.behind_the_fight). WAIT: pull up behind the friends. PRESS_ON: go on
 ## into their rear, and get through where the men leave room.
 enum Way { WAIT, PRESS_ON }
 

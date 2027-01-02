@@ -94,6 +94,8 @@ var forced_seed: int = -1
 #                   Battle.ORDER_UNIT_SETTINGS_ONLY order's walk_advance write, omitted
 #                   when 0 = LEAVE -- see enqueue_unit_settings),
 #               "reform_toggle"?: int (same shape, for reform_before_move),
+#               "press_in_toggle"?: int (same shape, for behind_the_fight: ON presses in,
+#                   OFF waits),
 #               "file_major_reform_mode_toggle"?: int (a Unit.ReformMode ordinal to write,
 #                   omitted when -1 = Battle.REFORM_MODE_TOGGLE_LEAVE -- can't reuse 0 the
 #                   way the two toggles above do, since 0 is a legitimate ReformMode value),
@@ -363,7 +365,7 @@ func record_order(tick: int, uids: Array, pos: Vector2, target_uid: int,
 		explicatio_held: int = 0, explicatio_side: int = 0, explicatio_ground: int = 0,
 		duplicatio_march: int = 0, explicatio_opening: int = 0, close_order: int = 0,
 		gait: int = -1, knockback_indefinite: bool = false, between_steps: bool = false,
-		on_signal: bool = false, abreast: Array = []) -> void:
+		on_signal: bool = false, abreast: Array = [], press_in_toggle: int = 0) -> void:
 	if mode != Mode.RECORD:
 		return
 	_order_stream.append(ReplayOrderEntryRef.build(tick, uids, pos, target_uid,
@@ -373,7 +375,8 @@ func record_order(tick: int, uids: Array, pos: Vector2, target_uid: int,
 			file_major_reform_mode_toggle,
 			line_index, reinforce, explicatio, explicatio_held, explicatio_side,
 			explicatio_ground, duplicatio_march, explicatio_opening, close_order,
-			gait, knockback_indefinite, between_steps, on_signal, abreast))
+			gait, knockback_indefinite, between_steps, on_signal, abreast,
+			press_in_toggle))
 
 
 ## PLAYBACK: reposition the order-read cursor (via ReplayOrders.rewind_cursor_to_tick)

@@ -238,6 +238,7 @@ DEMOS=(
   "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|810|720|input"
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|700|720|input"
   "each_his_own_blow|demos/inputs/each-his-own-blow-2008.json|30|280|720|input"
+  "second_block_waits|demos/inputs/second-block-waits-2594.json|30|700|720|input"
   "horse_wait_behind_the_fight|demos/inputs/horse-wait-behind-the-fight-2193.json|30|300|720|input"
   "horse_behind_a_thin_line|demos/inputs/horse-behind-a-thin-line-2140.json|30|360|720|input"
   "riders_round_the_ridge|demos/inputs/riders-round-the-ridge-2074.json|30|800|720|input"
