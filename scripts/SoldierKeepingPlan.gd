@@ -85,6 +85,14 @@ static func keeps_on(i: int, leaders: PackedInt32Array, dressers: PackedInt32Arr
 ## Each man's rank when no deal has stored one: his depth in his file in array order, the order
 ## the file-major grid lays an undealt file out in (UnitFormation.file_major_block_slots).
 static func ranks_in_index_order(files: PackedInt32Array) -> PackedInt32Array:
+	return Remembered.answer(_ranks_known, _rank_by_index, [files]).duplicate()
+
+
+static var _ranks_known: Dictionary = {}   # the last answers of _rank_by_index (Remembered)
+
+
+## ranks_in_index_order, worked out.
+static func _rank_by_index(files: PackedInt32Array) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(files.size())
 	var seen: Dictionary = {}

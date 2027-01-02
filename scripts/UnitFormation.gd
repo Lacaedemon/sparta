@@ -297,6 +297,15 @@ static func block_slots(n: int, files: int, spacing: float,
 static func file_major_block_slots(file_ids: PackedInt32Array, files: int, spacing: float,
 		rank_pitch: float = -1.0,
 		rank_ids: PackedInt32Array = PackedInt32Array()) -> PackedVector2Array:
+	return Remembered.answer(_laid_by_file, _lay_by_file, [file_ids, files, spacing, rank_pitch, rank_ids]).duplicate()
+
+
+static var _laid_by_file: Dictionary = {}   # the last answers of _lay_by_file (Remembered)
+
+
+## file_major_block_slots, worked out.
+static func _lay_by_file(file_ids: PackedInt32Array, files: int, spacing: float, rank_pitch: float,
+		rank_ids: PackedInt32Array) -> PackedVector2Array:
 	var n: int = file_ids.size()
 	var out := PackedVector2Array()
 	out.resize(n)

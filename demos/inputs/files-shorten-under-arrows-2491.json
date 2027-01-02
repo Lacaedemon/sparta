@@ -1,0 +1,21 @@
+{
+	"_comment": "Thirty-six swordsmen march past a unit of archers who shoot at them. Men fall, and the files they stood in get shorter. Each man's place in the block hangs only on his file, his rank and how close the files stand, so the game now works the places out once and keeps them until a man falls.",
+	"seed": "381507",
+	"all_teams_control": true,
+	"map": {"field": [1300, 900], "terrain": []},
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 530, "y": 520, "count": 36, "frontage": 9, "facing": [1, 0]},
+		{"team": 1, "type": "Archers", "x": 740, "y": 312, "count": 72, "frontage": 12, "facing": [0, 1]}
+	],
+	"camera": [{"tick": 0, "x": 730, "y": 420, "zoom": 1.15}],
+	"steps": [
+		{"tick": 10, "click": [530, 520]},
+		{"tick": 18, "rmb_click": [980, 520]},
+		{"tick": 40, "click": [1150, 760]}
+	],
+	"state": [8, 120, 240, 360, 480, 600, 720, 840, 960],
+	"expect": [
+		{"tick": 6, "uid": 0, "field": "position", "value": [530, 520], "tol": 3},
+		{"tick": 6, "uid": 1, "field": "position", "value": [740, 312], "tol": 3}
+	]
+}
