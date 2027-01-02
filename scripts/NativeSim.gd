@@ -8,6 +8,7 @@ extends RefCounted
 const SWITCH := "SPARTA_NATIVE"
 const PUSH_BACK := &"SpartaPushBack"
 const BODIES := &"SpartaBodies"
+const STEERING := &"SpartaSteering"
 
 ## Whether the library is used where it is built. A test or a benchmark may turn it off.
 static var enabled: bool = OS.get_environment(SWITCH) != "0"
@@ -51,3 +52,8 @@ static func push_back() -> RefCounted:
 ## The men's own step's C++ passes (native/src/bodies.hpp), or null to run the script's own.
 static func bodies() -> RefCounted:
 	return ClassDB.instantiate(BODIES) if enabled and is_current() else null
+
+
+## The C++ pass by which men steer apart (native/src/steering.hpp), or null to run the script's own.
+static func steering() -> RefCounted:
+	return ClassDB.instantiate(STEERING) if enabled and is_current() else null
