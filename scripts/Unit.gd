@@ -1087,13 +1087,11 @@ const ORDER_KNOCKBACK_FOCUS := 13
 const ORDER_GIVE_GROUND := 14
 const ORDER_PUSH := 15
 const ORDER_MULTIPLE_ENGAGE := 16
-# MARCH_TO_CONTACT: an advance-to-contact stance for a plain move order. NORMAL's
-# existing "plain move order with no explicit target = disengage/push through" rule
-# (see the ranged and melee gates in _think()) lets a marching unit auto-acquire and
-# then walk straight past a hostile it crosses -- correct as the deliberate default,
-# but sometimes the player wants the unit to stop and fight anything it meets along an
-# already-queued route, then continue once the fight is over. MARCH_TO_CONTACT does
-# exactly that: it widens the same two gates' disjunction so an auto-acquired foe
+# MARCH_TO_CONTACT: an advance-to-contact stance for a plain move order. Under NORMAL such
+# an order lets archers march past a foe in range without a shot, and takes a unit out of a fight
+# it is in already; it turns only on a foe who falls upon it on the way (CaughtOnTheMarch).
+# MARCH_TO_CONTACT has the unit stop and fight in those cases too, then go on once the fight is
+# over: it widens the ranged and melee gates of _think() so an auto-acquired foe
 # (target_enemy == null, not chasing) still triggers
 # fire/melee under a plain move order, instead of only under an explicit attack order or
 # no move order at all. It deliberately does NOT clear has_move_target anywhere, so the
@@ -14821,7 +14819,8 @@ func to_snapshot_dict() -> Dictionary:
 		"guide_haste_pace": guide_haste_pace,
 		"guide_wheel_worth": guide_wheel_worth,
 		"guide_wheel_pace": guide_wheel_pace,
-		"guide_front": guide_front, "guide_front_mark": guide_front_mark,
+		"guide_front": guide_front, "marches_to": _marches_to, "leaves_a_fight": _leaves_a_fight,
+		"guide_front_mark": guide_front_mark,
 		"guide_way": guide_way.duplicate(), "guide_way_to": guide_way_to,
 		"guide_ample_way": guide_ample_way, "guide_goes_on_at": guide_goes_on_at, "obstacle_look": obstacle_look, "slide_friction": slide_friction,
 		"guide_turn_rate": _guide_turn_rate, "guide_sidesteps": guide_sidesteps,
@@ -15182,6 +15181,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_wheel_pace = float(d.get("guide_wheel_pace", GuideWheel.PACE))
 	guide_front = d.get("guide_front", Vector2.ZERO)
 	guide_front_mark = d.get("guide_front_mark", Vector2.INF)
+	_marches_to = d.get("marches_to", Vector2.INF)
+	_leaves_a_fight = bool(d.get("leaves_a_fight", false))
 	guide_way = PackedVector2Array(d.get("guide_way", PackedVector2Array()))
 	guide_way_to = d.get("guide_way_to", Vector2.INF)
 	guide_ample_way = d.get("guide_ample_way", GuideLooks.AMPLE_WAY)
