@@ -19,6 +19,8 @@ signal pause_pressed
 ## Emitted when the player steps the campaign clock to the next speed.
 signal speed_pressed
 
+const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
+
 var _turn_label: Label
 var _clock_label: Label
 var _pause_button: Button
@@ -83,6 +85,17 @@ func _ready() -> void:
 	resolve_toggle.add_theme_font_size_override("font_size", 13)
 	resolve_toggle.toggled.connect(func(on: bool): auto_resolve_toggled.emit(on))
 	add_child(resolve_toggle)
+
+	# And who commands in those that are fought out: the player, or his own general, from
+	# whom he can take any unit back.
+	var general_toggle := CheckButton.new()
+	general_toggle.name = "GeneralLeads"
+	general_toggle.text = "My general leads my battles"
+	general_toggle.position = Vector2(12, 92)
+	general_toggle.add_theme_font_size_override("font_size", 13)
+	general_toggle.button_pressed = CampaignBattle.general_leads
+	general_toggle.toggled.connect(func(on: bool): CampaignBattle.general_leads = on)
+	add_child(general_toggle)
 
 	# End Turn (top-right).
 	_end_turn_button = Button.new()
