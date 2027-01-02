@@ -3746,7 +3746,8 @@ The campaign map writes it under the province's name, and a battle there is foug
 
 - **Woods** have trunks that each man walks round by himself, so a block in them is slow and its ranks are uneven.
 - **Marsh** slows every man for as long as he is in it.
-- **Hills** cannot be climbed yet, so blocks go round them or wait their turn in the way between.
+- **Hills** are mostly slopes that men can climb at a slow pace ([Hills men can climb](#hills-men-can-climb)), with a rock here and there that they have to go round.
+  The way between two hills is quicker than the way over one (@fig-hills-of-a-province).
 - **Open country** has nothing in the way.
 
 The Gallic War follows Caesar.
@@ -3770,6 +3771,21 @@ So a way through that served once will serve again.
 Belgica: three blocks leave the attacker's line together.
 The one on the open way is across first.
 The wood holds up the one on the left, and the marsh the one on the right.
+:::
+
+::: {#fig-hills-of-a-province .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/hills_of_a_province.jpg">
+  <source src="media/hills_of_a_province.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Helvetia: three hills lie between the lines, and two blocks leave the attacker's line together.
+The one that takes the way between two hills is across when the other is hardly past the top of its own.
 :::
 
 ## Fog of war
@@ -4160,7 +4176,7 @@ and goes round it.
 
 ### Hills men can climb
 
-A custom map can lay rises: hills your men can walk over, unlike the rock they have to go round.
+A campaign province in the hills has rises, and a custom map can lay them: hills your men can walk over, unlike the rock they have to go round.
 The side toward the upper left is pale and the far side dark, and each line on it stands half a metre above the last.
 The closer the lines, the steeper the ground.
 

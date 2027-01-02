@@ -185,7 +185,7 @@ script under `demos/inputs/`:
 
 - `country` and `country_seed` (optional) -- **fight on the ground of a kind of country**:
   `country` names one of the kinds in `data/countries.json`, and `country_seed` is the place it is dealt from.
-  The patches lie between the two spawn lines and replace the map's own terrain.
+  The patches, and in the hills the rises, lie between the two spawn lines and replace the map's own.
   A campaign battle sets the same two fields of `Battle` from the defended province,
   with `Country.seed_of(<campaign name>, <province id>)` as the seed.
   (`demos/inputs/ground-of-belgica-604.json` is the worked example.)

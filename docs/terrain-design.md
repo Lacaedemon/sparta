@@ -406,6 +406,7 @@ Not modelled yet: men carried downstream, wet missiles, swimming, and an officer
 
 A rise is a hill that men can climb, where a `hill` terrain patch is rock that nobody can ([`Rise.gd`](../scripts/Rise.gd)).
 A map lays them by its `rises` key, and a map without that key is level.
+A campaign battle in a province of hills has them too (`data/countries.json`).
 Each is an oval that swells smoothly from the field to a crown, at most 0.45 m in a metre, which is as steep as Minetti measured.
 Where two meet, their heights and slopes add up.
 

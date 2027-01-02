@@ -742,6 +742,7 @@ func _ready() -> void:
 		_find_places()   # before the map is published below, since a large army makes the field grow
 		if country != "":
 			terrain = Country.lay(country, country_seed, field, spawn_line_ys)
+			rises = Country.rises(country, country_seed, field, spawn_line_ys)
 
 	# The main menu's "All-Teams Control" button requests all-teams control across the scene
 	# swap the same way ParadeGround does below. Same replay-playback exclusion for the

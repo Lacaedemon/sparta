@@ -474,6 +474,7 @@ versioned.
   *First slice implemented.*
   A province may declare its `country`, one of the kinds in `data/countries.json`,
   and `Country.lay` deals the patches between the lines from the province's own seed.
+  `Country.rises` deals the hills that men can climb by the same draw, so no cell holds both.
   A province that declares none still gets `Battle.TERRAIN`.
   Left: the geographic layers, rivers, ground behind the lines, and a part for the ground in auto-resolve.
 
