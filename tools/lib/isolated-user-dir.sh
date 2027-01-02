@@ -13,9 +13,32 @@
 # Sparta on Linux. Pointing those two variables at an empty folder makes each run start
 # from the defaults and leave the real folder alone.
 #
-# Not covered: macOS, where the folder hangs off $HOME (~/Library/Application Support/
-# Godot/app_userdata/Sparta). Moving HOME would also move git's and gh's config under the
-# same script, so it is left alone and a macOS run still uses the real folder.
+# On macOS the folder hangs off $HOME (~/Library/Application Support/Godot/app_userdata/
+# Sparta). Moving HOME for a whole script would also move git's and gh's config, so only
+# Godot itself is started with another HOME: GODOT_BIN becomes a small script that does it.
+
+# _godot_user_dir_follows_home: whether this is such a PC.
+_godot_user_dir_follows_home() {
+  case "${OSTYPE:-}" in darwin*) return 0 ;; esac
+  return 1
+}
+
+# _give_godot_a_home <folder>: have every $GODOT_BIN started from here on take <folder> for its
+# HOME, on macOS. A script started by another one finds GODOT_BIN set up already, and only names
+# its own folder. A binary that is not there is left as it is, for the caller to complain of.
+_give_godot_a_home() {
+  _godot_user_dir_follows_home || return 0
+  export SPARTA_GODOT_HOME="$1"
+  if [ -n "${SPARTA_GODOT_AT_HOME:-}" ] && [ "${GODOT_BIN:-}" = "$SPARTA_GODOT_AT_HOME" ]; then
+    return 0
+  fi
+  local real
+  real="$(command -v "${GODOT_BIN:-godot}")" || return 0
+  printf '#!/usr/bin/env bash\nHOME="$SPARTA_GODOT_HOME" exec %q "$@"\n' "$real" > "$1/godot-at-home" || return 1
+  chmod +x "$1/godot-at-home" || return 1
+  export SPARTA_GODOT_AT_HOME="$1/godot-at-home"
+  export GODOT_BIN="$SPARTA_GODOT_AT_HOME"
+}
 
 # _new_godot_user_dir: print the path of a new empty folder for Godot to use.
 _new_godot_user_dir() {
@@ -50,7 +73,11 @@ run_in_isolated_user_dir() {
   # would lose.
   local _sparta_dir _sparta_status=0
   _sparta_dir="$(_new_godot_user_dir)" || return 1
-  APPDATA="$_sparta_dir" XDG_DATA_HOME="$_sparta_dir" "$@" || _sparta_status=$?
+  if _godot_user_dir_follows_home; then
+    HOME="$_sparta_dir" SPARTA_GODOT_HOME="$_sparta_dir" "$@" || _sparta_status=$?
+  else
+    APPDATA="$_sparta_dir" XDG_DATA_HOME="$_sparta_dir" "$@" || _sparta_status=$?
+  fi
   _remove_godot_user_dir "$_sparta_dir"
   return "$_sparta_status"
 }
@@ -61,6 +88,8 @@ run_in_isolated_user_dir() {
 # Godot started afterwards by this shell or its children uses it, and removes it on exit.
 # On Windows it first exports PYTHONUSERBASE and GH_CONFIG_DIR at their current places, so
 # Python's user packages and gh's config do not move with APPDATA.
+# On macOS it points GODOT_BIN at a script that gives Godot alone the folder as its HOME, so a
+# script must start Godot through $GODOT_BIN and read that after this call.
 # The removal is added to any EXIT trap already set, so call this AFTER the script's own
 # `trap ... EXIT` line; one set later would replace the removal.
 # Each call makes a new folder, so concurrent runs never share one.
@@ -80,6 +109,7 @@ isolate_godot_user_dir() {
       fi ;;
   esac
   export APPDATA="$dir" XDG_DATA_HOME="$dir"
+  _give_godot_a_home "$dir" || return 1
   # `trap -p EXIT` prints `trap -- '<cmd>' EXIT`; eval re-reads that quoting into $1.
   prev="$(trap -p EXIT)"
   if [ -n "$prev" ]; then

@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the scripts that start Godot for tests, clips and the benchmark change: on a Mac they now leave the player's own settings file alone. Nothing in the game or in a battle differs."
+}
