@@ -152,6 +152,9 @@ script under `demos/inputs/`:
   `trumpet_to_all`, `flag`, `word_along_line` or `all_means`),
   and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
+  `general_stands` says where both generals are: `behind` the army (the default), or in the front rank on the `right` or in the `centre`
+  (`demos/inputs/orders-from-the-centre-2263.json`).
+  A unit the general is with has `"has_general": true` in the state dump, and an `expect` can ask for it.
 
   - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
     "bank_rise_m": 0.3, "bank_run_m": 1.5, "shelf_m": 4.0,

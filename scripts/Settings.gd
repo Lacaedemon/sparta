@@ -211,6 +211,16 @@ var order_carriage: int = 0:
 			_save()
 			changed.emit()
 
+# Where each side's general stands while orders travel (GeneralInRanks.Stands), from the next battle on.
+var general_stands: int = 0:
+	set(value):
+		if value == general_stands or not GeneralInRanks.LABELS.has(value):
+			return
+		general_stands = value
+		if not _loading:
+			_save()
+			changed.emit()
+
 # Whether the enemy's general plans with the player's own Claude Code before each battle (ModelGeneral),
 # read as a battle begins. Default off: the built-in general plans as he always has.
 var model_general: bool = false:
@@ -444,6 +454,7 @@ func _to_storage_dict() -> Dictionary:
 		"show_combat_state_rings": show_combat_state_rings,
 		"fog_of_war": fog_of_war,
 		"order_carriage": order_carriage,
+		"general_stands": general_stands,
 		"model_general": model_general,
 		"show_fps": show_fps,
 		"show_performance_graph": show_performance_graph,
@@ -472,6 +483,7 @@ func _load(path: String = SAVE_PATH) -> void:
 	show_combat_state_rings = loaded.get("show_combat_state_rings", show_combat_state_rings)
 	fog_of_war = loaded.get("fog_of_war", fog_of_war)
 	order_carriage = loaded.get("order_carriage", order_carriage)
+	general_stands = loaded.get("general_stands", general_stands)
 	model_general = loaded.get("model_general", model_general)
 	show_fps = loaded.get("show_fps", show_fps)
 	show_performance_graph = loaded.get("show_performance_graph", show_performance_graph)

@@ -769,6 +769,8 @@ func _build_snapshot(tick: int) -> Dictionary:
 			rec["at_signal"] = waits_to
 		if MarchInLine.stands(_battle.unit_by_uid(int(rec["uid"]))):
 			rec["halted_in_line"] = true
+		if _battle.unit_by_uid(int(rec["uid"])).is_general:
+			rec["has_general"] = true
 	if _tells_selected:
 		snapshot["selected"] = DemoSelection.uids(_sel._selected)
 	return snapshot
