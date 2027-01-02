@@ -5,9 +5,10 @@ extends RefCounted
 ## lose heart and go home. Food is counted in rations, what one man eats in a day.
 
 const CampaignStateRef = preload("res://scripts/campaign/CampaignState.gd")
+const Supply = preload("res://scripts/campaign/CampaignSupply.gd")
 
 ## What travels with the state through a battle (snapshot).
-const KEPT: Array[String] = ["on", "left", "eats", "feeds", "least", "full_days", "carries", "days_in_a_turn", "disheartens", "deserts"]
+const KEPT: Array[String] = ["on", "left", "eats", "feeds", "least", "full_days", "carries", "days_in_a_turn", "arrives", "disheartens", "deserts"]
 
 var on: bool = false
 ## Province id -> the rations left in it. One that is missing is full.
@@ -23,6 +24,8 @@ var full_days: float = 30.0
 ## For how many days an army carries food, and how many days go by in a turn.
 var carries: float = 10.0
 var days_in_a_turn: int = 10
+## The share of a load from home that is left after each road between two provinces. At 0 nothing is sent.
+var arrives: float = 0.8
 ## The morale that a day without food costs, and the share of the men who leave in it.
 var disheartens: float = 5.0
 var deserts: float = 0.02
@@ -56,9 +59,9 @@ func in_packs(regiments: Array) -> float:
 			return sum + r.get("food", carries) * eats[r["type"]] * int(r["count"]), 0.0) / maxf(eaten(regiments), 1.0)
 
 
-## For how many days `regiments` can live in the province `id`, INF if its land feeds them at this time of year.
+## For how many days `regiments` can live in the province `id`, INF if they need not draw on what it holds.
 func lasts(state: CampaignStateRef, regiments: Array, id: int) -> float:
-	var short: float = eaten(regiments) - grown(state, id)
+	var short: float = eaten(regiments) - grown(state, id) - Supply.inflow(state, state.owner_of(id), id)
 	return INF if short <= 0.0 else (lies_in(state, id) + in_packs(regiments) * eaten(regiments)) / short
 
 
@@ -67,12 +70,15 @@ func day(state: CampaignStateRef) -> void:
 	if not on:
 		return
 	state.year.pass_day()
+	var spares: Dictionary = Supply.spares(state)
 	for id: int in state.provinces:
-		left[id] = lies_in(state, id) + grown(state, id)
+		left[id] = lies_in(state, id) + grown(state, id) + Supply.bring(state, state.owner_of(id), id, state.regiments_of(id), spares)
 		_eat(state.regiments_of(id), id, state.owner_of(id))
 		left[id] = minf(left[id], holds(state, id))
 	for column: Dictionary in state.marches:
-		_eat(column["regiments"], column["from" if column["gone_m"] * 2.0 < column["length_m"] else "to"], column["faction"])
+		var near: int = column["from" if column["gone_m"] * 2.0 < column["length_m"] else "to"]
+		left[near] += Supply.bring(state, column["faction"], near, column["regiments"], spares)
+		_eat(column["regiments"], near, column["faction"])
 	state.marches = state.marches.filter(func(column: Dictionary) -> bool: return not column["regiments"].is_empty())
 
 

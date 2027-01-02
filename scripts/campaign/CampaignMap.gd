@@ -738,6 +738,8 @@ func _draw() -> void:
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.9, 0.55))
 	for river in _map.get("rivers", []):
 		_draw_river(river["name"], river["course"])
+	if _selected != -1:
+		FoodNews.draw_supply(self, _state, _selected, _geo.centre)
 	for column: Dictionary in _state.marches:
 		if _is_in_sight(column):
 			MarchNews.draw(self, column, colors[column["faction"]], _geo.centre)

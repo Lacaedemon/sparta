@@ -3,7 +3,7 @@
 Status: **accepted design, in parts implemented.**
 Of phase 1, armies that march in real time have landed beside turns, as the player's choice (`scripts/campaign/RealTime.gd`, `CampaignMarches.gd`).
 They go between the middles of neighboring provinces, on the campaign clock's own ticks.
-Of phase 5, consumption, carriage, a stock of food in each province, seasons and attrition have landed, as the player's choice (`scripts/campaign/CampaignFood.gd`, `CampaignYear.gd`).
+Of phase 5, consumption, carriage, a stock of food in each province, seasons, food from home and attrition have landed, as the player's choice (`scripts/campaign/CampaignFood.gd`, `CampaignYear.gd`, `CampaignSupply.gd`).
 Retiring turn order, paths across several provinces, the command log and the terrain layers are still to come.
 What follows was written before that:
 As of 2026-09-19, `scripts/campaign/CampaignClock.gd`,
