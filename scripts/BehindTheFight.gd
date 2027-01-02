@@ -25,6 +25,7 @@ static func beside_whom(unit: Unit) -> Unit:
 ## The pace `unit` keeps on its way to `to`, closing on `foe`, at most `pace_wanted`, with the block's
 ## half-extents `extents`: slowed to a halt behind friends who fight on the ground its front will cover,
 ## though the foe beyond them stand near enough to charge: a charge goes no farther than their backs.
+## Foot go by the file in the middle: with friends before the files of one side alone, they go in beside them.
 static func pace(unit: Unit, foe: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:
 	if unit.behind_the_fight != Way.WAIT or foe == null:
 		return pace_wanted
@@ -32,6 +33,8 @@ static func pace(unit: Unit, foe: Unit, to: Vector2, extents: Vector2, pace_want
 	var brake: float = unit.arrival_brake_rate()
 	if way.length_squared() < 1.0 or brake <= 0.0:   # tuned in wu
 		return pace_wanted
+	if not unit.is_cavalry:
+		extents = KeepBehind.middle_file(unit, extents)
 	var charge: float = INF   # how far off the foe's men stand on the way, once near enough to charge
 	var out: float = pace_wanted
 	if ChargeGround.reached(unit, foe.position, foe):

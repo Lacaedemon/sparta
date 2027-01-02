@@ -159,6 +159,31 @@ func test_foot_keep_behind_a_friend_who_closes_on_the_same_foe() -> void:
 	assert_false(FriendsMarching.followed(units[0], [units[0], units[2]]), "one with nowhere to go is not")
 
 
+func test_of_two_sent_at_one_foe_the_nearer_goes_first() -> void:
+	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT, SECOND_BLOCK)
+	var first: Unit = units[0]
+	var second: Unit = units[2]
+	var foe: Unit = units[1]
+	first._march_box = Rect2(-90, 740, 180, 80)
+	second._march_box = Rect2(-90, 660, 180, 80)
+	first.position = Vector2(0, 780)
+	second.position = Vector2(0, 700)
+	foe.position = Vector2(0, 1140)
+	for u: Unit in [first, second]:
+		u._grid_angle_at_step = 0.0
+	var half: Vector2 = second._formation_local_half_extents()
+	assert_lt(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "the one behind keeps its distance")
+	assert_eq(KeepBehind.pace_at(first, foe, foe.position, half, 50.0), 50.0, "the nearer goes on")
+	first._march_box.position.x = 20.0
+	assert_eq(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "a friend before one side does not hold it")
+	first._march_box.position.x = -90.0
+	second.is_cavalry = true
+	assert_eq(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "horse ride on")
+	second.is_cavalry = false
+	foe.state = Unit.State.ROUTING
+	assert_eq(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "nobody keeps ranks in a chase")
+
+
 func test_the_order_to_press_in_or_wait_is_recorded_and_plays_back() -> void:
 	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT, SECOND_BLOCK)
 	var uid: int = units[2].uid

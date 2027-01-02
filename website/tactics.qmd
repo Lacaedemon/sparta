@@ -1298,7 +1298,8 @@ missile troops do not press into a melee at all.
 A unit sent at an enemy whom your own men in front of it are already fighting
 does not walk into their backs (@fig-second-block-waits).
 It halts a rank's distance behind them and keeps its ranks.
-It goes on once the way ahead is clear,
+Foot whose middle file has nobody before it go in beside your men instead.
+A unit goes on once the way ahead is clear,
 or once an enemy near enough to charge stands before your men on its way.
 The same goes for an order to attack his flank or rear.
 
