@@ -2210,6 +2210,43 @@ A rider goes out to each officer, and each regiment steps off when its own rider
 Three go forward, and one goes behind the line as his reserve.
 :::
 
+### Command only a wing
+
+You need not be the one in command.
+Under **You command, from the next battle on** in the Menu, choose the left wing, the centre or the right wing.
+Your general then leads the rest of the army from the first moment, and your part waits for your orders.
+At Pharsalus Caesar gave his left to Antony, his right to Publius Sulla and his centre to Gnaeus Domitius,
+and stood himself opposite Pompey (Caesar, *Civil War* 3.89).
+
+The wings are a third of the line each, to the nearest regiment.
+A box picks only your own regiments, so an order to your wing touches nobody else's.
+
+You can still click one of your general's regiments and give it an order, but for him that is a request (@fig-command-a-wing).
+He lends you a regiment that he holds in reserve.
+He also lends one that is out of the fight, if those he keeps are at least as many men as the enemies nearer to him than to you.
+Otherwise he keeps it, and the message says why.
+That rule is our own: no source gives one.
+
+A regiment he lends is yours until you hand it back with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>.
+You can hand him your own regiments in the same way, and an order takes those back without asking.
+
+::: {#fig-command-a-wing .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/command_a_wing.jpg">
+  <source src="media/command_a_wing.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+You command the left wing, the two regiments on the right of the picture, and your general leads the other three.
+You ask him for the one in the centre and he lends it, since the two he keeps still match the enemy before them.
+You ask for the next and he keeps it.
+Your wing and the regiment you were lent then go for the enemy in front of you.
+:::
+
 ## Weapon reach
 
 Each weapon has an **effective reach** --- how close two units must get before they

@@ -228,6 +228,9 @@ script under `demos/inputs/`:
   A block that is not an object, or names a field or reading that does not exist, fails the recording (`DemoExplicatio`).
   (`demos/inputs/explicatio-inward-1971.json` is the worked example.)
 
+- `your_part` (optional string) -- what the player commands: `"all"` (the default), `"left"`, `"centre"` or `"right"`.
+  His own general leads the rest from the start, and an order to one of those units is a request (`scripts/YourCommand.gd`).
+  The saved setting is never read, so a clip plays the same for everybody.
 - `doctrine` (optional string) -- override team 1's battle-AI doctrine profile (a
   `DoctrineRegistry` id, e.g. `"aggressive"` or `"cautious"` -- see `data/doctrines/*.json`
   and `docs/battle-ai-design.md`'s phase-3 section). Set before the battle spawns, like
