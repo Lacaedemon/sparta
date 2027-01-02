@@ -25,7 +25,7 @@ static func beside_whom(unit: Unit) -> Unit:
 ## half-extents `extents`: slowed to a halt behind friends who fight on the ground its front will cover,
 ## though the foe beyond them stand near enough to charge: a charge goes no farther than their backs.
 static func pace(unit: Unit, foe: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:
-	if not unit.is_cavalry or unit.behind_the_fight != Way.WAIT or foe == null:
+	if unit.behind_the_fight != Way.WAIT or foe == null:
 		return pace_wanted
 	var way: Vector2 = to - unit.position
 	var brake: float = unit.arrival_brake_rate()
