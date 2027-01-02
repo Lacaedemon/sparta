@@ -1,6 +1,7 @@
 extends RefCounted
 ## What each faction knows of the provinces on the campaign map (docs/fog-of-war-design.md, phase 4).
-## It sees a province that it owns and every province beside one of its armies. Of one it saw before
+## It sees a province that it owns and every province beside one of its armies, and from an army on
+## the march the two provinces that it goes between. Of one it saw before
 ## it remembers who held it, with how strong an army, and in which turn. Of any other it knows neither.
 ## The land itself is no secret: its name, its borders and its country are on the map.
 
@@ -16,7 +17,9 @@ var _known: Dictionary = {}   # faction -> {province id -> {owner, army, turn}} 
 ## Whether `faction` has the province `id` in sight.
 static func sees(state: CampaignStateRef, faction: int, id: int) -> bool:
 	return state.owner_of(id) == faction or state.adjacency[id].any(func(n: int) -> bool:
-			return state.owner_of(n) == faction and not state.regiments_of(n).is_empty())
+			return state.owner_of(n) == faction and not state.regiments_of(n).is_empty()) \
+			or state.marches.any(func(column: Dictionary) -> bool:
+			return column["faction"] == faction and id in [column["from"], column["to"]])
 
 
 ## Every faction takes note of all that it has in sight. After a fight or a march into the province

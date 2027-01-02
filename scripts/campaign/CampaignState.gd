@@ -83,6 +83,8 @@ var levy_conquered: float = CampaignLevyRef.CONQUERED
 var _waiting: Dictionary = {}
 # province id -> how many new regiments it has formed.
 var _formed: Dictionary = {}
+# The armies under way between provinces (CampaignMarches), when the campaign runs in real time.
+var marches: Array = []
 # What a battle settled on the map is reckoned by.
 var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
 # What each faction knows of the map. Kept up whether the fog of war is on or not, so that a
@@ -288,21 +290,28 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 
 	# Contested: settle it here, by what each army is made of and a little luck, then apply the
 	# outcome as a fought battle's is.
+	return resolve_attack(from_id, to_id, fight_on_the_map(from["regiments"], to["regiments"],
+			edge_of_an_attack(from_id, to_id), DEFENDER_BONUS))
+
+
+## Settle a fight between two armies here, each side's `edge` being what the ground gives it, and
+## its luck coming on top.
+func fight_on_the_map(attacker: Array, defender: Array, attacker_edge: float, defender_edge: float) -> Dictionary:
 	var attacker_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
 	var defender_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
-	return resolve_attack(from_id, to_id, CampaignQuickBattleRef.fight(from["regiments"], to["regiments"],
-			attacker_luck * _edge_of_an_attack(from_id, to_id), defender_luck * DEFENDER_BONUS, learnt_in_a_fight, quick_battle_figures))
+	return CampaignQuickBattleRef.fight(attacker, defender, attacker_luck * attacker_edge,
+			defender_luck * defender_edge, learnt_in_a_fight, quick_battle_figures)
 
 
 ## Whether the army of `from_id` would take `to_id` if luck favoured neither side.
 func expects_to_take(from_id: int, to_id: int) -> bool:
 	return CampaignQuickBattleRef.fight(regiments_of(from_id), regiments_of(to_id),
-			_edge_of_an_attack(from_id, to_id), DEFENDER_BONUS,
+			edge_of_an_attack(from_id, to_id), DEFENDER_BONUS,
 			learnt_in_a_fight, quick_battle_figures)["attacker_won"]
 
 
 ## What the ground between the two provinces makes of the foes an attack from `from_id` fells.
-func _edge_of_an_attack(from_id: int, to_id: int) -> float:
+func edge_of_an_attack(from_id: int, to_id: int) -> float:
 	return 1.0 if BorderRiver.between(rivers, from_id, to_id).is_empty() else quick_battle_figures.over_a_river
 
 
@@ -327,13 +336,9 @@ func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary
 		"fell_back_to": NOWHERE, "seconds": float(outcome.get("seconds", 0.0)),
 	}
 	if won:
-		var back: int = _way_back(to_id) if not defenders.is_empty() else NOWHERE
+		var back: int = take(to_id, from["owner"], attackers, defenders)
 		if back == NOWHERE:
-			defenders = []   # shut in on every side, they are taken
-		else:
-			provinces[back]["regiments"] = provinces[back]["regiments"] + defenders
-		to["owner"] = from["owner"]
-		to["regiments"] = attackers
+			defenders = []
 		from["regiments"] = []
 		_mark_acted(from_id, to_id)
 		result["fell_back_to"] = back
@@ -347,6 +352,17 @@ func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary
 	result["defender_men"] = CampaignArmyRef.men(defenders)
 	sight.look(self, result["defender_owner"] if won else from["owner"], to_id)
 	return result
+
+
+## The province `id` passes to `faction`, whose `regiments` hold it now. `beaten` is who is left of its
+## defenders: they fall back. Returns where to, or NOWHERE: shut in on every side, they are taken.
+func take(id: int, faction: int, regiments: Array, beaten: Array) -> int:
+	var back: int = _way_back(id) if not beaten.is_empty() else NOWHERE
+	if back != NOWHERE:
+		provinces[back]["regiments"] = provinces[back]["regiments"] + beaten
+	provinces[id]["owner"] = faction
+	provinces[id]["regiments"] = regiments
+	return back
 
 
 ## Where an army beaten in `id` falls back to: the neighboring province of its own side with the
@@ -382,6 +398,23 @@ func end_turn() -> int:
 	if current_faction == 0:
 		turn += 1
 		_tick_truces()
+	sight.look(self)
+	return joined
+
+
+## In real time, what the end of a turn brings, for every faction at once. Returns how many men
+## joined the armies of `faction`.
+func end_round(faction: int) -> int:
+	var joined := 0
+	for each: int in range(faction_names.size()):
+		for id: int in provinces:
+			if owner_of(id) == each:
+				provinces[id]["regiments"] = CampaignArmyRef.rested(regiments_of(id), rest_morale)
+		var men: int = _raise_men(each)
+		joined += men if each == faction else 0
+	turn += 1
+	_acted.clear()
+	_tick_truces()
 	sight.look(self)
 	return joined
 
@@ -475,6 +508,9 @@ func faction_strength(faction: int) -> float:
 	for id in provinces:
 		if owner_of(id) == faction:
 			total += weight_of(id)
+	for column: Dictionary in marches:
+		if column["faction"] == faction:
+			total += CampaignArmyRef.weight(column["regiments"])
 	return total
 
 
@@ -618,6 +654,7 @@ func snapshot() -> Dictionary:
 		"learnt_in_a_fight": learnt_in_a_fight,
 		"quick_battle_figures": quick_battle_figures,
 		"sight": sight.snapshot(),
+		"marches": marches.duplicate(true),
 	}
 
 
@@ -648,6 +685,7 @@ func restore(snap: Dictionary) -> void:
 	levy_rate = snap.get("levy_rate", levy_rate)
 	levy_conquered = snap.get("levy_conquered", levy_conquered)
 	rest_morale = snap.get("rest_morale", rest_morale)
+	marches = snap.get("marches", []).duplicate(true)
 	sight.restore(snap.get("sight", {}))
 	sight.look(self)
 	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)

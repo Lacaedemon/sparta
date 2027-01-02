@@ -32,6 +32,8 @@ static var active: bool = false
 # provinces declare nothing fights on exactly the battlefield a standalone battle uses.
 # An optional country and country_seed likewise: the kind of country the defended province is
 # (data/countries.json) and the seed its ground is dealt from. Absent means the standard field.
+# In real time, the `column` that fights and the `foe` it met on the road, as indices into CampaignState.marches
+# (`foe` is -1 where it attacks a province).
 # An optional river and river_seed: the river they meet over (BorderRiver.between), and the seed of its fords.
 static var pending: Dictionary = {}
 
@@ -47,6 +49,10 @@ static var snapshot: Dictionary = {}
 # Whether the player's own general (OwnGeneral) commands from the first moment of a campaign battle. The player's
 # choice on the campaign map, kept from one battle to the next, so clear() leaves it alone.
 static var general_leads: bool = false
+
+# Whether armies march across the campaign map in real time (RealTime) rather than by turns. The player's choice
+# too, and kept in the same way.
+static var real_time: bool = false
 
 # Campaign clock tick at the moment the battle launched, and the seconds past it that earlier
 # battles took. Campaign time freezes for the whole world while a battle is fought, so they ride

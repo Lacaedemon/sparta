@@ -20,6 +20,8 @@ signal pause_pressed
 signal speed_pressed
 ## Emitted when the player turns the fog of war on or off (Settings.fog_of_war).
 signal fog_toggled
+## Emitted when the player changes between turns and real time (CampaignBattle.real_time).
+signal real_time_toggled
 
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 
@@ -32,6 +34,7 @@ var _selection_label: Label
 var _flash_label: Label
 var _end_turn_button: Button
 var _menu_button: Button
+var _real_time_toggle: CheckButton
 var _diplomacy_box: VBoxContainer
 var _overlay: ColorRect
 var _overlay_label: Label
@@ -110,6 +113,17 @@ func _ready() -> void:
 	fog_toggle.toggled.connect(_on_fog_toggled)
 	add_child(fog_toggle)
 
+	# Turns, or armies that march while the campaign clock runs.
+	_real_time_toggle = CheckButton.new()
+	_real_time_toggle.name = "RealTime"
+	_real_time_toggle.text = "Armies march in real time"
+	_real_time_toggle.tooltip_text = "Armies take days to reach the next province while the clock runs, and all factions move at once. It can be changed while no army is on the march."
+	_real_time_toggle.position = Vector2(12, 144)
+	_real_time_toggle.add_theme_font_size_override("font_size", 13)
+	_real_time_toggle.button_pressed = CampaignBattle.real_time
+	_real_time_toggle.toggled.connect(_on_real_time_toggled)
+	add_child(_real_time_toggle)
+
 	# End Turn (top-right).
 	_end_turn_button = Button.new()
 	_end_turn_button.text = "End Turn"
@@ -187,6 +201,17 @@ func _ready() -> void:
 	_overlay.add_child(menu)
 
 
+func _on_real_time_toggled(on: bool) -> void:
+	CampaignBattle.real_time = on
+	real_time_toggled.emit()
+
+
+## Show what goes with turns or with real time. `may_change` is whether the player can change now.
+func update_real_time(may_change: bool) -> void:
+	_real_time_toggle.disabled = not may_change
+	_end_turn_button.visible = not CampaignBattle.real_time
+
+
 func _on_fog_toggled(on: bool) -> void:
 	Settings.fog_of_war = on
 	fog_toggled.emit()
@@ -200,7 +225,7 @@ func _process(delta: float) -> void:
 
 
 func update_turn(turn: int, faction_name: String, color: Color, ruler: String = "") -> void:
-	var label_text := "Turn %d — %s" % [turn, faction_name]
+	var label_text: String = faction_name if CampaignBattle.real_time else "Turn %d — %s" % [turn, faction_name]
 	if ruler != "":
 		label_text += " (%s)" % ruler
 	_turn_label.text = label_text

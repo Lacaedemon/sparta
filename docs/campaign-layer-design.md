@@ -1,7 +1,10 @@
 # Design note: unified campaign layer
 
-Status: **accepted design -- phase 1's foundation slice has landed; the rest
-is not yet implemented.**
+Status: **accepted design, in parts implemented.**
+Of phase 1, armies that march in real time have landed beside turns, as the player's choice (`scripts/campaign/RealTime.gd`, `CampaignMarches.gd`).
+They go between the middles of neighboring provinces, on the campaign clock's own ticks.
+Retiring turn order, paths across several provinces, the command log and the terrain layers are still to come.
+What follows was written before that:
 As of 2026-09-19, `scripts/campaign/CampaignClock.gd`,
 `CampaignCalendar.gd`, `CampaignProjection.gd`, and `CampaignGeography.gd`
 exist ([#1496](https://github.com/Lacaedemon/sparta/pull/1496)), but

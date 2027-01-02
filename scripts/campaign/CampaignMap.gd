@@ -18,6 +18,10 @@ const CampaignClockRef = preload("res://scripts/campaign/CampaignClock.gd")
 const CampaignCalendarRef = preload("res://scripts/campaign/CampaignCalendar.gd")
 const CampaignGeographyRef = preload("res://scripts/campaign/CampaignGeography.gd")
 const CampaignProjectionRef = preload("res://scripts/campaign/CampaignProjection.gd")
+const Marches = preload("res://scripts/campaign/CampaignMarches.gd")
+const MarchesEnd = preload("res://scripts/campaign/MarchesEnd.gd")
+const MarchNews = preload("res://scripts/campaign/MarchNews.gd")
+const RealTime = preload("res://scripts/campaign/RealTime.gd")
 const CampaignSightRef = preload("res://scripts/campaign/CampaignSight.gd")
 const DistanceLegendRef = preload("res://scripts/DistanceLegend.gd")
 
@@ -35,6 +39,9 @@ var _raised: int = 0      # men who joined the player's armies at the end of the
 # tactical battle -- the scene swap carries its tick through CampaignBattle.
 var _clock
 var _ticks_per_day: int = CampaignCalendarRef.DEFAULT_TICKS_PER_DAY
+# The campaign in real time, and the last tick of the clock that it has lived through.
+var _real_time
+var _lived: int = 0
 # Continuous substrate: the province polygon overlay and the campaign's own
 # projection, so a map position resolves to a province and a march reads in metres.
 var _geo
@@ -54,7 +61,8 @@ func _ready() -> void:
 		_hud.auto_resolve_toggled.connect(_on_auto_resolve_toggled)
 		_hud.pause_pressed.connect(_on_pause_pressed)
 		_hud.speed_pressed.connect(_on_speed_pressed)
-		_hud.fog_toggled.connect(_on_fog_toggled)
+		_hud.fog_toggled.connect(_show_anew)
+		_hud.real_time_toggled.connect(_show_anew)
 	# Build the state synchronously so _draw always has a valid map, but defer the
 	# first HUD push: this node's _ready runs before its sibling HUD's, so the HUD's
 	# labels don't exist yet here.
@@ -109,6 +117,8 @@ func _build_substrate() -> void:
 			origin.x, origin.y, CampaignProjectionRef.metres_per_unit_of(_map))
 	_ticks_per_day = int(_map.get("ticks_per_day", CampaignCalendarRef.DEFAULT_TICKS_PER_DAY))
 	_clock = CampaignClockRef.new()
+	_real_time = RealTime.new(_ticks_per_day, _march_m)
+	_lived = 0
 
 
 # --- input ----------------------------------------------------------------
@@ -128,7 +138,49 @@ func _process(delta: float) -> void:
 			_refresh_clock()
 		return
 	if _clock.advance(delta) > 0:
+		if CampaignBattle.real_time:
+			_live_to_now()
+		_lived = _clock.tick()
 		_refresh_clock()
+
+
+## In real time, live through every tick that the clock has gone on by. A battle that the player is
+## to fight stops the clock at its own tick.
+func _live_to_now() -> void:
+	while _lived < _clock.tick() and not _check_winner():
+		_lived += 1
+		var told: Dictionary = _real_time.step(_state, _lived, PLAYER_FACTION)
+		_raised = told["men"] if told["men"] > 0 else _raised
+		if _hud != null and not told["news"].is_empty():
+			_hud.flash("\n".join(told["news"]))
+		var battle: Dictionary = _settle_what_is_due()
+		if not battle.is_empty():
+			_clock.set_tick(_lived, _clock.seconds_past())
+			_launch_tactical_battle(battle["column"]["from"], battle["column"]["to"], battle)
+			return
+	if _selected != -1 and not _is_ready(_selected):
+		_selected = -1
+	_refresh_hud()
+	queue_redraw()
+
+
+## Settle what comes of every column that has arrived or met a foe. Returns the first fight that the
+## player is to fight out himself, or an empty dictionary.
+func _settle_what_is_due() -> Dictionary:
+	var due: Dictionary = Marches.next_due(_state, PLAYER_FACTION)
+	while not due.is_empty():
+		if due["column"]["faction"] == PLAYER_FACTION and not _auto_resolve and MarchesEnd.is_a_fight(_state, due):
+			return due
+		_tell_of_a_march(MarchesEnd.settle(_state, due))
+		due = Marches.next_due(_state, PLAYER_FACTION)
+	return {}
+
+
+func _tell_of_a_march(result: Dictionary) -> void:
+	_charge_battle(result)
+	var text: String = MarchNews.came_of_it(_state, result, PLAYER_FACTION)
+	if _hud != null and text != "":
+		_hud.flash(text)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -192,7 +244,35 @@ func _refresh_clock() -> void:
 			_clock.speed())
 
 
+## Whether the player can give the army in `id` an order now.
+func _is_ready(id: int) -> bool:
+	return _state.owner_of(id) == PLAYER_FACTION and _state.army_of(id) > 0 \
+			and (CampaignBattle.real_time or not _state.has_acted(id))
+
+
+## Whether the army in `from_id` may be ordered to `to_id`.
+func _may_go(from_id: int, to_id: int) -> bool:
+	return Marches.may_set_out(_state, from_id, to_id) if CampaignBattle.real_time \
+			else _state.can_move(from_id, to_id)
+
+
+## In real time a click on a column of the player's turns it back. Returns whether one stood there,
+## within `reach` of the click.
+func _turned_a_column_back(pos: Vector2, reach: float = 16.0) -> bool:
+	for column: Dictionary in _state.marches:
+		if column["faction"] == PLAYER_FACTION and MarchNews.place_of(column, _geo.centre).distance_to(pos) <= reach:
+			Marches.turn_about(column)
+			if _hud != null:
+				_hud.flash("Your army turns back to %s, %d day(s) away." % [
+						_province_name(column["to"]), MarchNews.days_left(column)])
+			return true
+	return false
+
+
 func _on_click(pos: Vector2) -> void:
+	if _turned_a_column_back(pos):
+		queue_redraw()
+		return
 	var hit := _province_at(pos)
 	if hit == -1:
 		_selected = -1
@@ -202,12 +282,17 @@ func _on_click(pos: Vector2) -> void:
 
 	if _selected == -1:
 		# First click: select one of your own armies.
-		if _state.owner_of(hit) == PLAYER_FACTION and _state.army_of(hit) > 0 \
-				and not _state.has_acted(hit):
+		if _is_ready(hit):
 			_selected = hit
 	elif hit == _selected:
 		_selected = -1
-	elif _state.can_move(_selected, hit):
+	elif CampaignBattle.real_time and _may_go(_selected, hit):
+		var column: Dictionary = _real_time.send(_state, _selected, hit)
+		if _hud != null:
+			_hud.flash("Your army sets out for %s: %s, %d day(s). Click it to turn it back." % [
+					_province_name(hit), _march_label(_selected, hit), MarchNews.days_left(column)])
+		_selected = -1
+	elif _may_go(_selected, hit):
 		if not _auto_resolve and _is_contested(_selected, hit):
 			# A defended enemy province: fight it out in the tactical battle. This
 			# swaps scenes, so stop here — the rest resumes in _ready on return.
@@ -220,8 +305,7 @@ func _on_click(pos: Vector2) -> void:
 		_check_winner()
 	else:
 		# Clicking another own, ready army re-targets the selection; otherwise clear.
-		if _state.owner_of(hit) == PLAYER_FACTION and _state.army_of(hit) > 0 \
-				and not _state.has_acted(hit):
+		if _is_ready(hit):
 			_selected = hit
 		else:
 			_selected = -1
@@ -246,8 +330,11 @@ func _march_label(from_id: int, to_id: int) -> String:
 		return ""
 	if not _geo.has_province(from_id) or not _geo.has_province(to_id):
 		return ""
-	var metres: float = _projection.distance_m(_geo.centre(from_id), _geo.centre(to_id))
-	return DistanceLegendRef.label_text(metres)
+	return DistanceLegendRef.label_text(_march_m(from_id, to_id))
+
+
+func _march_m(from_id: int, to_id: int) -> float:
+	return _projection.distance_m(_geo.centre(from_id), _geo.centre(to_id))
 
 
 # --- tactical battle hand-off (M3) ----------------------------------
@@ -265,16 +352,18 @@ func _is_contested(from_id: int, to_id: int) -> bool:
 
 ## Stash the clash + a snapshot of the campaign in CampaignBattle and switch to the
 ## tactical battle scene. Control returns via _ready -> _resume_from_battle().
-func _launch_tactical_battle(from_id: int, to_id: int) -> void:
-	_capture_clash(from_id, to_id)
+func _launch_tactical_battle(from_id: int, to_id: int, due: Dictionary = {}) -> void:
+	_capture_clash(from_id, to_id, due)
 	get_tree().change_scene_to_file(BATTLE_SCENE)
 
 
 ## Populate CampaignBattle with the clash context + a pre-battle snapshot. Split from
-## the scene swap so the capture is unit-testable without changing scenes.
-func _capture_clash(from_id: int, to_id: int) -> void:
-	var attacker: int = _state.owner_of(from_id)
-	var defender: int = _state.owner_of(to_id)
+## the scene swap so the capture is unit-testable without changing scenes. In real time `due` is
+## the column that fights, and the foe it met (CampaignMarches.next_due).
+func _capture_clash(from_id: int, to_id: int, due: Dictionary = {}) -> void:
+	var on_the_road: bool = not due.is_empty() and not due["foe"].is_empty()
+	var attacker: int = _state.owner_of(from_id) if due.is_empty() else due["column"]["faction"]
+	var defender: int = due["foe"]["faction"] if on_the_road else _state.owner_of(to_id)
 	var colors: Array = _map.get("faction_colors", [])
 	CampaignBattle.active = true
 	CampaignBattle.result = {}
@@ -295,6 +384,11 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 		"defender_color": colors[defender] if defender < colors.size() else Color.RED,
 		"to_name": str(_state.provinces[to_id]["name"]),
 	}
+	if not due.is_empty():
+		CampaignBattle.pending["column"] = _state.marches.find(due["column"])
+		CampaignBattle.pending["foe"] = _state.marches.find(due["foe"]) if on_the_road else -1
+		CampaignBattle.pending["attacker"] = due["column"]["regiments"].duplicate(true)
+		CampaignBattle.pending["defender"] = MarchesEnd.foes(_state, due).duplicate(true)
 	# The defended province decides how far apart the two armies deploy, when its
 	# campaign data declares a gap; otherwise the key stays absent and the battle
 	# opens at its default line gap.
@@ -307,7 +401,7 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 		CampaignBattle.pending["country"] = defended["country"]
 		CampaignBattle.pending["country_seed"] = Country.seed_of(str(_map.get("name", "")), to_id)
 	# And the river they meet over, with the room that both need to draw up clear of it.
-	var river: Dictionary = BorderRiver.between(_map.get("rivers", []), from_id, to_id)
+	var river: Dictionary = {} if on_the_road else BorderRiver.between(_map.get("rivers", []), from_id, to_id)
 	if not river.is_empty():
 		CampaignBattle.pending["river"] = river
 		CampaignBattle.pending["river_seed"] = BorderRiver.seed_of(str(_map.get("name", "")), from_id, to_id)
@@ -327,6 +421,7 @@ func _resume_from_battle() -> bool:
 	# adding to one that had already run would silently double the campaign date.
 	if _clock != null:
 		_clock.set_tick(CampaignBattle.campaign_tick, CampaignBattle.campaign_seconds_past)
+		_lived = _clock.tick()
 	_selected = -1
 	return true
 
@@ -338,6 +433,15 @@ func _finish_battle_resume() -> void:
 	var outcome: Dictionary = CampaignBattle.result
 	var from_id := int(clash["from"])
 	var to_id := int(clash["to"])
+	if clash.has("column"):
+		var due := {"column": _state.marches[clash["column"]],
+				"foe": _state.marches[clash["foe"]] if clash["foe"] != -1 else {}}
+		CampaignBattle.clear()
+		_tell_of_a_march(MarchesEnd.fought(_state, due, outcome))
+		if not _check_winner():
+			_refresh_hud()
+			queue_redraw()
+		return
 	# resolve_attack trusts the clash was validated at launch; the restored snapshot
 	# reproduces that exact pre-battle state, so the move is legal again here. Assert it
 	# so a snapshot that doesn't round-trip fails loudly instead of corrupting state.
@@ -352,7 +456,7 @@ func _finish_battle_resume() -> void:
 		queue_redraw()
 
 
-func _on_fog_toggled() -> void:
+func _show_anew() -> void:
 	_refresh_hud()
 	queue_redraw()
 
@@ -364,7 +468,7 @@ func _on_auto_resolve_toggled(on: bool) -> void:
 # --- turn flow ------------------------------------------------------------
 
 func _on_end_turn() -> void:
-	if _state == null or _state.winner() != CampaignStateRef.NO_WINNER:
+	if _state == null or _state.winner() != CampaignStateRef.NO_WINNER or CampaignBattle.real_time:
 		return
 	if _state.current_faction != PLAYER_FACTION:
 		return
@@ -435,6 +539,7 @@ func _refresh_hud() -> void:
 	_hud.update_turn(_state.turn, fname, color, _state.ruler_name(faction))
 	_hud.update_standings(_standings())
 	_hud.update_diplomacy(_diplomacy_entries())
+	_hud.update_real_time(_state.marches.is_empty())
 	if _selected != -1:
 		_hud.update_selection("Selected: %s: %s. Pick an adjacent province to move or attack." \
 				% [_province_name(_selected), CampaignArmyRef.label(_state.regiments_of(_selected))])
@@ -582,7 +687,7 @@ func _draw() -> void:
 		var base: Color = known_color(known, colors)
 		# Dim provinces whose army has already acted so the player sees what's spent.
 		var fill := base
-		if _state.has_acted(id):
+		if _state.has_acted(id) and not CampaignBattle.real_time:
 			fill = base.darkened(0.25)
 		draw_colored_polygon(poly, fill)
 
@@ -593,7 +698,7 @@ func _draw() -> void:
 		draw_polyline(closed, outline, width)
 
 		# When something is selected, ring the legal targets so moves are discoverable.
-		if _selected != -1 and id != _selected and _state.can_move(_selected, id):
+		if _selected != -1 and id != _selected and _may_go(_selected, id):
 			draw_polyline(closed, Color(1.0, 0.95, 0.4, 0.85), 2.5)
 
 		var label: Vector2 = p["label"]
@@ -602,7 +707,7 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.95))
 		# Army count comes from the live state, not the static map data (which keeps
 		# the starting values), so it reflects moves and combat.
-		var army: String = army_text(known)
+		var army: String = army_text(known, not CampaignBattle.real_time)
 		var half: float = font.get_string_size(army, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x / 2.0
 		draw_string(font, label + Vector2(-half, 16), army,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 0.85))
@@ -613,6 +718,17 @@ func _draw() -> void:
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	for river in _map.get("rivers", []):
 		_draw_river(river["name"], river["course"])
+	for column: Dictionary in _state.marches:
+		if _is_in_sight(column):
+			MarchNews.draw(self, column, colors[column["faction"]], _geo.centre)
+
+
+## Whether the player sees `column`: with the fog of war on, his own, and one that leaves or nears a
+## province in his sight.
+func _is_in_sight(column: Dictionary) -> bool:
+	return not Settings.fog_of_war or column["faction"] == PLAYER_FACTION \
+			or CampaignSightRef.sees(_state, PLAYER_FACTION, column["from"]) \
+			or CampaignSightRef.sees(_state, PLAYER_FACTION, column["to"])
 
 
 ## The colour of a province as `known` (CampaignSight.of): its owner's, dulled toward `unseen` by
@@ -626,13 +742,14 @@ static func known_color(known: Dictionary, colors: Array, unseen := Color(0.34, 
 	return base.lerp(unseen, dulled) if known["seen"] == CampaignSightRef.Seen.BEFORE else base
 
 
-## The army in a province as `known`: its strength, and the turn it was seen in where that is over.
-static func army_text(known: Dictionary) -> String:
+## The army in a province as `known`: its strength, and the turn it was seen in where that is over
+## (or, where there are no turns, that it is).
+static func army_text(known: Dictionary, by_turns: bool = true) -> String:
 	match known["seen"]:
 		CampaignSightRef.Seen.NEVER:
 			return "⚔ ?"
 		CampaignSightRef.Seen.BEFORE:
-			return "⚔ %d (turn %d)" % [known["army"], known["turn"]]
+			return "⚔ %d (turn %d)" % [known["army"], known["turn"]] if by_turns else "⚔ %d (earlier)" % known["army"]
 	return "⚔ %d" % known["army"]
 
 
