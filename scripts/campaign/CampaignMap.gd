@@ -598,6 +598,19 @@ func _draw() -> void:
 		_draw_river(river["name"], river["course"])
 
 
+## The two ends of the longest straight reach of `points`, the left one first, so that a name along it reads
+## from left to right.
+static func longest_reach(points: PackedVector2Array) -> Array:
+	var longest: int = 0
+	for i in range(points.size() - 1):
+		if points[i].distance_to(points[i + 1]) > points[longest].distance_to(points[longest + 1]):
+			longest = i
+	var ends: Array = [points[longest], points[longest + 1]]
+	if ends[1].x < ends[0].x:
+		ends.reverse()
+	return ends
+
+
 ## A river between provinces, with its name along its longest reach. An army that attacks over it meets it
 ## in the battle.
 func _draw_river(title: String, course: Array, colour := Color(0.45, 0.75, 1.0), width := 5.0,
@@ -606,16 +619,11 @@ func _draw_river(title: String, course: Array, colour := Color(0.45, 0.75, 1.0),
 	for at in course:
 		points.append(Vector2(at[0], at[1]))
 	draw_polyline(points, colour, width, true)
-	var longest: int = 0
-	for i in range(points.size() - 1):
-		if points[i].distance_to(points[i + 1]) > points[longest].distance_to(points[longest + 1]):
-			longest = i
-	var way: Vector2 = points[longest + 1] - points[longest]
-	if way.x < 0.0:
-		way = -way
+	var reach: Array = longest_reach(points)
+	var way: Vector2 = reach[1] - reach[0]
 	var font := ThemeDB.fallback_font
 	var long: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	draw_set_transform((points[longest] + points[longest + 1]) * 0.5, way.angle())
+	draw_set_transform((reach[0] + reach[1]) * 0.5, way.angle())
 	var at := Vector2(-long * 0.5, font_size * 0.35)
 	draw_string_outline(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, font_size / 2, Color(0.1, 0.2, 0.3))
 	draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)

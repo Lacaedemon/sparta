@@ -256,6 +256,14 @@ func test_capture_clash_carries_the_river_between_the_two_provinces() -> void:
 			"Aquitania declares no deployment gap, so the clash leaves the battle at its default")
 
 
+func test_a_rivers_name_reads_from_left_to_right_along_its_longest_reach() -> void:
+	var map := (await _scene()).get_node("CampaignMap")
+	var course := PackedVector2Array([Vector2(300, 0), Vector2(280, 10), Vector2(80, 60), Vector2(70, 80)])
+	assert_eq(map.longest_reach(course), [Vector2(80, 60), Vector2(280, 10)], "drawn from right to left")
+	course.reverse()
+	assert_eq(map.longest_reach(course), [Vector2(80, 60), Vector2(280, 10)])
+
+
 func test_resume_applies_won_battle_result() -> void:
 	# Simulate returning from a battle the attacker won and confirm the map applies the
 	# outcome (province captured with the reported survivors) and clears the holder.
