@@ -52,6 +52,17 @@ func _scene() -> Node:
 	return s
 
 
+func test_the_map_keeps_who_commands_in_battle() -> void:
+	var s = await _scene()
+	var toggle: CheckButton = s.get_node("CampaignHUD/GeneralLeads")
+	assert_false(toggle.button_pressed, "the player commands until he says otherwise")
+	toggle.button_pressed = true
+	assert_true(CampaignBattle.general_leads)
+	var back = await _scene()   # as on coming back from a battle
+	assert_true(back.get_node("CampaignHUD/GeneralLeads").button_pressed)
+	CampaignBattle.general_leads = false
+
+
 func test_scene_comes_up() -> void:
 	var s = await _scene()
 	var map := s.get_node("CampaignMap")

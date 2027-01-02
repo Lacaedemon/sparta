@@ -938,6 +938,8 @@ func _ready() -> void:
 		# A campaign clash deploys the very regiments of the two armies, the attacker on top.
 		_spawn_campaign_army("attacker", 0, Vector2.DOWN)
 		_spawn_campaign_army("defender", 1, Vector2.UP)
+		if CampaignBattle.general_leads:
+			_hand_over_all.call_deferred()
 	else:
 		# Player army (team 0) deploys along the top, facing down.
 		_spawn_line(0, Vector2.DOWN, float(spawn_line_ys[0]), _default_loadout())
@@ -5060,6 +5062,15 @@ func _run_player_delegated_ai() -> void:
 			elif _has_nothing_to_do(u, directive):
 				idle.append(u)
 	_look_for_foes(0, idle)
+
+
+## The player's general leads his whole army, as he chose on the campaign map.
+func _hand_over_all() -> void:
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		return   # the recording hands them over
+	enqueue_delegation(_team_units(0).map(func(u: Unit) -> int: return u.uid), OwnGeneral.GROUP)
+	if _hud != null:
+		_hud.flash_message("Your general commands. An order to a unit takes it back.")
 
 
 func _team_units(team: int) -> Array:

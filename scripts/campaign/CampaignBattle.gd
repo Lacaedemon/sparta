@@ -43,6 +43,10 @@ static var result: Dictionary = {}
 # the rest of the campaign (other provinces, turn, diplomacy) survives the scene swap.
 static var snapshot: Dictionary = {}
 
+# Whether the player's own general (OwnGeneral) commands from the first moment of a campaign battle. The player's
+# choice on the campaign map, kept from one battle to the next, so clear() leaves it alone.
+static var general_leads: bool = false
+
 # Campaign clock tick at the moment the battle launched, and the seconds past it that earlier
 # battles took. Campaign time freezes for the whole world while a battle is fought, so they ride
 # across the scene swap with the snapshot. The campaign picks up where it stopped, and then pays
