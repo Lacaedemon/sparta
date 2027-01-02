@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/a-general-on-each-wing-2263.json",
+  "caption": "Each side now has its own choice of where its general (purple disc) stands. The blue general is in the ranks on the right of his line, at the left of the screen: told to march, his line steps off from that end to the other. The red general is in the middle of his: his own unit goes first, and the two beside it follow together.",
+  "fixed_fps": 30,
+  "max_frames": 500,
+  "fps": 15,
+  "width": 720
+}

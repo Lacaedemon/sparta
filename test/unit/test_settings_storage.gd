@@ -28,6 +28,7 @@ func _sample_defaults() -> Dictionary:
 		"fog_of_war": false,
 		"order_carriage": 0,
 		"general_stands": 0,
+		"enemy_general_stands": 0,
 		"model_general": false,
 		"show_fps": false,
 		"show_performance_graph": false,
@@ -61,6 +62,7 @@ func test_save_and_load_round_trip() -> void:
 	values["fog_of_war"] = true
 	values["order_carriage"] = 2
 	values["general_stands"] = 1
+	values["enemy_general_stands"] = 2
 	values["model_general"] = true
 	values["show_fps"] = true
 	values["show_performance_graph"] = true
