@@ -12,7 +12,8 @@ extends RefCounted
 
 ## The pace `unit` can keep on its way to `to`, at most `pace`, with the block's half-extents
 ## `extents`: slowed where a marching friend's men are ahead on the ground its front will cover.
-static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:
+## `whom`, when valid, says for which of those friends.
+static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float, whom: Callable = Callable()) -> float:
 	var out: float = pace_wanted
 	unit._held_up_by = unit._gives_way_to
 	if unit._gives_way_to >= 0:
@@ -22,6 +23,8 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 	if way.length_squared() < 1.0 or brake <= 0.0:   # tuned in wu
 		return out
 	for f in FriendsMarching.near(unit):
+		if whom.is_valid() and not whom.call(f):
+			continue
 		if f.current_order != null and f.current_order.target_uid == unit.uid:
 			continue   # sent to relieve, reinforce or support this block, he makes his own way to it
 		var room: float = room_behind(unit, f, way.normalized(), extents, f._march_box)
@@ -31,6 +34,29 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 			if out <= SoldierBodies.REST_SPEED and unit._held_up_by < 0:
 				unit._held_up_by = f.uid
 	return out
+
+
+## The same for foot sent at `foe`: while he stands they keep their distance behind a friend sent at him too who
+## is nearer him, so of any two one goes first. They go by the file in the middle: a friend before the files of one
+## side alone does not hold them. Horse ride on, and after men who run nobody keeps ranks.
+static func pace_at(unit: Unit, foe: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:
+	if foe == null:
+		return pace(unit, to, extents, pace_wanted)
+	if unit.is_cavalry or foe.state == Unit.State.ROUTING:
+		return pace_wanted
+	return pace(unit, to, middle_file(unit, extents), pace_wanted,
+			func(f: Unit) -> bool: return f.target_enemy == foe and _nearer(f, unit, foe))
+
+
+## The half-extents of the one file in the middle of a block of half-extents `extents`.
+static func middle_file(unit: Unit, extents: Vector2) -> Vector2:
+	return Vector2(minf(extents.x, 0.5 * unit.file_pitch_wu()), extents.y)
+
+
+static func _nearer(f: Unit, unit: Unit, foe: Unit) -> bool:
+	var theirs: float = f.position.distance_squared_to(foe.position)
+	var ours: float = unit.position.distance_squared_to(foe.position)
+	return theirs < ours or theirs == ours and f.uid < unit.uid
 
 
 ## How far `unit`, marching along the unit vector `dir`, can go before the first of its men stands a rank's

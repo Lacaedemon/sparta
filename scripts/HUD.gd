@@ -74,6 +74,7 @@ var _chars_expanded: bool = false
 # clear_unit() and the _on_*_toggled/_on_file_major_reform_pressed handlers.
 var _walk_advance_check: CheckBox
 var _reform_before_move_check: CheckBox
+var _press_in_check: CheckBox
 var _file_major_reform_btn: Button
 # Own panel (bottom-left) housing the three controls above -- kept separate from the
 # unit info panel (center-left) per the screen-margins layout; see _build_settings_panel.
@@ -1138,6 +1139,8 @@ func show_unit(u, group_count: int) -> void:
 	_walk_advance_check.set_pressed_no_signal(u.walk_advance)
 	_reform_before_move_check.visible = true
 	_reform_before_move_check.set_pressed_no_signal(u.reform_before_move)
+	_press_in_check.visible = true
+	show_press_in(u.behind_the_fight == BehindTheFight.Way.PRESS_ON)
 	_file_major_reform_btn.visible = true
 	_file_major_reform_btn.text = "Reform: %s" \
 			% _REFORM_MODE_NAMES.get(u.file_major_reform_mode, "?")
@@ -1163,6 +1166,7 @@ func clear_unit() -> void:
 	_info_static.visible = false
 	_walk_advance_check.visible = false
 	_reform_before_move_check.visible = false
+	_press_in_check.visible = false
 	_file_major_reform_btn.visible = false
 	_rebuild_order_tree(null)
 	if _ctrl_bar != null:
@@ -1302,6 +1306,18 @@ func _sync_chars_fold() -> void:
 func _on_walk_advance_toggled(pressed: bool) -> void:
 	if _sel_mgr != null:
 		_sel_mgr.set_selected_walk_advance(pressed)
+
+
+## Info-panel checkbox handler: have the whole current selection press in among friends who fight across
+## its way, or wait behind them.
+func _on_press_in_toggled(pressed: bool) -> void:
+	if _sel_mgr != null:
+		_sel_mgr.set_selected_press_in(pressed)
+
+
+## Show in the checkbox whether the shown unit presses in, without ordering it.
+func show_press_in(press_in: bool) -> void:
+	_press_in_check.set_pressed_no_signal(press_in)
 
 
 ## Info-panel checkbox handler: write reform_before_move on the whole current
@@ -2094,6 +2110,12 @@ func _build_settings_panel() -> void:
 	_reform_before_move_check.visible = false
 	_reform_before_move_check.toggled.connect(_on_reform_before_move_toggled)
 	col.add_child(_reform_before_move_check)
+
+	_press_in_check = CheckBox.new()
+	_press_in_check.text = "Press in among friends who fight"
+	_press_in_check.visible = false
+	_press_in_check.toggled.connect(_on_press_in_toggled)
+	col.add_child(_press_in_check)
 
 	# file_major_reform_mode (a casualty only closes up its own file instead of cascading
 	# the whole block, or the historical cascade, or Auto -- deferring to the unit's own

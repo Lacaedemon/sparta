@@ -214,7 +214,7 @@ var _cached_combat_profile: Dictionary = {}
 # Whom this unit's routed men rally on (RallyLeaders.On): LEADERS, any leader of their own;
 # COMMANDER or STANDARD, that man alone; or ANYWHERE.
 @export var rally_on: int = RallyLeaders.On.LEADERS
-## What this unit, if horse, does on its way to a foe behind friends already fighting (BehindTheFight.Way).
+## What this unit does on its way to a foe behind friends already fighting (BehindTheFight.Way).
 @export var behind_the_fight: int = BehindTheFight.Way.WAIT
 # How near him a man must be to rally on him, world units: as far as a man sees by default.
 @export var rally_radius: float = DEFAULT_SIGHT_SCALE
@@ -5083,6 +5083,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))
 	elif formed_turn and extents.x >= 0.0:
 		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
+		pace_speed = KeepBehind.pace_at(self, sent_at, step, extents, pace_speed)
 		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
 		pace_speed = ByHisWard.pace(self, foe, step, extents, pace_speed)
 		pace_speed = RunnerAhead.pace(self, foe, pace_speed)

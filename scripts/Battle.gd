@@ -162,7 +162,8 @@ const ORDER_COUNTERMARCH := -8
 # so a mixed selection's untouched setting isn't silently forced to one value;
 # file_major_reform_mode rides its own "file_major_reform_mode_toggle" field (see
 # REFORM_MODE_TOGGLE_LEAVE below) since it's a 3-value mode, not a plain on/off; line_index
-# rides "line" (>= 0 to assign, -1 = LINE_INDEX_UNCHANGED).
+# rides "line" (>= 0 to assign, -1 = LINE_INDEX_UNCHANGED). "press_in_toggle" says whether the unit
+# presses in among friends who fight across its way or waits behind them (BehindTheFight).
 const ORDER_UNIT_SETTINGS_ONLY := -9
 # Tri-state toggle values for a unit-settings order's "walk_advance_toggle"/"reform_toggle"
 # fields, mirroring RankRelief's LEAVE/ON/OFF shape above.
@@ -2468,7 +2469,7 @@ func _physics_process(delta: float) -> void:
 					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)),
 					int(o.get("gait", -1)), bool(o.get("knockback_indefinite", false)),
 					bool(o.get("between_steps", false)), bool(o.get("on_signal", false)),
-					o.get("abreast", []))
+					o.get("abreast", []), int(o.get("press_in_toggle", UnitSettingToggle.LEAVE)))
 			# Apply each order EXACTLY ONCE. Live input is applied the instant it's
 			# enqueued (zero-latency feedback / paused preview) and tagged; the drain
 			# only records it here, it must not apply it a second time. A second apply
@@ -3826,7 +3827,8 @@ func enqueue_form_up(uids: Array, center: Vector2, face: float, frontage: int,
 ## REFORM_MODE_TOGGLE_LEAVE (-1, keeps each unit's current mode) or a Unit.ReformMode ordinal
 ## (0/1/2) to write -- a plain on/off doesn't fit a 3-value mode, see REFORM_MODE_TOGGLE_LEAVE's
 ## own doc comment; line_index is LINE_INDEX_UNCHANGED (-1, keeps each unit's current line) or
-## a row index (>= 0) to assign. So a mixed selection's untouched setting is never forced to
+## a row index (>= 0) to assign; press_in_toggle writes whether they press in among friends who fight
+## across their way (ON) or wait behind them (OFF). So a mixed selection's untouched setting is never forced to
 ## one value. Recorded so replays stay exact: unlike the old order-baked "walk_advance"/"reform"
 ## cmd fields this replaces, these are genuine persistent unit state a mid-battle change can
 ## affect, so the setting itself -- not just its downstream effect -- has to ride the replay
@@ -3834,14 +3836,15 @@ func enqueue_form_up(uids: Array, center: Vector2, face: float, frontage: int,
 func enqueue_unit_settings(uids: Array, walk_advance_toggle: int = UnitSettingToggle.LEAVE,
 		reform_toggle: int = UnitSettingToggle.LEAVE,
 		file_major_reform_mode_toggle: int = REFORM_MODE_TOGGLE_LEAVE,
-		line_index: int = LINE_INDEX_UNCHANGED) -> void:
+		line_index: int = LINE_INDEX_UNCHANGED,
+		press_in_toggle: int = UnitSettingToggle.LEAVE) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	if uids.is_empty():
 		return
 	if walk_advance_toggle == UnitSettingToggle.LEAVE and reform_toggle == UnitSettingToggle.LEAVE \
 			and file_major_reform_mode_toggle == REFORM_MODE_TOGGLE_LEAVE \
-			and line_index == LINE_INDEX_UNCHANGED:
+			and line_index == LINE_INDEX_UNCHANGED and press_in_toggle == UnitSettingToggle.LEAVE:
 		return
 	var cmd := {
 		"units": uids,
@@ -3853,6 +3856,7 @@ func enqueue_unit_settings(uids: Array, walk_advance_toggle: int = UnitSettingTo
 		"reform_toggle": reform_toggle,
 		"file_major_reform_mode_toggle": file_major_reform_mode_toggle,
 		"line": line_index,
+		"press_in_toggle": press_in_toggle,
 	}
 	_pending_orders.append(cmd)
 	_apply_order_live(cmd)
@@ -4163,6 +4167,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		var file_major_mode_toggle: int = \
 				int(cmd.get("file_major_reform_mode_toggle", REFORM_MODE_TOGGLE_LEAVE))
 		var cmd_line: int = int(cmd.get("line", LINE_INDEX_UNCHANGED))
+		var press_toggle: int = int(cmd.get("press_in_toggle", UnitSettingToggle.LEAVE))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u == null:
@@ -4179,6 +4184,9 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				u.file_major_reform_mode = file_major_mode_toggle
 			if cmd_line != LINE_INDEX_UNCHANGED:
 				u.line_index = cmd_line
+			if press_toggle != UnitSettingToggle.LEAVE:
+				u.behind_the_fight = BehindTheFight.Way.PRESS_ON if press_toggle == UnitSettingToggle.ON \
+						else BehindTheFight.Way.WAIT
 		return
 	# Arrow-key nudge: each unit steps a small fixed distance to its own side/rear,
 	# holding facing (ordered_facing set), leaving stance and formation untouched. A
