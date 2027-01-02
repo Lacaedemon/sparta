@@ -1,0 +1,219 @@
+{
+  "_comment": "Our first block (uid 0, 116 swordsmen) and the second behind it (uid 1, 84) are both sent up the field at 140 spearmen (uid 2). The spearmen cut the first block in two at about tick 680, and it closes up on one of the halves while the other still fights where it stands. The second block waits behind both halves. Before the correction it saw only the half the first closed up on, took the rest for open ground, and marched in from tick 700: its middle was at y 738 at tick 750, and now it is at y 767 to 791 on seeds 0 to 4.",
+  "seed": "266001",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1400,
+      1700
+    ],
+    "terrain": []
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 700,
+      "y": 740,
+      "zoom": 1.3
+    },
+    {
+      "tick": 420,
+      "x": 700,
+      "y": 690,
+      "zoom": 1.7
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 710,
+      "y": 750,
+      "count": 116,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 710,
+      "y": 1010,
+      "count": 84,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 710,
+      "y": 560,
+      "count": 140,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tick": 4,
+      "click": [
+        710,
+        750
+      ]
+    },
+    {
+      "tick": 8,
+      "rmb_click": [
+        710,
+        560
+      ]
+    },
+    {
+      "tick": 14,
+      "click": [
+        710,
+        1010
+      ]
+    },
+    {
+      "tick": 18,
+      "rmb_click": [
+        710,
+        560
+      ]
+    }
+  ],
+  "state": [
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100,
+    110,
+    120,
+    130,
+    140,
+    150,
+    160,
+    170,
+    180,
+    190,
+    200,
+    210,
+    220,
+    230,
+    240,
+    250,
+    260,
+    270,
+    280,
+    290,
+    300,
+    310,
+    320,
+    330,
+    340,
+    350,
+    360,
+    370,
+    380,
+    390,
+    400,
+    410,
+    420,
+    430,
+    440,
+    450,
+    460,
+    470,
+    480,
+    490,
+    500,
+    510,
+    520,
+    530,
+    540,
+    550,
+    560,
+    570,
+    580,
+    590,
+    600,
+    610,
+    620,
+    630,
+    640,
+    650,
+    660,
+    670,
+    680,
+    690,
+    700,
+    710,
+    720,
+    730,
+    740,
+    750,
+    760,
+    770,
+    780,
+    790,
+    800,
+    810,
+    820,
+    830,
+    840,
+    850,
+    860,
+    870
+  ],
+  "expect": [
+    {
+      "tick": 20,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        710,
+        1010
+      ],
+      "tol": 4
+    },
+    {
+      "tick": 60,
+      "uid": 1,
+      "field": "target_enemy_uid",
+      "value": 2
+    },
+    {
+      "tick": 600,
+      "uid": 0,
+      "field": "engaged",
+      "value": true
+    },
+    {
+      "tick": 750,
+      "uid": 0,
+      "field": "engaged",
+      "value": true
+    },
+    {
+      "tick": 750,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        710,
+        780
+      ],
+      "tol": 24
+    }
+  ]
+}

@@ -31,7 +31,10 @@ static func goes_on(u: Unit) -> bool:
 ## The box the men of `u` stand in, bodies and all, in the frame turned by its grid's angle: a field
 ## point p lies in it at p.rotated(-Unit._grid_angle_at_step). A man whose body does not touch the
 ## ground its places cover (as the bodies stepped for them this tick) is none of it. No man, no area.
-static func box(u: Unit) -> Rect2:
+## In a fight the foe can cut a block in two, and it closes up on one of the halves while the other
+## still fights where it stands. So when more than `cut_off` of its men are off that ground, its ground
+## is where the men are, without the `far_out` of them who stand farthest out on each side.
+static func box(u: Unit, cut_off: float = 0.25, far_out: float = 0.05) -> Rect2:
 	var n: int = u._sim_soldier_pos.size()
 	if n == 0:
 		return Rect2()
@@ -42,10 +45,26 @@ static func box(u: Unit) -> Rect2:
 	# A body is on a place's ground within one radius of it, and touches that ground within two.
 	var touching: Rect2 = _around(square * places).grow(2.0 * body)
 	var men := PackedVector2Array()
-	for p in square * u._sim_soldier_pos:
+	var all: PackedVector2Array = square * u._sim_soldier_pos
+	for p in all:
 		if touching.has_point(p):
 			men.append(p)
+	if n - men.size() > cut_off * n and u.is_engaged():
+		return _most(all, floori(far_out * n)).grow(body)
 	return Rect2() if men.is_empty() else _around(men).grow(body)
+
+
+## The box around `points` without the `out` of them farthest out on each of its four sides.
+static func _most(points: PackedVector2Array, out: int) -> Rect2:
+	var xs := PackedFloat32Array()
+	var ys := PackedFloat32Array()
+	for p in points:
+		xs.append(p.x)
+		ys.append(p.y)
+	xs.sort()
+	ys.sort()
+	var from := Vector2(xs[out], ys[out])
+	return Rect2(from, Vector2(xs[-1 - out], ys[-1 - out]) - from)
 
 
 static func _around(points: PackedVector2Array) -> Rect2:
