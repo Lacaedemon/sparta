@@ -1,0 +1,27 @@
+# What the workflow linter (zizmor, run by .github/workflows/lint-workflows.yml) takes as settled in this
+# repository, so that what it still reports is new. Each entry says why it holds.
+# Rules: https://docs.zizmor.sh/configuration/
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # GitHub's own actions and the lab's shared workflows follow their moving major tag, which is
+        # how the shared workflows ask to be used: a fix there reaches this repository by itself.
+        "actions/*": ref-pin
+        "Morrison-Lab/gha/*": ref-pin
+        # Named one by one, so that another action from elsewhere must be pinned to a commit.
+        "chickensoft-games/setup-godot": ref-pin
+        "*": hash-pin
+
+  dangerous-triggers:
+    ignore:
+      # These run after the preview is built, to publish it: the build, which runs a pull request's own
+      # files, holds no secrets, and these take only what it left behind.
+      - website-preview-deploy.yml
+      - website-preview-equations.yml
+
+  artipacked:
+    ignore:
+      # The refresh pushes a branch of its own with the token the checkout keeps, and uploads no
+      # artifact that could carry it away.
+      - refresh-benchmark-baseline.yml

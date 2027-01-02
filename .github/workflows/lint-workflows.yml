@@ -1,7 +1,9 @@
 # Audit GitHub Actions workflows and composite actions with actionlint
 # (syntax/semantics) and zizmor (security), via the reusable workflow in
-# Morrison-Lab/gha. Advisory on first adoption (`fail: false`) so a pre-existing
-# backlog of findings does not block unrelated PRs while the rules migrate.
+# Morrison-Lab/gha. There are no findings left on main; .github/zizmor.yml records
+# what is accepted here, and why. Advisory all the same (`fail: false`): the
+# linters' versions follow the shared workflow, so a newer one may find more
+# in files that a PR does not touch.
 #
 # Pinned to the @v2 moving major tag -- the upstream-recommended consumer pin.
 name: Lint Workflows
