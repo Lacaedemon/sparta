@@ -1,6 +1,7 @@
 class_name GeneralInRanks
 extends RefCounted
-## Where in his army a general stands, in a battle whose orders travel (the map's orders.general_stands):
+## Where in his army a general stands, in a battle whose orders travel (the map's orders.general_stands,
+## one name for both sides or a list of two, team 0's first):
 ##
 ## BEHIND: behind the middle of his army as it deployed, where nobody can strike him. Onasander (The
 ##   General 33) wants him to keep out of the fighting.
@@ -17,12 +18,24 @@ enum Stands { BEHIND = 0, RIGHT = 1, CENTRE = 2 }
 
 const KEYS := {"behind": Stands.BEHIND, "right": Stands.RIGHT, "centre": Stands.CENTRE}   # in a map file
 const LABELS := {
-	Stands.BEHIND: "Generals stand behind the line",
-	Stands.RIGHT: "Generals fight on the right",
-	Stands.CENTRE: "Generals fight in the centre",
+	Stands.BEHIND: "Behind his line",
+	Stands.RIGHT: "In the ranks, on the right",
+	Stands.CENTRE: "In the ranks, in the centre",
 }
 ## Units whose front ranks are this near to level with each other stand in one line. An estimate.
 const ONE_LINE := 10.0 * WorldScale.WU_PER_M
+
+
+## Where each side's general stands, team 0's first, from a map's `value`; empty if that is no such thing.
+static func of_map(value) -> Array:
+	var names: Array = value if value is Array else [value, value]
+	return names.map(func(n) -> int: return KEYS[n]) if names.size() == 2 and KEYS.has_all(names) else []
+
+
+## `sides`, where each side's general stands, as a map has it: one name when both stand alike.
+static func to_map(sides: Array) -> Variant:
+	var names: Array = sides.map(func(stands: int) -> String: return str(KEYS.find_key(stands)))
+	return names[0] if names[0] == names[1] else names
 
 
 ## Seat the general of `units`, one side's, as the battle opens: in the unit that `stands` asks for.

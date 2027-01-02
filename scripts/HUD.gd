@@ -53,8 +53,9 @@ enum { MENU_RESTART, MENU_RESTART_REPLAY, MENU_LOAD, MENU_EDGE_SCROLL, MENU_SFX,
 		MENU_QUIT_TO_MENU }
 # The "how orders travel" radios: this id plus the OrderCarriage.Reading.
 const MENU_ORDER_CARRIAGE := 200
-# The "where the generals stand" radios: this id plus the GeneralInRanks.Stands.
+# The "where he stands" radios of your general and of the enemy's: these ids plus the GeneralInRanks.Stands.
 const MENU_GENERAL_STANDS := 250
+const MENU_ENEMY_GENERAL_STANDS := 260
 const MENU_MODEL_GENERAL := 300
 
 var _info: Label
@@ -425,9 +426,12 @@ func _ready() -> void:
 	popup.add_separator("Orders, from the next battle on…")
 	for reading in OrderCarriage.LABELS:
 		popup.add_radio_check_item(OrderCarriage.LABELS[reading], MENU_ORDER_CARRIAGE + reading)
-	popup.add_separator("Where orders travel, from the next battle on…")
+	popup.add_separator("Your general, next battle, if orders travel…")
 	for stands in GeneralInRanks.LABELS:
 		popup.add_radio_check_item(GeneralInRanks.LABELS[stands], MENU_GENERAL_STANDS + stands)
+	popup.add_separator("Enemy general, next battle, if orders travel…")
+	for stands in GeneralInRanks.LABELS:
+		popup.add_radio_check_item(GeneralInRanks.LABELS[stands], MENU_ENEMY_GENERAL_STANDS + stands)
 	popup.add_separator("Enemy general, from the next battle on…")
 	popup.add_check_item("Claude plans his battle (your Claude Code)", MENU_MODEL_GENERAL)
 	popup.add_item("Keybindings…", MENU_KEYBINDINGS)
@@ -740,6 +744,8 @@ func _sync_setting_toggles() -> void:
 	for stands in GeneralInRanks.LABELS:
 		popup.set_item_checked(popup.get_item_index(MENU_GENERAL_STANDS + stands),
 				Settings.general_stands == stands)
+		popup.set_item_checked(popup.get_item_index(MENU_ENEMY_GENERAL_STANDS + stands),
+				Settings.enemy_general_stands == stands)
 	popup.set_item_checked(popup.get_item_index(MENU_MODEL_GENERAL), Settings.model_general)
 	popup.set_item_checked(popup.get_item_index(MENU_SHOW_FPS), Settings.show_fps)
 	popup.set_item_checked(popup.get_item_index(MENU_PERFORMANCE_GRAPH), Settings.show_performance_graph)
@@ -784,6 +790,9 @@ func _on_menu_id(id: int) -> void:
 		return
 	if GeneralInRanks.LABELS.has(id - MENU_GENERAL_STANDS):
 		Settings.general_stands = id - MENU_GENERAL_STANDS
+		return
+	if GeneralInRanks.LABELS.has(id - MENU_ENEMY_GENERAL_STANDS):
+		Settings.enemy_general_stands = id - MENU_ENEMY_GENERAL_STANDS
 		return
 	match id:
 		MENU_MODEL_GENERAL:

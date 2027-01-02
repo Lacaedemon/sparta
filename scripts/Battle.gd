@@ -779,8 +779,8 @@ func _ready() -> void:
 			custom_sight = sight_scale
 		var recording_fog: bool = is_fog_active()
 		if order_carriage.is_empty():
-			order_carriage = OrderCarriage.parse(
-					OrderCarriage.block_of(Settings.order_carriage, Settings.general_stands))
+			order_carriage = OrderCarriage.parse(OrderCarriage.block_of(
+					Settings.order_carriage, [Settings.general_stands, Settings.enemy_general_stands]))
 		var orders_travel: bool = order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE
 		if orders_travel or BattleMapRef.differs_from_default(field, terrain, spawn_line_ys,
 				FIELD, TERRAIN, SPAWN_LINE_YS, custom_sight, recording_fog):
@@ -974,7 +974,7 @@ func _ready() -> void:
 	if not order_carriage.is_empty() and order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE:
 		_dispatch = OrderDispatch.new(order_carriage, terrain)
 		for team in [0, 1]:
-			GeneralInRanks.seat(_team_units(team), order_carriage["general_stands"])
+			GeneralInRanks.seat(_team_units(team), order_carriage["general_stands"][team])
 			_dispatch.posts[team] = GeneralPost.now(_team_units(team), GeneralPost.at_deployment(
 					_team_units(team), float(order_carriage["general_back"]), field))
 		_messengers = preload("res://scripts/MessengerLayer.gd").new()
@@ -3192,7 +3192,8 @@ func _carry_orders(delta: float) -> void:
 		return
 	for team in _dispatch.posts:
 		var army: Array = _team_roster(team)
-		var heir: Unit = GeneralInRanks.keep(army, order_carriage["general_stands"], _dispatch.posts[team])
+		var heir: Unit = GeneralInRanks.keep(army, order_carriage["general_stands"][team],
+				_dispatch.posts[team])
 		if heir != null:
 			_news_of_fall.begin(team, _dispatch.posts[team])
 			general_killed_or_routed.emit(team, heir, "killed")

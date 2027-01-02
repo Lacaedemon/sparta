@@ -1,0 +1,248 @@
+{
+  "_comment": "Each side has its own choice of where its general stands: the blue one in the ranks on the right of his line (the left of the screen), the red one in the middle of his. Both lines are then told to march, by rider. Blue steps off from one end to the other, and red from the middle outward.",
+  "seed": "226341",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      2200,
+      1600
+    ],
+    "terrain": [],
+    "orders": {
+      "carried_by": "rider",
+      "general_stands": [
+        "right",
+        "centre"
+      ],
+      "pass_down_s": 1.5
+    }
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 450,
+      "y": 480,
+      "count": 40,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1100,
+      "y": 480,
+      "count": 40,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1750,
+      "y": 480,
+      "count": 40,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 450,
+      "y": 1120,
+      "count": 40,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 1100,
+      "y": 1120,
+      "count": 40,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 1750,
+      "y": 1120,
+      "count": 40,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 1100,
+      "y": 800,
+      "zoom": 0.56
+    }
+  ],
+  "steps": [
+    {
+      "tick": 20,
+      "box": {
+        "from": [
+          150,
+          300
+        ],
+        "to": [
+          2120,
+          680
+        ]
+      }
+    },
+    {
+      "tick": 50,
+      "rmb_click": [
+        1100,
+        620
+      ]
+    },
+    {
+      "tick": 70,
+      "box": {
+        "from": [
+          150,
+          940
+        ],
+        "to": [
+          2120,
+          1300
+        ]
+      }
+    },
+    {
+      "tick": 100,
+      "rmb_click": [
+        1100,
+        980
+      ]
+    },
+    {
+      "tick": 130,
+      "click": [
+        1100,
+        800
+      ]
+    }
+  ],
+  "state": [
+    10,
+    280,
+    430,
+    520,
+    700,
+    880,
+    1060
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 10,
+      "uid": 4,
+      "field": "has_general",
+      "value": true
+    },
+    {
+      "tick": 280,
+      "uid": 0,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 280,
+      "uid": 1,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 280,
+      "uid": 2,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 340,
+      "uid": 4,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 340,
+      "uid": 3,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 340,
+      "uid": 5,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 450,
+      "uid": 1,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 450,
+      "uid": 2,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 560,
+      "uid": 3,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 560,
+      "uid": 5,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 1060,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        1750,
+        620
+      ],
+      "tol": 25
+    },
+    {
+      "tick": 1060,
+      "uid": 3,
+      "field": "position",
+      "value": [
+        450,
+        980
+      ],
+      "tol": 25
+    }
+  ]
+}

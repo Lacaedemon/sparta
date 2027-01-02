@@ -73,9 +73,10 @@ const DEFAULTS := {
 const SOUND_SPEED := 343.0 * WorldScale.WU_PER_M
 
 
-## Parse a map's `orders` block: {"carried_by": name, "general_stands": name, and any of DEFAULTS}. Returns the block with
-## every setting filled in, "reading" (Reading), and each length and speed again in world units under
-## its name without the unit ("shout_m" as "shout"), or {"error": String}.
+## Parse a map's `orders` block: {"carried_by": name, "general_stands": a name or one for each side, and
+## any of DEFAULTS}. Returns the block with every setting filled in, "reading" (Reading), and each length
+## and speed again in world units under its name without the unit ("shout_m" as "shout"), or
+## {"error": String}.
 static func parse(block) -> Dictionary:
 	if not (block is Dictionary) or not KEYS.has(block.get("carried_by")):
 		return {"error": "map.orders needs a carried_by: one of %s" % ", ".join(KEYS.keys())}
@@ -85,8 +86,9 @@ static func parse(block) -> Dictionary:
 			continue
 		var value = block[key]
 		if key == "general_stands":
-			if not GeneralInRanks.KEYS.has(value):
-				return {"error": "map.orders.general_stands is one of %s" % ", ".join(GeneralInRanks.KEYS.keys())}
+			if GeneralInRanks.of_map(value).is_empty():
+				return {"error": "map.orders.general_stands is one of %s, or a list of two of them, one for each side"
+						% ", ".join(GeneralInRanks.KEYS.keys())}
 			continue
 		if not DEFAULTS.has(key) or not (value is float or value is int) \
 				or not is_finite(float(value)) or float(value) < 0.0:
@@ -100,16 +102,16 @@ static func parse(block) -> Dictionary:
 			out[key.trim_suffix("_mps").trim_suffix("_m")] = WorldScale.m_to_wu(out[key])
 	out["carried_by"] = str(block["carried_by"])
 	out["reading"] = KEYS[block["carried_by"]]
-	out["general_stands"] = GeneralInRanks.KEYS[block.get("general_stands", "behind")]
+	out["general_stands"] = GeneralInRanks.of_map(block.get("general_stands", "behind"))
 	return out
 
 
-## The `orders` block of `reading`, and of where the generals stand (GeneralInRanks.Stands), with every
-## other setting at its default.
-static func block_of(reading: int, stands: int = GeneralInRanks.Stands.BEHIND) -> Dictionary:
+## The `orders` block of `reading`, and of where each side's general stands (GeneralInRanks.Stands, team
+## 0's first), with every other setting at its default.
+static func block_of(reading: int, stands: Array = [0, 0]) -> Dictionary:
 	var out: Dictionary = {"carried_by": str(KEYS.find_key(reading))}
-	if stands != GeneralInRanks.Stands.BEHIND:
-		out["general_stands"] = str(GeneralInRanks.KEYS.find_key(stands))
+	if stands != [0, 0]:
+		out["general_stands"] = GeneralInRanks.to_map(stands)
 	return out
 
 

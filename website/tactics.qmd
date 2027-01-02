@@ -5027,15 +5027,16 @@ It comes from one small block to the next, before the long front could have brou
 
 A purple disc in a ring of its side's color marks each general.
 Orders set out from him, and your units' messages go to him.
-Choose where both generals stand in the same menu, for the next battle on:
+Choose in the same menu where your general stands, and where the enemy's does, for the next battle on.
+Each side has its own choice (@fig-a-general-on-each-wing):
 
 ::: {#tbl-general-stands}
 
 | Choice | Where he is | What it means |
 |---|---|---|
-| *Generals stand behind the line* (the default) | Behind the middle of his army as it deployed | Nobody can strike him, and he does not move. |
-| *Generals fight on the right* | In the front rank of the unit on the right, at its right-hand end | The leader's place in a Spartan army ([Xenophon, *Constitution of the Lacedaemonians* 11.9](https://cts.perseids.org/read/greekLit/tlg0032/tlg010/perseus-eng2/11.9-12.7)). An order takes longest to reach the far end. |
-| *Generals fight in the centre* | In the front rank of the middle unit | Where Persian generals stood, so that an order reaches the army in half the time ([Xenophon, *Anabasis* 1.8.22](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/1.8.4-1.8.22)). |
+| *Behind his line* (the default) | Behind the middle of his army as it deployed | Nobody can strike him, and he does not move. |
+| *In the ranks, on the right* | In the front rank of the unit on the right, at its right-hand end | The leader's place in a Spartan army ([Xenophon, *Constitution of the Lacedaemonians* 11.9](https://cts.perseids.org/read/greekLit/tlg0032/tlg010/perseus-eng2/11.9-12.7)). An order takes longest to reach the far end. |
+| *In the ranks, in the centre* | In the front rank of the middle unit | Where Persian generals stood, so that an order reaches the army in half the time ([Xenophon, *Anabasis* 1.8.22](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/1.8.4-1.8.22)). |
 
 Where each side's general stands.
 That he stands in the very first rank is our reading.
@@ -5057,6 +5058,22 @@ The leading man of the nearest unit that is not running then takes over (@fig-th
 
 One order to march, given by a general in the middle of five units of spearmen.
 His own unit steps off first, then the two beside it, then the two at the ends.
+:::
+
+::: {#fig-a-general-on-each-wing .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/a_general_on_each_wing.jpg">
+  <source src="media/a_general_on_each_wing.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Each line of spearmen has one order to march.
+The blue general is on the right of his line, at the left of the screen, so his line steps off from that end.
+The red general is in the middle of his, so his middle unit goes first and the two beside it follow together.
 :::
 
 ::: {#fig-the-general-falls .demo}
