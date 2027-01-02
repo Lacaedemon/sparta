@@ -61,7 +61,7 @@ func test_ordered_out_of_a_fight_it_goes() -> void:
 	assert_eq(ours.state, Unit.State.MOVING)
 	assert_false(CaughtOnTheMarch.turns_on_him(ours), "it does not turn back on the foe it leaves")
 	var kept: Dictionary = ours.to_snapshot_dict()
-	ours._leaves_a_fight = false
+	ours._leaves_a_foe = false
 	ours.apply_snapshot_dict(kept)
 	assert_false(CaughtOnTheMarch.turns_on_him(ours), "a snapshot keeps it")
 
@@ -79,3 +79,18 @@ func test_each_order_to_march_is_looked_at_afresh() -> void:
 	ours.move_target = Vector2(900, 500)
 	CaughtOnTheMarch.note(ours)
 	assert_true(CaughtOnTheMarch.turns_on_him(ours), "a new one begins with nobody at him")
+
+
+func test_sent_away_from_a_foe_in_sight_it_keeps_going() -> void:
+	var ours: Unit = _start(Vector2(400, 560))[0]
+	ours.has_move_target = true
+	ours.move_target = Vector2(300, 80)
+	CaughtOnTheMarch.note(ours)
+	assert_false(CaughtOnTheMarch.turns_on_him(ours), "the foe to the south is what it is to get away from")
+	ours.move_target = Vector2(1300, 400)
+	CaughtOnTheMarch.note(ours)
+	assert_true(CaughtOnTheMarch.turns_on_him(ours), "a march past him is no withdrawal")
+	ours.sight_range = 100.0
+	ours.move_target = Vector2(300, 90)
+	CaughtOnTheMarch.note(ours)
+	assert_true(CaughtOnTheMarch.turns_on_him(ours), "nor is one from a foe it does not see")

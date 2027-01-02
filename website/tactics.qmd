@@ -5094,7 +5094,7 @@ game's sharper decisions.
 **A regiment attacked while it marches turns and fights**, then marches on once the foe is gone (@fig-caught-on-the-march).
 It keeps its order meanwhile, so you need not give it again.
 So Caesar's men faced about when the Boii and Tulingi came at their open flank as they followed the Helvetii (*Gallic War* 1.25).
-Only a regiment that was already in a fight when you ordered it to march leaves that fight, with its back to the foe.
+A regiment that you order *away* from a foe keeps going, with its back to him: one that is in a fight when the order comes, and one whose way leads off from the nearest foe it sees.
 
 ::: {#fig-caught-on-the-march .demo}
 

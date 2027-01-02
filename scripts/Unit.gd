@@ -1449,9 +1449,9 @@ var missile_closing_fraction: float = 0.75
 # where they stand onto a foe who moves across them (_face_for_action), and the ranks are squared
 # to the new front only once the loosing is over (_advance_grid_lag).
 var _loosing: bool = false
-# The march this unit has taken up, and whether it was in a fight when it did (CaughtOnTheMarch).
+# The march this unit has taken up, and whether it is to get away from a foe (CaughtOnTheMarch).
 var _marches_to: Vector2 = Vector2.INF
-var _leaves_a_fight: bool = false
+var _leaves_a_foe: bool = false
 # Disengage and step back: how far a melee-engaged unit marches on the
 # combat-legal back-step maneuver (see disengage() below). Past melee contact (~62, same
 # baseline SKIRMISH_KITE_DISTANCE is pinned against) so the common case clears the fight
@@ -14819,7 +14819,7 @@ func to_snapshot_dict() -> Dictionary:
 		"guide_haste_pace": guide_haste_pace,
 		"guide_wheel_worth": guide_wheel_worth,
 		"guide_wheel_pace": guide_wheel_pace,
-		"guide_front": guide_front, "marches_to": _marches_to, "leaves_a_fight": _leaves_a_fight,
+		"guide_front": guide_front, "marches_to": _marches_to, "leaves_a_foe": _leaves_a_foe,
 		"guide_front_mark": guide_front_mark,
 		"guide_way": guide_way.duplicate(), "guide_way_to": guide_way_to,
 		"guide_ample_way": guide_ample_way, "guide_goes_on_at": guide_goes_on_at, "obstacle_look": obstacle_look, "slide_friction": slide_friction,
@@ -15182,7 +15182,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_front = d.get("guide_front", Vector2.ZERO)
 	guide_front_mark = d.get("guide_front_mark", Vector2.INF)
 	_marches_to = d.get("marches_to", Vector2.INF)
-	_leaves_a_fight = bool(d.get("leaves_a_fight", false))
+	_leaves_a_foe = bool(d.get("leaves_a_foe", false))
 	guide_way = PackedVector2Array(d.get("guide_way", PackedVector2Array()))
 	guide_way_to = d.get("guide_way_to", Vector2.INF)
 	guide_ample_way = d.get("guide_ample_way", GuideLooks.AMPLE_WAY)
