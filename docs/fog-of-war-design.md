@@ -2,7 +2,7 @@
 
 Status: **historical design note -- battle-side phases 1-2 shipped; phase 3
 (AI consumption) has shipped its team-wide half (commander-scoped narrowing
-and report propagation deferred); campaign/saga fog have not.**
+and report propagation deferred); phase 4 (the campaign map) has shipped; saga fog has not.**
 
 Every date in this document is Pacific, including ones translated from a
 GitHub timestamp, which the API reports in UTC.
@@ -41,7 +41,7 @@ error.
 | 1 -- battle visibility core | per-team visible/remembered/unknown state, terrain `sight` axis | shipped |
 | 2 -- fog rendering and player UX | ghost markers, `Settings` toggle, HUD indicator, targeting restricted to visible units | shipped |
 | 3 -- the AI honors fog, the phase #588 tracks | `CommanderView`, AI reads the fogged view | shipped (team-wide view; commander-scoped narrowing deferred) |
-| 4 -- campaign-map fog | province-level visibility on `CampaignState` | not shipped |
+| 4 -- campaign-map fog | province-level visibility on `CampaignState` | shipped: `scripts/campaign/CampaignSight.gd` |
 | 5 -- saga-scale knowledge | n/a -- saga layer does not exist | not shipped |
 
 Phases 1 and 2 shipped, substantially as this document proposes, across
@@ -205,8 +205,8 @@ the AI commanders' reasoning over a stale `last_known` contact
 rather than only current perception
 is [#1626](https://github.com/Lacaedemon/sparta/issues/1626).
 
-Phases 4 and 5 (campaign and saga fog) have not started: `scripts/campaign/`
-has no visibility code, and the saga layer itself still does not exist.
+Phase 4 (campaign fog) has shipped in `scripts/campaign/CampaignSight.gd`.
+Phase 5 (saga fog) has not started, as the saga layer itself still does not exist.
 [#414](https://github.com/Lacaedemon/sparta/issues/414) stays open to track
 exactly that remaining scope.
 
@@ -1061,9 +1061,12 @@ it, with the state dump showing the decision tick.
 
 ### Phase 4 -- campaign-map fog
 
-**Not shipped.**
-No province-level visibility exists in
-`scripts/campaign/` as of 2026-09-19 (verified by grep).
+**Shipped** in `scripts/campaign/CampaignSight.gd`, switched by the same setting as the battle's fog.
+It departs from the scope below in two places.
+A province is remembered once it has been in sight, whether or not an army ever entered it.
+`CampaignMap` draws the three states, as it draws the provinces.
+Each computer faction has its own sight too, but does not go by it yet:
+its diplomacy still weighs whole factions, seen or not.
 
 **Scope.**
 Province-level visibility on `CampaignState`: a province is visible when the
@@ -1189,7 +1192,7 @@ A saga layer existing.
 
 - **#414** -- this doc is its design deliverable, and stays open tracking
   the remaining scope (phase 3's commander-scoped narrowing and report
-  propagation, plus campaign and saga fog).
+  propagation, plus saga fog and the computer's diplomacy on the campaign map).
   The phases above were not filed as separate sub-issues; phases 1-2
   shipped directly under #414 via
   [#1560](https://github.com/Lacaedemon/sparta/pull/1560) and

@@ -2657,6 +2657,22 @@ Where a blue river runs between two provinces, a battle for either of them from 
 The river can only be crossed at its fords, and the enemy waits for you behind them.
 See [Rivers between provinces](tactics.qmd#rivers-between-provinces) in the tactics guide.
 
+**Fog of war.**
+The **Fog of war** switch at the left of the map hides what you have no means of knowing.
+It is off by default, and it is the same setting as <kbd>F7</kbd> in a battle.
+You see your own provinces, and every province beside one of your armies.
+A province that was in sight before keeps the color of whoever held it then, dulled, with the strength of its army and the turn you saw it, such as "3 (turn 4)".
+One that you have never seen is gray with a question mark, and the standings count it as unseen.
+If a province of yours is taken, you learn who took it.
+
+::: {#fig-campaign-fog .demo}
+
+![](media/campaign-fog.png){width="700px"}
+
+The campaign map with the fog of war on.
+Provinces beside your armies are in full color, remembered ones are dulled, and gray ones have never been seen.
+:::
+
 **Diplomacy:** the right-hand panel lists every surviving rival. Click **Declare War** or
 **Sue for Peace** to change your stance. Suing for peace sets a truce that prevents
 re-declaring war for a few turns.

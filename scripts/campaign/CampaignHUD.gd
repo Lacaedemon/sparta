@@ -18,6 +18,8 @@ signal auto_resolve_toggled(on: bool)
 signal pause_pressed
 ## Emitted when the player steps the campaign clock to the next speed.
 signal speed_pressed
+## Emitted when the player turns the fog of war on or off (Settings.fog_of_war).
+signal fog_toggled
 
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 
@@ -97,6 +99,17 @@ func _ready() -> void:
 	general_toggle.toggled.connect(func(on: bool): CampaignBattle.general_leads = on)
 	add_child(general_toggle)
 
+	# The fog of war is one setting for battles and for the map.
+	var fog_toggle := CheckButton.new()
+	fog_toggle.name = "FogOfWar"
+	fog_toggle.text = "Fog of war"
+	fog_toggle.tooltip_text = "See only your own provinces and those beside your armies, here and in battle."
+	fog_toggle.position = Vector2(12, 118)
+	fog_toggle.add_theme_font_size_override("font_size", 13)
+	fog_toggle.button_pressed = Settings.fog_of_war
+	fog_toggle.toggled.connect(_on_fog_toggled)
+	add_child(fog_toggle)
+
 	# End Turn (top-right).
 	_end_turn_button = Button.new()
 	_end_turn_button.text = "End Turn"
@@ -172,6 +185,11 @@ func _ready() -> void:
 	menu.custom_minimum_size = Vector2(140, 36)
 	menu.pressed.connect(func(): menu_pressed.emit())
 	_overlay.add_child(menu)
+
+
+func _on_fog_toggled(on: bool) -> void:
+	Settings.fog_of_war = on
+	fog_toggled.emit()
 
 
 func _process(delta: float) -> void:
