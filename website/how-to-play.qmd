@@ -2644,9 +2644,31 @@ The whole world waits while you fight one.
 When you return, the clock goes on by as long as the battle lasted: a battle of six minutes costs every realm six minutes, so "Day 1, 00:00" becomes "Day 1, 00:06".
 Battles settled on the map are charged in the same way, your rivals' among them.
 
-Turn order still decides who moves: the clock is the timeline the campaign layer's
-later phases hang march times, supply, and truce expiry on, so for now it counts the
-days your war has run rather than pacing it.
+Unless you choose real time (next), turn order decides who moves, and the clock only counts the days your war has run.
+
+**Armies that march in real time.**
+Switch on **Armies march in real time** at the left of the map, and there are no more turns.
+It is off by default, and you can change it whenever none of the armies is on the march.
+
+- Click an army of yours and then a province beside it, and the army sets out.
+  It is on the road for days: 22 km a day on foot with its baggage, 40 km if it is all cavalry.
+  You see it go as an arrowhead with its strength beside it.
+- Press <kbd>Space</kbd> or **Resume** to let time run.
+  You can give orders while it is paused.
+- All sides move at the same time.
+  Two armies at war who meet on one road fight where they meet, with no river and no defended ground between them.
+- Click an army of yours on the road to turn it back.
+- A beaten army goes back the way it came, and needs the days for it.
+- While your army is away its province stands empty, for whoever marches in.
+- Every ten days each side raises new men, its armies in camp get back some of their morale, and truces run down, as they do at the end of a turn.
+
+::: {#fig-campaign-real-time .demo}
+
+![](media/campaign-real-time.png){width="700px"}
+
+Armies on the march in real time.
+The dashed line is the road that each has still to go.
+:::
 
 **Distances.** Each campaign map carries a ground scale --- so many metres to the map
 unit --- rather than being measured in bare pixels, so a completed move reports how far
