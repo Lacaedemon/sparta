@@ -22,6 +22,8 @@ signal speed_pressed
 signal fog_toggled
 ## Emitted when the player changes between turns and real time (CampaignBattle.real_time).
 signal real_time_toggled
+## Emitted when the player turns the armies' need of food on or off (CampaignBattle.armies_eat).
+signal food_toggled
 
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 
@@ -124,6 +126,16 @@ func _ready() -> void:
 	_real_time_toggle.toggled.connect(_on_real_time_toggled)
 	add_child(_real_time_toggle)
 
+	var food_toggle := CheckButton.new()
+	food_toggle.name = "ArmiesEat"
+	food_toggle.text = "Armies need food"
+	food_toggle.tooltip_text = "Each province feeds only so many men. A larger army eats it bare, then lives for some days off its packs, and then loses men."
+	food_toggle.position = Vector2(12, 170)
+	food_toggle.add_theme_font_size_override("font_size", 13)
+	food_toggle.button_pressed = CampaignBattle.armies_eat
+	food_toggle.toggled.connect(_on_food_toggled)
+	add_child(food_toggle)
+
 	# End Turn (top-right).
 	_end_turn_button = Button.new()
 	_end_turn_button.text = "End Turn"
@@ -209,6 +221,11 @@ func _ready() -> void:
 func _on_real_time_toggled(on: bool) -> void:
 	CampaignBattle.real_time = on
 	real_time_toggled.emit()
+
+
+func _on_food_toggled(on: bool) -> void:
+	CampaignBattle.armies_eat = on
+	food_toggled.emit()
 
 
 ## Show what goes with turns or with real time. `may_change` is whether the player can change now.

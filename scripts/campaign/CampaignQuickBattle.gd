@@ -94,7 +94,6 @@ static func _left(army: Array, line: Array, learnt: float, holds: bool) -> Array
 		var last: bool = holds and out.is_empty() and i == army.size() - 1
 		var men: int = maxi(roundi(line[i]["men"]), 1 if last or not line[i]["broke"] else 0)
 		if men > 0:
-			out.append(CampaignArmyRef.regiment(army[i]["type"], men,
-					Unit.RALLY_MORALE if line[i]["broke"] else army[i]["morale"],
-					CampaignArmyRef.hardened(army[i]["training"], learnt)))
+			out.append(CampaignArmyRef.after_a_fight(army[i], men,
+					Unit.RALLY_MORALE if line[i]["broke"] else army[i]["morale"], learnt))
 	return out

@@ -54,6 +54,9 @@ static var general_leads: bool = false
 # too, and kept in the same way.
 static var real_time: bool = false
 
+# Whether armies on the campaign map need food (CampaignFood). Kept in the same way.
+static var armies_eat: bool = false
+
 # Campaign clock tick at the moment the battle launched, and the seconds past it that earlier
 # battles took. Campaign time freezes for the whole world while a battle is fought, so they ride
 # across the scene swap with the snapshot. The campaign picks up where it stopped, and then pays

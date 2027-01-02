@@ -2670,6 +2670,31 @@ Armies on the march in real time.
 The dashed line is the road that each has still to go.
 :::
 
+**Armies that need food.**
+Switch on **Armies need food** at the left of the map, and an army can no longer stay wherever it likes for as long as it likes.
+It is off by default, and it goes with turns as well as with real time.
+
+- Every province grows food each day, and the map writes how much it has left, as a share of what it can hold.
+- An army eats from the province it is in.
+  A horse eats about three times as much as a man, so horsemen cost over four times as much as foot.
+- A province feeds half as many again as the army that it began the war with, for good.
+  A larger army eats it bare.
+- After that the army lives off its packs, which hold food for ten days.
+- When those are empty too, its men lose heart and go home, a few each day.
+- Select an army, and the line at the bottom says how long it can stay: "food here for 17 days", or "fed by the land" (@fig-campaign-food).
+- In turns, ten days go by between one of your turns and the next.
+
+Your rivals' armies need food too.
+One that will soon run short goes to a province with more, and they gather only where they can live.
+
+::: {#fig-campaign-food .demo}
+
+![](media/campaign-food.png){width="700px"}
+
+Cisalpina has been eaten almost bare by 26 regiments.
+The line at the bottom says that they can stay for 17 days more, packs and all.
+:::
+
 **Distances.** Each campaign map carries a ground scale --- so many metres to the map
 unit --- rather than being measured in bare pixels, so a completed move reports how far
 the army marched --- "Reinforced Cisalpina. (311.3 km march)" --- in the same metric

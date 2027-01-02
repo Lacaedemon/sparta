@@ -63,8 +63,7 @@ func army_now() -> Array:
 				men += part[1]
 				morale += part[1] * part[2]
 		if men > 0:
-			out.append(CampaignArmyRef.regiment(_army[i]["type"], men, morale / men,
-					CampaignArmyRef.hardened(float(_army[i]["training"]), _learnt)))
+			out.append(CampaignArmyRef.after_a_fight(_army[i], men, morale / men, _learnt))
 	return out + _army.slice(_deployed).duplicate(true)
 
 

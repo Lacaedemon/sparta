@@ -18,6 +18,7 @@ const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignLevyRef = preload("res://scripts/campaign/CampaignLevy.gd")
 const CampaignQuickBattleRef = preload("res://scripts/campaign/CampaignQuickBattle.gd")
 const CampaignSightRef = preload("res://scripts/campaign/CampaignSight.gd")
+const CampaignFoodRef = preload("res://scripts/campaign/CampaignFood.gd")
 
 const NO_WINNER := -1
 ## fell_back_to of an army that had nowhere to go.
@@ -90,6 +91,8 @@ var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
 # What each faction knows of the map. Kept up whether the fog of war is on or not, so that a
 # player who turns it on remembers what he has seen.
 var sight := CampaignSightRef.new()
+# What the armies eat, and what food each province has left.
+var food := CampaignFoodRef.new()
 
 
 ## Build from a map dict: {faction_names:[...], provinces:[{id,name,owner,army,adj}, ...],
@@ -399,6 +402,8 @@ func end_turn() -> int:
 	if current_faction == 0:
 		turn += 1
 		_tick_truces()
+		for _day in range(food.days_in_a_turn):
+			food.day(self)
 	sight.look(self)
 	return joined
 
@@ -655,6 +660,7 @@ func snapshot() -> Dictionary:
 		"learnt_in_a_fight": learnt_in_a_fight,
 		"quick_battle_figures": quick_battle_figures,
 		"sight": sight.snapshot(),
+		"food": food.snapshot(),
 		"marches": marches.duplicate(true),
 	}
 
@@ -689,5 +695,6 @@ func restore(snap: Dictionary) -> void:
 	marches = snap.get("marches", []).duplicate(true)
 	sight.restore(snap.get("sight", {}))
 	sight.look(self)
+	food.restore(snap.get("food", {}))
 	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)
 	quick_battle_figures = snap.get("quick_battle_figures", quick_battle_figures)

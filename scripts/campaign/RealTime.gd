@@ -1,6 +1,6 @@
 extends RefCounted
 ## The campaign in real time, a tick at a time: armies march, each computer faction looks to its
-## armies every few days, and a round of days brings every faction what the end of a turn does.
+## armies every few days, every day all of them eat, and a round of days brings every faction what the end of a turn does.
 ## The ticks alone decide, so the same orders on the same ticks make the same war at any speed.
 
 const CampaignStateRef = preload("res://scripts/campaign/CampaignState.gd")
@@ -28,6 +28,8 @@ func _init(ticks_per_day: int, distance_m: Callable) -> void:
 func step(state: CampaignStateRef, tick: int, player: int) -> Dictionary:
 	var told := {"men": 0, "news": []}
 	Marches.step(state, 1.0 / _ticks_per_day, km_a_day)
+	if tick % _ticks_per_day == 0:
+		state.food.day(state)
 	for faction: int in range(state.faction_names.size()):
 		var turn_of_his: int = days_between_orders * _ticks_per_day * faction / state.faction_names.size()
 		if faction != player and tick % (days_between_orders * _ticks_per_day) == turn_of_his:
@@ -41,7 +43,7 @@ func step(state: CampaignStateRef, tick: int, player: int) -> Dictionary:
 
 
 func _give_orders(state: CampaignStateRef, faction: int) -> void:
-	for orders: Callable in [Command.attack, Command.gather]:
+	for orders: Callable in Command.orders():
 		for id: int in state.provinces:
 			if state.owner_of(id) != faction or state.regiments_of(id).is_empty() or _foe_is_coming(state, id):
 				continue
