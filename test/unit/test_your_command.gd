@@ -139,10 +139,16 @@ func test_a_box_picks_only_the_players_own_and_a_click_any() -> void:
 
 func test_the_players_trumpet_calls_none_of_the_generals_units() -> void:
 	var battle: Node = await _battle(YourCommand.Part.LEFT, [_foe(300, 60), _foe(700, 60)], "trumpet_to_all")
-	battle.enqueue_order([_at(battle, 1100).uid, _at(battle, 1400).uid], Vector2(1200, 700), -1)
+	var foe: Unit = battle._team_units(1)[1]
+	battle.enqueue_order([_at(battle, 1100).uid], foe.position, foe.uid)
 	for i in 3:
 		await get_tree().physics_frame
 	assert_eq(OwnGeneral.led(battle._team_units(0)).size(), 3)
+	var told: Array = battle._dispatch.carried.filter(
+			func(o: Dictionary) -> bool: return not o["cmd"].has("directive")).map(
+			func(o: Dictionary) -> int: return o["cmd"]["units"][0])
+	told.sort()
+	assert_eq(told, [_at(battle, 1100).uid, _at(battle, 1400).uid], "the rest of his wing hears it, and nobody else")
 
 
 func test_nobody_is_handed_over_in_a_drill_or_a_replay() -> void:
