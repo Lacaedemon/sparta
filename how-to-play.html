@@ -700,46 +700,50 @@ Table&nbsp;1: Battle controls: selection, orders, formations, drill maneuvers, a
 <td><strong>☰ Menu → Combat state rings</strong> draws subtle coloured rings around units during combat (red for engaged, orange for routing; off by default)</td>
 </tr>
 <tr class="even">
+<td>Photo ground</td>
+<td><strong>☰ Menu → Photo ground</strong> paints grass, woods, rock, mud, sand and rivers from photographs of real ground; untick it for the plain colours (on by default)</td>
+</tr>
+<tr class="odd">
 <td>Frame rate</td>
 <td><strong>☰ Menu → Show frame rate</strong> toggles a counter showing render FPS and the live simulation tick rate (ticks/s, which reads below the 60 Hz target if a large battle can’t keep up); <strong>☰ Menu → Frame rate corner…</strong> picks which screen corner it renders in (top-left by default, off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Unit card tray</td>
 <td><kbd>F1</kbd> or the <strong>Tray</strong> button beside <strong>☰ Menu</strong> (or <strong>☰ Menu → Unit card tray</strong>) shows a panel for organizing your units into named battle lines. Each line is a fixed-width grid of cells (<strong>+ Line</strong>/<strong>- Line</strong> and <strong>+ Column</strong>/<strong>- Column</strong> resize it) – a cell can be empty, so a line can leave gaps for a quincunx/checkerboard-style offset against the line below it. Drag a card onto another cell to swap the two (an empty target cell just moves the card there), or use its arrow buttons for the same moves – a lone unit always has an empty neighbor cell to shift into. Click a line’s name to select every unit in it at once. Check <strong>Tray formation placement</strong> to deploy that grid onto the field with a form-up drag (Line 1 = front rank; see <a href="#deploy-from-the-unit-card-tray">Deploy from the unit card tray</a>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Pan camera</td>
 <td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrow keys / screen edges (all four arrows nudge instead while a unit is selected; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> always pans)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Zoom</td>
 <td><strong>Mouse wheel</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Show all orders + formation preview</td>
 <td>hold <kbd>Space</kbd></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Active pause</td>
 <td><kbd>P</kbd> (or <kbd>Shift</kbd> + <kbd>Space</kbd>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Slow motion (100% → 50% → 25% → 10%, <kbd>Shift</kbd> reverses)</td>
 <td><kbd>F5</kbd></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fast forward (100% to 200% to 400%, <kbd>Shift</kbd> reverses)</td>
 <td><kbd>F8</kbd></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Fog of war</td>
 <td><kbd>F7</kbd> or <strong>☰ Menu → Fog of war</strong> hides every enemy unit outside your own units’ sight radii and leaves a fading ghost outline where each was last seen. A “FOG OF WAR” indicator shows while it’s on (off by default) – see <a href="#fog-of-war">Fog of war</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>All shortcuts (this list, in-game)</td>
 <td><kbd>?</kbd> (Shift + <kbd>/</kbd>) or <strong>☰ Menu → Shortcuts</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Quit to Main Menu</td>
 <td><strong>☰ Menu → Quit to Main Menu</strong> leaves the battle immediately and returns to the Main Menu — the only way out of a <a href="#parade-ground">Parade Ground</a> drill, which never auto-ends</td>
 </tr>
@@ -2011,7 +2015,7 @@ Figure&nbsp;81: Cavalry charge: two horse units, each with open ground before it
 <li><strong>Select</strong> — left-click a unit, or drag a box to grab several at once. The info panel fills with the selected unit’s stats, including a flavor <strong>Commander</strong> rank (Centurion, Pilus Prior, Decurion, …) drawn from the real Roman officer hierarchy — cosmetic only, it has no effect on combat. Below the headline stats sit the live lines — each man’s hit points (the living average, its spread, and the type’s full-health value), the ordered gait with the unit’s own pace for it, and the block’s live mean speed and how fast that is changing — updating live as the unit marches and fights. The unit’s <strong>static characteristics</strong> sit below them behind a <strong>▸ Characteristics</strong> toggle, folded up by default (click to expand): attack and defense; the armor type with its protection and weight (a legionary’s mail, a spearman’s linothorax, an archer’s padded tunic, a cavalryman’s scale shirt); each man’s body mass in kilograms; the weapon and shield types with their reach, lethality, block, and arc; and the mount (a cavalry regiment’s warhorse, with its own mass in kilograms and its pace — the horse’s bulk behind every charge). Every line carries a single stat, so the panel reads as one narrow top-to-bottom column. The panel’s <strong>Order</strong> section shows the unit’s active order and queued follow-up legs as a tree, with a cancel button (✕) on each top-level order to delete queued orders or interrupt the active maneuver.</li>
 <li><strong>Order</strong> — right-click to send them. Move them onto an enemy’s flank, or right-click the enemy directly to attack. There is a brief <strong>reaction delay</strong> (~0.5 s, faster for cavalry) before units execute — orders aren’t instant. A unit you leave alone <strong>holds its formation</strong>: it stands and fights only an enemy that closes into its own weapon range, and won’t march off on its own to reach a foe it has merely spotted across the field. Send it forward with a move or attack order (or a March-to-contact / Chase stance — see <a href="./tactics.html#order-stances">Order stances</a>) to close that gap. The AI-run enemy army still advances on its own, so the fight comes to you either way.</li>
 <li><strong>Watch the bars</strong> — each unit flies a small <strong>regimental flag</strong> in its team colour and shows a strength bar that drops as it takes casualties. The flag is a click target too: clicking it selects the unit, just like clicking the block. Morale matters as much as numbers (see <a href="./tactics.html">Tactics</a>).</li>
-<li><strong>Navigate terrain</strong> — the field has two terrain patches: a <strong>dark-green forest</strong> (slows movement to 60%) on the left flank, and a <strong>tan hill</strong> (impassable) on the right. Units route around the hill automatically under your orders, and a routing man veers along its face and goes round it. See <a href="./tactics.html#terrain">Tactics → Terrain</a>. A unit will not march a whole block onto ground it cannot stand on, so an order to a point on the hill, or too close to the edge of the field, is <strong>amended or refused</strong> rather than carried out blindly. The unit halts short of the obstacle, or holds where it stands if nothing along the way is clear, and the HUD tells you so with a short message naming the unit, such as “Infantry 1: halting short of impassable ground” or “Infantry 1: no way through – holding”. Where orders are carried by messenger, the message comes when the unit’s rider reaches your general. Units under AI command, including a group you have delegated, do not show these messages. A unit that loses heart in a fight also asks you for help, as in “Infantry 1: our men are giving way – send us help”. Send a fresh unit to relieve it, or let it hold on alone (see <a href="./tactics.html#the-general">The general</a>).</li>
+<li><strong>Navigate terrain</strong> — the field has two terrain patches: a <strong>forest</strong>, dark with undergrowth (slows movement to 60%), on the left flank, and a <strong>rocky hill</strong> (impassable) on the right. Units route around the hill automatically under your orders, and a routing man veers along its face and goes round it. See <a href="./tactics.html#terrain">Tactics → Terrain</a>. A unit will not march a whole block onto ground it cannot stand on, so an order to a point on the hill, or too close to the edge of the field, is <strong>amended or refused</strong> rather than carried out blindly. The unit halts short of the obstacle, or holds where it stands if nothing along the way is clear, and the HUD tells you so with a short message naming the unit, such as “Infantry 1: halting short of impassable ground” or “Infantry 1: no way through – holding”. Where orders are carried by messenger, the message comes when the unit’s rider reaches your general. Units under AI command, including a group you have delegated, do not show these messages. A unit that loses heart in a fight also asks you for help, as in “Infantry 1: our men are giving way – send us help”. Send a fresh unit to relieve it, or let it hold on alone (see <a href="./tactics.html#the-general">The general</a>).</li>
 <li><strong>Exploit the break</strong> — when a unit <strong>routs</strong>, it flees (its flag fading) and stops fighting for now. Routs spread to nearby allies, so a single break can cascade. A fugitive that breaks contact can <strong>rally</strong> and reform back under your control at low morale, so chase down a broken enemy to finish it before it recovers — and give your own routers room to escape and rally.</li>
 <li><strong>Win</strong> — destroy the entire enemy army (every unit dead, or fled clear of the map) and a <strong>Victory</strong> overlay appears, with <strong>Fight Again</strong> to restart. A routing enemy isn’t beaten yet: a “broken” one may yet rally, and even a “shattered” one (its nerve gone for good) still has to escape or be run down before it’s actually off the field.</li>
 </ol>

@@ -486,7 +486,7 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>The game runs <strong>without any downloaded art</strong> — units draw as placeholder tokens in <code>Unit.gd</code>. When real medieval art is wanted, Sparta uses genuinely free sources and follows one hard rule about what may be bundled.</p>
+<p>Units draw <strong>without any downloaded art</strong>, as placeholder tokens in <code>Unit.gd</code>. The ground is painted from free photographs, listed below. When real medieval art is wanted, Sparta uses genuinely free sources and follows one hard rule about what may be bundled.</p>
 <section id="the-one-rule-can-we-bundle-it" class="level2">
 <h2 class="anchored" data-anchor-id="the-one-rule-can-we-bundle-it">The one rule: can we <em>bundle</em> it?</h2>
 <p>Anything committed under <code>assets/</code> is <strong>redistributed to everyone who clones — or forks — the repo</strong>. So a source is usable as a bundled file only if its licence permits <strong>standalone redistribution of the (possibly modified) file</strong>.</p>
@@ -618,7 +618,8 @@ Table&nbsp;2: Recommended bundle-safe art sources.
 <h2 class="anchored" data-anchor-id="currently-bundled">Currently bundled</h2>
 <ul>
 <li><strong>Audio:</strong> OpenGameArt CC0 set (see the credits file above).</li>
-<li><strong>Graphics:</strong> no bundled files. Units draw as procedural placeholder primitives in <code>Unit.gd</code>; the battlefield ground, forest, and hill are seeded procedural textures generated at battle load (<code>TerrainArt.gd</code>) — still zero downloaded art, zero licensing surface.</li>
+<li><strong>Ground:</strong> seven photographs of real ground from <strong>Poly Haven</strong> (CC0), about 1 MB in all, painted together when a battle loads (<code>PhotoGround.gd</code>). Each one’s source is recorded in <a href="https://github.com/Lacaedemon/sparta/blob/main/assets/ground/CREDITS.md"><code>assets/ground/CREDITS.md</code></a>. With <strong>☰ Menu → Photo ground</strong> off, the ground is drawn in plain colours with no downloaded art (<code>TerrainArt.gd</code>).</li>
+<li><strong>Units:</strong> no bundled files. They draw as procedural placeholder primitives in <code>Unit.gd</code>.</li>
 </ul>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
