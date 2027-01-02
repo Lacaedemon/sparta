@@ -135,6 +135,18 @@ func test_a_foe_met_on_the_road_is_handed_to_the_battle_too() -> void:
 	assert_eq(back.get_node("CampaignMap")._state.marches[0]["to"], CISALPINA)
 
 
+func test_a_war_declared_elsewhere_is_told_at_the_end_of_a_round() -> void:
+	var scene: Node = await _scene()
+	var map: Node = scene.get_node("CampaignMap")
+	map._state.provinces[2]["regiments"] = Army.raise(60)
+	map._state.make_peace(0, 1)
+	map._on_click(map._geo.centre(CISALPINA))
+	map._state.provinces[CISALPINA]["owner"] = 2
+	_go_on(map, 10.0)
+	assert_string_contains(_said(scene), "Gallic Tribes declares war on ")
+	assert_eq(map._selected, -1, "what the player had chosen is no longer his")
+
+
 func test_the_fog_hides_a_column_far_from_ours() -> void:
 	var map: Node = (await _scene()).get_node("CampaignMap")
 	Settings.set_fog_of_war_session(true)

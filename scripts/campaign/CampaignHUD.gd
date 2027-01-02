@@ -225,7 +225,9 @@ func _process(delta: float) -> void:
 
 
 func update_turn(turn: int, faction_name: String, color: Color, ruler: String = "") -> void:
-	var label_text: String = faction_name if CampaignBattle.real_time else "Turn %d — %s" % [turn, faction_name]
+	var label_text := "Turn %d — %s" % [turn, faction_name]
+	if CampaignBattle.real_time:
+		label_text = faction_name
 	if ruler != "":
 		label_text += " (%s)" % ruler
 	_turn_label.text = label_text
