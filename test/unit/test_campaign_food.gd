@@ -30,6 +30,7 @@ func _row(held: Array) -> State:
 	var state := State.new({"faction_names": ["Us", "Foe"], "provinces": list}, 1)
 	state.food.on = true
 	state.food.feeds = 0.0
+	state.year.by_month = range(12).map(func(_m: int) -> float: return 1.0)   # no seasons
 	return state
 
 

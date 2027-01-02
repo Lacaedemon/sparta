@@ -40,6 +40,8 @@ extends RefCounted
 ##                                              # give their own figures (BorderRiver)
 ##     "ticks_per_day": 24,                    # optional; campaign clock ticks in one
 ##                                              # campaign day. Positive integer.
+##     "begins": [3, 28],                       # optional; the month and day the war begins on
+##                                              # (absent = 1 April)
 ##     "metres_per_unit": 800.0,               # optional; ground metres one map-plane
 ##                                              # unit spans. Positive.
 ##     "origin": [lat, lon]                    # optional; the geographic position the
@@ -54,6 +56,7 @@ extends RefCounted
 
 const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignCalendarRef = preload("res://scripts/campaign/CampaignCalendar.gd")
+const CampaignYearRef = preload("res://scripts/campaign/CampaignYear.gd")
 const CampaignProjectionRef = preload("res://scripts/campaign/CampaignProjection.gd")
 
 const DEFAULT_FACTION_COLOR := Color(0.7, 0.7, 0.7)
@@ -300,6 +303,9 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 	var metres_per_unit: Variant = _parse_metres_per_unit(raw)
 	if metres_per_unit == null:
 		return {}
+	if not CampaignYearRef.is_a_date(raw.get("begins", CampaignYearRef.BEGINS)):
+		push_warning("Campaign map: 'begins' must be [month, day], got %s" % str(raw["begins"]))
+		return {}
 	var origin: Variant = _parse_origin(raw)
 	if origin == null:
 		return {}
@@ -314,6 +320,7 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 		"peace": peace,
 		"rulers": raw_rulers,
 		"ticks_per_day": int(ticks_per_day),
+		"begins": raw.get("begins", CampaignYearRef.BEGINS),
 		"metres_per_unit": float(metres_per_unit),
 		"origin": origin,
 	}
