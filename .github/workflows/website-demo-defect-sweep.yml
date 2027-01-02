@@ -48,7 +48,7 @@ on:
       clips:
         description: >-
           Comma-separated clip names to dump and judge (empty = the whole
-          catalog). A one-clip dispatch is the cheap way to get this runner's transcript
+          set). A one-clip dispatch is the cheap way to get this runner's transcript
           of a clip whose verdict differs from a local run.
         type: string
         default: ''
