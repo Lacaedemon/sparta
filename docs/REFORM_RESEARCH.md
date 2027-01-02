@@ -20,6 +20,7 @@ This document compiles historical sources on how disciplined infantry units refo
 - Lendon, *Soldiers and Ghosts* (2005): Analysis of Greek and Roman formation discipline mechanics
 
 **In-Game Implementation (Already Done - PR #669):**
+
 - The unit's officer has the ranks close at 50% strength (CLOSE_RANKS_FRAC), and open again above it
 - The men do it once they have heard him, after the unit's order response delay (`OfficersWord`)
 - Narrowed frontage forces survivors into deeper block
