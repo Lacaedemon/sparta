@@ -30,9 +30,9 @@ static func first_told(at: Vector2, holder: Unit, goal: Unit, own: Array, shout:
 		for u: Unit in units:
 			if told.has(u.uid):
 				continue
-			var teller_at: Vector2 = from if teller == null else WordAlongLine.edge_toward(teller,
+			var teller_at: Vector2 = from if teller == null else OrderBearer.edge_toward(teller,
 					u.position, half[teller.uid])
-			var hearer: Vector2 = WordAlongLine.edge_toward(u, teller_at, half[u.uid])
+			var hearer: Vector2 = OrderBearer.edge_toward(u, teller_at, half[u.uid])
 			if teller_at.distance_to(hearer) > shout:
 				continue
 			var then: float = when + from.distance_to(teller_at) + shout
