@@ -86,7 +86,7 @@
 #             changes only, like CI) and blank lines splitting a table (whole tracked tree),
 #             plus check-new-line-breaks.yml's missing semantic line breaks on the same
 #             added lines and on those of the website's *.qmd pages. Runs gha's own Node and Python scripts, fetched on first use
-#             into .check-cache/ at the commit SPARTA_CHECK_GHA_REF (default v2) resolves
+#             into .check-cache/ at the commit SPARTA_CHECK_GHA_REF (default v3) resolves
 #             to. In the default set, but skips unless this diff touches *.md or *.qmd (only
 #             the line-break check reads *.qmd); name it to run it regardless. The Node checks
 #             skip when node is missing, the line-break check when python3 is.
@@ -147,8 +147,8 @@
 #                whole tree.
 #   SPARTA_CHECK_GHA_REF
 #                Morrison-Lab/gha ref whose lint-markdown and check-new-line-breaks
-#                checkers the `markdown` check runs (default: v2, matching both
-#                workflows' pin). Its diff base is SPARTA_CHECK_COMMENTS_BASE's.
+#                checkers the `markdown` check runs (default: v3, matching both
+#                workflows' pin; older tags lack files it needs). Its diff base is SPARTA_CHECK_COMMENTS_BASE's.
 #   SPARTA_CHECK_WINDOWS_MAX_PATH
 #                On Windows, the Windows-path length (default: 260) at which the
 #                `markdown` check refuses to run the line-break checker on a changed
@@ -1502,10 +1502,13 @@ check_links() {
 # default set).
 MARKDOWN_REQUESTED=""
 
-# The gha files check_markdown runs, per gha subdirectory; each set is fetched into
-# its own cache directory.
-GHA_MARKDOWN_FILES=(_pathspec.mjs check_list_item_splices.mjs check_table_splits.mjs)
-GHA_LINE_BREAK_FILES=(check-new-line-breaks.py)
+# The gha files check_markdown runs, as paths in gha, with the check-common helpers
+# they import from the directory beside their own; each set is fetched into its own
+# cache directory.
+GHA_MARKDOWN_FILES=(lint-markdown/_pathspec.mjs lint-markdown/check_list_item_splices.mjs
+  lint-markdown/check_table_splits.mjs check-common/annotations.mjs)
+GHA_LINE_BREAK_FILES=(check-new-line-breaks/check-new-line-breaks.py
+  check-common/diffscope.py check-common/spelling.py)
 
 # Windows' MAX_PATH: a full path this long or longer is unreadable to an API that
 # does not opt into long paths, as the line-break checker's Python does not. The
@@ -1524,19 +1527,20 @@ gha_cache_complete() {
   return 0
 }
 
-# fetch_gha_checkers <subdir> <file>... -- print a directory holding the named
-# files from Morrison-Lab/gha's <subdir> at SPARTA_CHECK_GHA_REF (default v2, the
-# tag lint-markdown.yml and check-new-line-breaks.yml pin), fetching them on first
-# use. The cache is keyed by the commit the tag resolves to, so a moved tag fetches
+# fetch_gha_checkers <name> <path>... -- print a directory holding the named files
+# from Morrison-Lab/gha, at the same paths as in gha, so that one script can import
+# another from the directory beside it. They come from SPARTA_CHECK_GHA_REF (default
+# v3, the tag lint-markdown.yml and check-new-line-breaks.yml pin) and are fetched on
+# first use into a cache of that <name>. The cache is keyed by the commit the tag resolves to, so a moved tag fetches
 # the new scripts instead of reusing stale ones. A ref gha does not have is an
 # error; only a failed lookup (offline) falls back to the newest complete cached
 # copy. Its progress and warnings go to stderr, since stdout is the directory the
 # caller captures.
 fetch_gha_checkers() {
-  local subdir="$1"
+  local name="$1"
   shift
-  local ref="${SPARTA_CHECK_GHA_REF:-v2}"
-  local cache_root="$PROJECT_ROOT/.check-cache/gha-$subdir"
+  local ref="${SPARTA_CHECK_GHA_REF:-v3}"
+  local cache_root="$PROJECT_ROOT/.check-cache/gha-$name"
   local listing ls_err ls_rc
   ls_err="$(mktemp)"
   listing="$(git ls-remote https://github.com/Morrison-Lab/gha \
@@ -1574,14 +1578,15 @@ fetch_gha_checkers() {
   fi
   local dir="$cache_root/$sha"
   if ! gha_cache_complete "$dir" "$@"; then
-    info "Fetching gha $subdir checkers at $ref ($sha)..." >&2
+    info "Fetching gha $name checkers at $ref ($sha)..." >&2
     local staging="$dir.tmp.$$" f
     rm -rf "$staging"
     mkdir -p "$staging"
     for f in "$@"; do
-      if ! curl -fsSL "https://raw.githubusercontent.com/Morrison-Lab/gha/$sha/$subdir/$f" \
+      mkdir -p "$staging/$(dirname "$f")"
+      if ! curl -fsSL "https://raw.githubusercontent.com/Morrison-Lab/gha/$sha/$f" \
           -o "$staging/$f"; then
-        err "Failed to download $subdir/$f from Morrison-Lab/gha@$sha."
+        err "Failed to download $f from Morrison-Lab/gha@$sha."
         rm -rf "$staging"
         return 1
       fi
@@ -1707,7 +1712,7 @@ check_markdown_node() {
   if [ -n "$base" ]; then
     info "List-item merge splices on lines added since $base:"
     if ! ( cd "$PROJECT_ROOT" && MARKDOWNLINT_GLOBS='*.md' LIST_ITEM_SPLICE_BASE_REF="$base" \
-        LIST_ITEM_SPLICE_FAIL=true node "$dir/check_list_item_splices.mjs" ); then
+        LIST_ITEM_SPLICE_FAIL=true node "$dir/lint-markdown/check_list_item_splices.mjs" ); then
       failed=1
     fi
   else
@@ -1716,7 +1721,7 @@ check_markdown_node() {
   fi
   info "Blank lines splitting a table, whole tracked tree:"
   if ! ( cd "$PROJECT_ROOT" && MARKDOWNLINT_GLOBS='*.md' TABLE_SPLIT_FAIL=true \
-      node "$dir/check_table_splits.mjs" ); then
+      node "$dir/lint-markdown/check_table_splits.mjs" ); then
     failed=1
   fi
   return "$failed"
@@ -1774,7 +1779,7 @@ check_markdown_line_breaks() {
   # PYTHONUTF8 keeps a Windows Python from decoding the Markdown as cp1252.
   ( cd "$PROJECT_ROOT" && PYTHONUTF8=1 NLB_BASE_REF="$merge_base" NLB_GLOBS='*.md *.qmd' \
       NLB_PATHS_IGNORE='' NLB_FAIL=true NLB_CLAUSE_BREAKS=true NLB_CLAUSE_MIN_LENGTH=80 \
-      python3 "$dir/check-new-line-breaks.py" )
+      python3 "$dir/check-new-line-breaks/check-new-line-breaks.py" )
 }
 
 # --- driver ----------------------------------------------------------------

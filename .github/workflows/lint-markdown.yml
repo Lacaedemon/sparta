@@ -4,7 +4,7 @@
 # so a pre-existing corpus does not fail wholesale; pair with
 # check-new-line-breaks.yml, which is diff-scoped and blocking.
 #
-# Pinned to the @v2 moving major tag -- the upstream-recommended consumer pin.
+# Pinned to the @v3 moving major tag -- the upstream-recommended consumer pin.
 name: Lint Markdown
 
 on:
@@ -22,7 +22,7 @@ jobs:
   lint:
     permissions:
       contents: read
-    uses: Morrison-Lab/gha/.github/workflows/lint-markdown.yml@v2
+    uses: Morrison-Lab/gha/.github/workflows/lint-markdown.yml@v3
     with:
       fail: false
       # The PR merge ref's first parent: the base tip the PR was merged into.

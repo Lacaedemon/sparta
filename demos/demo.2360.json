@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the checks on Markdown text change; nothing in the game does, so there is no battle to film."
+}
