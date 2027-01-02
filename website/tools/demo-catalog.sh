@@ -57,6 +57,7 @@ DEMOS=(
   "shielded_stances|demos/inputs/shielded-stance-visuals.json|30|180|640|input"
   "decel_arrival|demos/inputs/decel-arrival.json|30|300|640|input"
   "line_relief|demos/inputs/line-relief-queue.json|30|300|640|input"
+  "relief_on_the_flank|demos/inputs/relief-back-from-the-foe-2155.json|30|700|720|input"
   "fighting_withdrawal|demos/inputs/relief-fighting-withdrawal.json|30|280|640|input"
   "plain_move_withdrawal|demos/inputs/fighting-withdrawal.json|30|470|640|input"
   "passage_of_lines|demos/inputs/passage-of-lines.json|30|110|640|input"
