@@ -676,78 +676,82 @@ Table&nbsp;1: Battle controls: selection, orders, formations, drill maneuvers, a
 <td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> hands your whole army to your own general, or only the selected units (press again to take them back); an order to a unit takes that one back – see <a href="./tactics.html#your-general-takes-command">Tactics</a></td>
 </tr>
 <tr class="even">
+<td>Command only a wing</td>
+<td>Menu, under <strong>You command, from the next battle on</strong>: the left wing, the centre or the right wing. Your general leads the rest, and an order to one of his units asks him for it – see <a href="./tactics.html#command-only-a-wing">Tactics</a></td>
+</tr>
+<tr class="odd">
 <td>Distance legend</td>
 <td><strong>☰ Menu → Distance legend</strong> toggles the map-scale bar (top-left, on by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Order distance labels</td>
 <td><strong>☰ Menu → Order distance labels</strong> toggles the metric distance shown on each order line in the hold-<kbd>Space</kbd> survey (on by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Unit speed labels</td>
 <td><strong>☰ Menu → Unit speed labels</strong> shows each unit’s current speed in metres/second above it in the hold-<kbd>Space</kbd> survey (off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Soldier IDs (selected unit, zoom in)</td>
 <td><strong>☰ Menu → Soldier IDs (selected unit, zoom in)</strong> draws each soldier’s per-body index over a selected unit at figure LOD (zoomed in); a developer debug visual (off by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Engaged-soldier highlight</td>
 <td><strong>☰ Menu → Engaged-soldier highlight</strong> tints a unit’s currently-engaged soldiers (the ones the sim actually treats as melee/contact candidates this tick) a distinct color, for every unit, at any zoom; a developer debug visual (off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Position-anchor marker</td>
 <td><strong>☰ Menu → Position-anchor marker</strong> draws a small dot at each unit’s <code>position</code> – the middle of its front and ranks, which in a fight goes where its men go; a developer debug visual (off by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Combat state rings</td>
 <td><strong>☰ Menu → Combat state rings</strong> draws subtle coloured rings around units during combat (red for engaged, orange for routing; off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Photo ground</td>
 <td><strong>☰ Menu → Photo ground</strong> paints grass, woods, rock, mud, sand and rivers from photographs of real ground; untick it for the plain colours (on by default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Frame rate</td>
 <td><strong>☰ Menu → Show frame rate</strong> toggles a counter showing render FPS and the live simulation tick rate (ticks/s, which reads below the 60 Hz target if a large battle can’t keep up); <strong>☰ Menu → Frame rate corner…</strong> picks which screen corner it renders in (top-left by default, off by default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Unit card tray</td>
 <td><kbd>F1</kbd> or the <strong>Tray</strong> button beside <strong>☰ Menu</strong> (or <strong>☰ Menu → Unit card tray</strong>) shows a panel for organizing your units into named battle lines. Each line is a fixed-width grid of cells (<strong>+ Line</strong>/<strong>- Line</strong> and <strong>+ Column</strong>/<strong>- Column</strong> resize it) – a cell can be empty, so a line can leave gaps for a quincunx/checkerboard-style offset against the line below it. Drag a card onto another cell to swap the two (an empty target cell just moves the card there), or use its arrow buttons for the same moves – a lone unit always has an empty neighbor cell to shift into. Click a line’s name to select every unit in it at once. Check <strong>Tray formation placement</strong> to deploy that grid onto the field with a form-up drag (Line 1 = front rank; see <a href="#deploy-from-the-unit-card-tray">Deploy from the unit card tray</a>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Pan camera</td>
 <td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrow keys / screen edges (all four arrows nudge instead while a unit is selected; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> always pans)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Zoom</td>
 <td><strong>Mouse wheel</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Show all orders + formation preview</td>
 <td>hold <kbd>Space</kbd></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Active pause</td>
 <td><kbd>P</kbd> (or <kbd>Shift</kbd> + <kbd>Space</kbd>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Slow motion (100% → 50% → 25% → 10%, <kbd>Shift</kbd> reverses)</td>
 <td><kbd>F5</kbd></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fast forward (100% to 200% to 400%, <kbd>Shift</kbd> reverses)</td>
 <td><kbd>F8</kbd></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Fog of war</td>
 <td><kbd>F7</kbd> or <strong>☰ Menu → Fog of war</strong> hides every enemy unit outside your own units’ sight radii and leaves a fading ghost outline where each was last seen. A “FOG OF WAR” indicator shows while it’s on (off by default) – see <a href="#fog-of-war">Fog of war</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>All shortcuts (this list, in-game)</td>
 <td><kbd>?</kbd> (Shift + <kbd>/</kbd>) or <strong>☰ Menu → Shortcuts</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Quit to Main Menu</td>
 <td><strong>☰ Menu → Quit to Main Menu</strong> leaves the battle immediately and returns to the Main Menu — the only way out of a <a href="#parade-ground">Parade Ground</a> drill, which never auto-ends</td>
 </tr>
@@ -2063,6 +2067,11 @@ Figure&nbsp;83: All-Teams Control: both the top (team 0) and bottom (team 1) lin
 <section id="custom-battle" class="level2">
 <h2 class="anchored" data-anchor-id="custom-battle">Custom Battle</h2>
 <p>Select <strong>Custom Battle</strong> from the Main Menu to configure exactly which units face off, instead of the default line. Pick each side’s faction (Sparta, Rome, Carthage, or Macedon) from the dropdown — the roster below repopulates with that faction’s own historically-named units. Set how many regiments of each unit the side fields, from none to forty, and the line below adds up its regiments and men. Then press <strong>⚔ Start Custom Battle</strong> to deploy exactly that matchup. Each unit’s historical name (e.g.&nbsp;“Spartan Hoplites”, “Companion Cavalry”) resolves to one of the game’s four real unit types (Spearmen/Infantry/Archers/Cavalry) for its actual stats — the flavor name is presentation, the resolved type is what fights. Start is disabled while either side’s roster is empty, since a one-sided matchup would end the battle immediately.</p>
+<p>Under the two armies you pick where they fight.</p>
+<ul>
+<li><strong>Ground</strong> is the kind of country between them: the standard battlefield, open country, woods, marsh, woods and marsh, or hills. The same kinds of country lie under the <a href="#campaign-map">provinces of a campaign</a>. Each new battle deals the ground afresh, and <strong>Restart Battle</strong> keeps the one you have.</li>
+<li><strong>Armies</strong> is how far apart the front lines draw up: 18 m as usual, or 40, 80 or 150 m. A longer way to go gives you time to change your line before the enemy arrives. The enemy marches all the way to you if you stand, which takes him nearly a minute from 80 m. <kbd>F8</kbd> passes the time faster.</li>
+</ul>
 <p>There is no limit on the army as a whole, so each side can put forty regiments or more on the field at once. An army too large for one line forms up in up to three, with its light foot shared among them and its horse on both wings, and the field grows to hold it. The <a href="#controls">unit card tray</a> then shows a row for each line, and a click on <strong>Line 1</strong> selects the whole front line.</p>
 <div id="fig-forty-a-side" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -2081,7 +2090,7 @@ Figure&nbsp;84: Forty regiments a side at the start of a battle, each army in th
 <img src="media/custom-battle-setup.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-custom-battle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;85: Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many each side fields of every unit.
+Figure&nbsp;85: Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many each side fields of every unit, the ground between them and how far apart they draw up.
 </figcaption>
 </figure>
 </div>
@@ -2180,7 +2189,7 @@ Table&nbsp;2: The regiments of each side in <em>The Gallic War</em>. Who each si
 <li>If no regiment there has room, they wait until there are enough for a new one, which takes the types of the province’s first army in turn. Men who still wait when a province falls join the conqueror’s army.</li>
 <li>They come in good heart but with only their type’s basic training, so a veteran regiment that takes in many of them gets rawer.</li>
 </ul>
-<p>With <strong>My general leads my battles</strong> on, your own general commands from the first moment of a battle you fight out. An order to a unit takes that unit back from him (see <a href="./tactics.html#your-general-takes-command">Tactics</a>). The switch keeps its setting from one battle to the next. The message on the map after a battle says who led it: you, your general, or one of you until the other stepped in, and when.</p>
+<p>With <strong>My general leads my battles</strong> on, your own general commands from the first moment of a battle you fight out. An order to a unit takes that unit back from him (see <a href="./tactics.html#your-general-takes-command">Tactics</a>). The switch keeps its setting from one battle to the next. With that switch off, the part of the army you chose to command in the battle Menu counts here too (see <a href="./tactics.html#command-only-a-wing">Tactics</a>). The message on the map after a battle says who led it: you, your general, or one of you until the other stepped in, and when.</p>
 <p>With <strong>Auto-resolve battles</strong> on, and whenever an AI faction is the one to attack, the battle is settled on the map. It goes by what the regiments on each side are, by figures measured from battles that were played out:</p>
 <ul>
 <li>The regiments stand in line in the order they joined the army, and each fights the foe across from it. All of them take part, not just forty a side. Spearmen beat every other type, infantry beat archers and cavalry, and cavalry ride down archers.</li>
