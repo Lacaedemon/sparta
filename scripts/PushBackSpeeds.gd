@@ -62,8 +62,7 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 		if not changed:
 			break
 	PushBackStruck._hurt(c)   # each runner once, by what all his blows summed to
-	for q in comrades:
-		PushBackComrades._go_together(c, pairs[2 * q], pairs[2 * q + 1], before)
+	PushBackComrades._meet(c, pairs, comrades, before)
 	# Men held fast stop the men behind them down the whole press (SoldierPressStop), but for the
 	# two men of a pair a blow fell on: the striker still comes on at the man he struck.
 	looks += SoldierPressStop.settle(c, pairs, touching, blow, met)

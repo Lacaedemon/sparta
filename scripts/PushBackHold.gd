@@ -98,6 +98,7 @@ static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		c.fence_n[i] = held
 
 
+## native/src/ copies this in C++ (native/README.md): change both together.
 ## The ways the fence holds man `i` of `c` as he stands now, each axis alone (-1, 1 or 0 for none),
 ## pointing out past the edge: it held him off that edge this tick (Crowd.fence_n), and he still
 ## stands on it but for the roundoff in where he stands (PushBackRoundoff.at). A later move that
@@ -120,6 +121,7 @@ static func fence_holds(c: Crowd, i: int) -> Vector2:
 	return out
 
 
+## native/src/ copies this in C++ (native/README.md): change both together.
 ## The ways the rock holds man `i` of `c` as he stands now, each axis alone as the fence holds each
 ## edge (fence_holds): -1, 1 or 0 for none, pointing into it. On each axis it held him off it this
 ## tick (Crowd.rock_n; out of a corner, on both), it holds him while he still stands, but for the
@@ -147,6 +149,7 @@ static func rock_holds(c: Crowd, i: int) -> Vector2:
 	return out
 
 
+## native/src/ copies this in C++ (native/README.md): change both together.
 ## The ways the trunks and boulders hold man `i` of `c` as he stands now, each a unit vector pointing
 ## into a body's centre: each body that held him off it this tick (Crowd.trunk_by) holds him while
 ## his distance from its centre is still the distance it held him out to, but for the roundoff in

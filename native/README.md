@@ -37,6 +37,10 @@ Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
 | `SoldierBodies.step`'s loop over the men, by which each walks to his place | `src/men_step.cpp` |
 | `SoldierBodies._separate_same_unit` and `_standoff_pairs`, by which men of one unit keep apart | `src/standoff.cpp` |
 | `SoldierSteering._steer_pairs`, by which men of friendly units that crowd each other steer apart, and the grid it reads (`SoldierSpatialHash`) | `src/steering.cpp` |
+| `SoldierKeeping.places` and `carried`, and `DressOnTheLine.read`, by which each man reads his place on the men he keeps on | `src/keeping.cpp` |
+| `PushBackFelt._touching` and `_lists`, by which each man feels the comrades against him | `src/felt.cpp` |
+| `SoldierPressStop.settle`, by which men held fast stop the men behind them, `PushBackComrades._meet`, by which comrades who run into each other go on together, and `PushBackGround._keep_on_ground`, by which no blow carries a man off the field | `src/stops.cpp` |
+| Two sums over every man: where his slot lies (`SoldierSlotsLaidOut`), and how he gets his breath back (`SoldierBodies.step`) | `src/keeping.cpp` |
 | Which men stand near rock, trees or boulders (`SoldierBodies`, `StepRound.hold`) | `src/standoff.cpp` |
 
 `scripts/NativeBodies.gd` hands the men's step over.
@@ -90,6 +94,8 @@ It fails if the library did not run.
 `test/unit/test_native_push_back.gd` settles sixty made-up crowds both ways and compares them byte for byte.
 `test/unit/test_native_bodies.gd` steps 160 made-up blocks both ways and does the same.
 `test/unit/test_native_steering.gd` crowds a few units together sixty times and steers their men both ways.
+`test/unit/test_native_keeping.gd` has the men of made-up blocks read their places both ways.
+`test/unit/test_native_stops.gd` ends the contact of eighty made-up crowds both ways.
 `test/unit/test_native_battles.gd` fights two small battles on orders both ways.
 The "C++ library" workflow builds the library on Linux, Windows and macOS, and runs those tests,
 the rest of the push-back's, the men's step's and the steering's tests, and four battles fought both ways.

@@ -323,7 +323,17 @@ static func step(unit: Unit, delta: float) -> void:
 	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	ColdWater.step(unit, n, delta)
-	for p in range(n):
+	# Where every man of the unit is billed alike, the C++ library may do it, by a copy of this loop
+	# (native/README.md): change both together.
+	var alike: bool = ground.is_empty() and wader.is_empty() \
+			and not (routing or pulling or pursuing or riders_back)
+	var native: RefCounted = NativeSim.keeping() if alike else null
+	if native != null:
+		var after: Dictionary = native.recover(unit._sim_prone, unit._sim_soldier_stamina, delta,
+				stamina_flow, SoldierCombat.KAPPA_P, maxs)
+		unit._sim_prone = after["prone"]
+		unit._sim_soldier_stamina = after["stamina"]
+	for p in range(0 if native != null else n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)
 		var just_rose: bool = was_prone and unit._sim_prone[p] == 0.0

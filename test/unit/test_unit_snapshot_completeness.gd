@@ -83,6 +83,8 @@ const EXCLUDED := {
 	"_front_line_candidates_key": CACHE,
 	"_front_line_candidates": CACHE,
 	"_front_profile": CACHE,
+	"_keeping_plan": CACHE,
+	"_keeping_plan_for": CACHE,   # compared at every read (SoldierKeepingPlan.of)
 	"_engaged_indices_cache": CACHE,
 	"_sim_touching_foe": CACHE,   # refilled by SoldierTouch each tick before the bodies read it
 	"_touch_look": CACHE,   # refilled by SoldierTouch with the marks above

@@ -337,6 +337,7 @@ func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary
 		"from": from_id, "to": to_id, "attacker": army_of(from_id),
 		"defender": army_of(to_id), "defender_owner": int(to["owner"]),
 		"fell_back_to": NOWHERE, "seconds": float(outcome.get("seconds", 0.0)),
+		"led": str(outcome.get("led", "")),
 	}
 	if won:
 		var back: int = take(to_id, from["owner"], attackers, defenders)

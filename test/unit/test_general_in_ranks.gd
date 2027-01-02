@@ -158,20 +158,38 @@ func test_an_order_from_the_centre_is_with_the_last_unit_sooner() -> void:
 
 func test_the_choice_is_read_and_written_with_the_orders_block() -> void:
 	var rules: Dictionary = OrderCarriage.parse({"carried_by": "flag", "general_stands": "centre"})
-	assert_eq(rules["general_stands"], CENTRE)
+	assert_eq(rules["general_stands"], [CENTRE, CENTRE])
 	assert_eq(OrderCarriage.serialize(rules), {"carried_by": "flag", "general_stands": "centre"})
 	assert_eq(OrderCarriage.serialize(OrderCarriage.parse({"carried_by": "flag"})), {"carried_by": "flag"})
-	assert_has(OrderCarriage.parse({"carried_by": "flag", "general_stands": "left"}), "error")
-	assert_eq(OrderCarriage.block_of(OrderCarriage.Reading.RIDER, RIGHT),
+	for wrong in ["left", ["right"], ["right", "left"], ["right", "centre", "behind"], 1]:
+		assert_has(OrderCarriage.parse({"carried_by": "flag", "general_stands": wrong}), "error", str(wrong))
+	assert_eq(OrderCarriage.block_of(OrderCarriage.Reading.RIDER, [RIGHT, RIGHT]),
 			{"carried_by": "rider", "general_stands": "right"})
+
+
+func test_each_side_can_have_its_own() -> void:
+	var block: Dictionary = {"carried_by": "rider", "general_stands": ["behind", "centre"]}
+	assert_eq(OrderCarriage.serialize(OrderCarriage.parse(block)), block)
+	_deploy([500.0, 900.0, 1300.0], block, [500.0, 900.0, 1300.0].map(func(x: float) -> Dictionary:
+			return {"team": 1, "type": "Infantry", "x": x, "y": 2200.0, "facing": [0, -1], "count": 24}))
+	await _ticks(2)
+	var with: Array = []
+	for u: Unit in _battle._team_units(0) + _battle._team_units(1):
+		if u.is_general:
+			with.append([u.team, u.position.x])
+	assert_eq(with, [[1, 900.0]], "only the enemy's is in the ranks, with the middle unit")
 
 
 func test_the_menu_sets_where_he_stands() -> void:
 	var was: int = Settings.general_stands
+	var enemy_was: int = Settings.enemy_general_stands
 	_deploy([500.0], {"carried_by": "rider"})
 	_battle._hud._on_menu_id(_battle._hud.MENU_GENERAL_STANDS + CENTRE)
 	assert_eq(Settings.general_stands, CENTRE)
+	_battle._hud._on_menu_id(_battle._hud.MENU_ENEMY_GENERAL_STANDS + RIGHT)
+	assert_eq([Settings.general_stands, Settings.enemy_general_stands], [CENTRE, RIGHT], "each by itself")
 	Settings.general_stands = was
+	Settings.enemy_general_stands = enemy_was
 
 
 func test_he_is_drawn_where_he_stands() -> void:

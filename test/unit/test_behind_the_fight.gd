@@ -1,7 +1,7 @@
 extends GutTest
-## Horse sent at a foe whom friends in front of them are fighting (BehindTheFight): they halt a rank's
-## distance behind those friends with their ranks kept, go on once the friends are off their way, and
-## with PRESS_ON ride into the friends' rear.
+## A block sent at a foe whom friends in front of it are fighting (BehindTheFight): it halts a rank's
+## distance behind those friends with its ranks kept, goes on once the friends are off its way, and with
+## PRESS_ON presses into the friends' rear. Alt+I orders the one or the other (enqueue_unit_settings).
 
 const SEED := 219341
 ## Swordsmen going in against spearmen, with forty horse drawn up behind them.
@@ -21,14 +21,16 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## The battle under way, the foot and the horse both sent at the spearmen: its units by uid.
-func _start(way: int) -> Array[Unit]:
+## The battle under way, the swordsmen and those behind them, `behind` (the horse), both sent at the
+## spearmen: its units by uid.
+func _start(way: int, behind: Dictionary = FIGHT[2]) -> Array[Unit]:
 	Replay.forced_seed = SEED
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.all_teams_control = true
 	_battle.terrain = []
 	_battle.field = Rect2(0, 0, 1400, 1700)
 	_battle.scenario = FIGHT.duplicate(true)
+	_battle.scenario[2] = behind.duplicate()
 	_battle.scenario[2]["behind_the_fight"] = way
 	add_child(_battle)
 	await get_tree().physics_frame
@@ -94,7 +96,7 @@ func test_horse_told_to_press_on_ride_into_their_rear() -> void:
 	assert_lt(_gap(units[0], units[2]), 0.0, "the leading riders are in among the foot")
 
 
-func test_only_horse_closing_on_a_foe_wait_and_only_behind_friends_who_fight() -> void:
+func test_only_a_block_closing_on_a_foe_waits_and_only_behind_friends_who_fight() -> void:
 	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT)
 	var horse: Unit = units[2]
 	units[0].state = Unit.State.FIGHTING
@@ -117,14 +119,92 @@ func test_only_horse_closing_on_a_foe_wait_and_only_behind_friends_who_fight() -
 	units[0]._ground_box = before
 	horse.charge_distance = near
 	horse.is_cavalry = false
-	assert_eq(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "nor foot")
+	assert_lt(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "foot do the same")
 	horse.is_cavalry = true
 	horse.behind_the_fight = BehindTheFight.Way.PRESS_ON
-	assert_eq(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "nor told to press on")
+	assert_eq(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "not when told to press on")
 	horse.behind_the_fight = BehindTheFight.Way.WAIT
 	units[0].state = Unit.State.IDLE
 	units[0]._engaged_linger = 0.0
 	assert_eq(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "nor behind friends at rest")
+
+
+## Swordsmen in place of the horse, as a second block of foot behind the first.
+const SECOND_BLOCK := {"team": 0, "type": "Infantry", "x": 690, "y": 700, "count": 80, "facing": [0, 1]}
+
+
+## How many of `behind` stand farther on than the hindmost of `front`, in among his men.
+func _among(front: Unit, behind: Unit) -> int:
+	var hindmost: float = Array(front._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
+	return Array(behind._sim_soldier_pos).filter(func(p: Vector2) -> bool: return p.y > hindmost).size()
+
+
+func test_foot_wait_behind_friends_who_fight_and_press_in_when_ordered() -> void:
+	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT, SECOND_BLOCK)
+	await _run(600)
+	assert_true(units[0].is_engaged(), "the first block fights")
+	assert_eq(_among(units[0], units[2]), 0, "the second stays out of its ranks")
+	assert_lt(_gap(units[0], units[2]), 3.0 * units[2].rank_pitch_wu(), "close up behind it")
+	_battle.enqueue_unit_settings([units[2].uid], 0, 0, -1, -1, _battle.UnitSettingToggle.ON)
+	await _run(240)
+	assert_gt(_among(units[0], units[2]), 3, "ordered in, its men go in among the first block's")
+
+
+func test_foot_keep_behind_a_friend_who_closes_on_the_same_foe() -> void:
+	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT, SECOND_BLOCK)
+	assert_true(FriendsMarching.followed(units[0], [units[0], units[2]]),
+			"a friend on his way to a foe is one whom those behind him see")
+	units[2].target_enemy = null
+	units[2].has_move_target = false
+	assert_false(FriendsMarching.followed(units[0], [units[0], units[2]]), "one with nowhere to go is not")
+
+
+func test_of_two_sent_at_one_foe_the_nearer_goes_first() -> void:
+	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT, SECOND_BLOCK)
+	var first: Unit = units[0]
+	var second: Unit = units[2]
+	var foe: Unit = units[1]
+	first._march_box = Rect2(-90, 740, 180, 80)
+	second._march_box = Rect2(-90, 660, 180, 80)
+	first.position = Vector2(0, 780)
+	second.position = Vector2(0, 700)
+	foe.position = Vector2(0, 1140)
+	for u: Unit in [first, second]:
+		u._grid_angle_at_step = 0.0
+	var half: Vector2 = second._formation_local_half_extents()
+	assert_lt(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "the one behind keeps its distance")
+	assert_eq(KeepBehind.pace_at(first, foe, foe.position, half, 50.0), 50.0, "the nearer goes on")
+	first._march_box.position.x = 20.0
+	assert_eq(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "a friend before one side does not hold it")
+	first._march_box.position.x = -90.0
+	second.is_cavalry = true
+	assert_eq(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "horse ride on")
+	second.is_cavalry = false
+	foe.state = Unit.State.ROUTING
+	assert_eq(KeepBehind.pace_at(second, foe, foe.position, half, 50.0), 50.0, "nobody keeps ranks in a chase")
+
+
+func test_the_order_to_press_in_or_wait_is_recorded_and_plays_back() -> void:
+	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT, SECOND_BLOCK)
+	var uid: int = units[2].uid
+	_battle.enqueue_unit_settings([uid], 0, 0, -1, -1, _battle.UnitSettingToggle.ON)
+	assert_eq(units[2].behind_the_fight, BehindTheFight.Way.PRESS_ON, "ordered in")
+	assert_eq(units[0].behind_the_fight, BehindTheFight.Way.WAIT, "nobody else is")
+	var given: Dictionary = _battle._pending_orders[-1]
+	var entry: Dictionary = preload("res://scripts/ReplayOrderEntry.gd").build(3, [uid], Vector2.ZERO,
+			_battle.ORDER_UNIT_SETTINGS_ONLY, 0, 0, 0, INF, 0, 0.0, -1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0,
+			-1, false, false, false, [], given["press_in_toggle"])
+	var read: Dictionary = preload("res://scripts/ReplayDecoder.gd")._decode_order(entry)
+	units[2].behind_the_fight = BehindTheFight.Way.WAIT
+	_battle._apply_order_cmd(read)
+	assert_eq(units[2].behind_the_fight, BehindTheFight.Way.PRESS_ON, "the replay orders him in too")
+	_battle.enqueue_unit_settings([uid], 0, 0, -1, -1, _battle.UnitSettingToggle.OFF)
+	assert_eq(units[2].behind_the_fight, BehindTheFight.Way.WAIT, "and out again")
+	_battle.enqueue_unit_settings([uid], _battle.UnitSettingToggle.ON)
+	assert_eq(units[2].behind_the_fight, BehindTheFight.Way.WAIT, "another setting leaves it alone")
+	await _run(1)
+	assert_eq(Replay._order_stream.orders[0].get("press_in_toggle", 0), _battle.UnitSettingToggle.ON,
+			"the battle records it")
 
 
 func test_the_setting_is_kept_in_a_snapshot() -> void:

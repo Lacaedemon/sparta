@@ -2002,7 +2002,8 @@ func test_formation_local_half_extents_is_never_stale_after_a_ranks_closed_flip(
 	var u := _make_unit(60)
 	assert_false(u._ranks_closed, "sanity check: starts open")
 	var before: Vector2 = u._formation_local_half_extents()
-	u.soldiers = 20   # 20/60 is under UnitFormation.CLOSE_RANKS_CONTRACT_FRAC (0.5)
+	u.soldiers = 20   # 20/60 is under UnitFormation.CLOSE_RANKS_FRAC (0.5)
+	u.order_response_delay = 0.0   # the men close up the tick their officer says so
 	u._physics_process(0.016)
 	assert_true(u._ranks_closed, "sanity check: the flip actually happened")
 	var after: Vector2 = u._formation_local_half_extents()
@@ -3914,45 +3915,40 @@ func test_frontage_override_clamps_to_range() -> void:
 
 # --- close the ranks: contract frontage under heavy losses -----------
 
-func test_ranks_close_after_a_tick_of_heavy_losses() -> void:
+func test_ranks_close_once_the_men_have_heard_their_officer() -> void:
 	var u := _make_unit(100)
 	var full: int = UnitFormation.frontage(u)
-	u.soldiers = 40   # 40% strength: below the 50% contract threshold
-	assert_false(u._ranks_closed, "not yet re-evaluated -- still the pre-tick default")
+	u.soldiers = 40   # fewer than half are left
+	u.order_response_delay = 0.1
 	u._physics_process(0.016)
-	assert_true(u._ranks_closed, "one tick past heavy losses closes the ranks")
+	assert_false(u._ranks_closed, "the order is on its way")
+	assert_eq(UnitFormation.frontage(u), full, "the line stands as it stood")
+	for i in range(7):
+		u._physics_process(0.016)
+	assert_true(u._ranks_closed, "the men have heard it")
 	assert_eq(UnitFormation.frontage(u), UnitFormation.narrowed_files(full),
 			"the auto frontage steps down one notch once closed")
 
 
-func test_ranks_stay_open_above_the_contract_threshold() -> void:
+func test_ranks_stay_open_with_more_than_half_left() -> void:
 	var u := _make_unit(100)
-	u.soldiers = 80   # 80% strength: well above the contract threshold
+	u.order_response_delay = 0.0
+	u.soldiers = 80
 	u._physics_process(0.016)
 	assert_false(u._ranks_closed, "light casualties don't close the ranks")
 	assert_eq(UnitFormation.frontage(u), UnitFormation._files(100),
 			"the line holds its full auto width")
 
 
-func test_ranks_reopen_once_reinforced_past_the_recover_threshold() -> void:
+func test_ranks_open_again_once_reinforced_past_half() -> void:
 	var u := _make_unit(100)
+	u.order_response_delay = 0.0
 	u.soldiers = 40
 	u._physics_process(0.016)
 	assert_true(u._ranks_closed, "closed after heavy losses")
-	u.soldiers = 70   # reinforced (e.g. absorb()) back above the recover threshold
+	u.soldiers = 60   # reinforced (e.g. absorb())
 	u._physics_process(0.016)
-	assert_false(u._ranks_closed, "reinforced past the recover threshold reopens the ranks")
-
-
-func test_ranks_stay_closed_inside_the_hysteresis_gap() -> void:
-	var u := _make_unit(100)
-	u.soldiers = 40
-	u._physics_process(0.016)
-	assert_true(u._ranks_closed, "closed after heavy losses")
-	u.soldiers = 60   # inside the 50-65% gap: neither contract nor recover fires
-	u._physics_process(0.016)
-	assert_true(u._ranks_closed,
-			"a partial recovery inside the hysteresis gap does not reopen the ranks yet")
+	assert_false(u._ranks_closed, "more than half again: the officer has the ranks open")
 
 
 func test_set_frontage_stores_a_clamped_override() -> void:

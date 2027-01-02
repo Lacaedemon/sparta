@@ -68,7 +68,12 @@ static func plan(files: PackedInt32Array, ranks: PackedInt32Array, guide_file: i
 
 ## The same for the first `n` men of `unit` as they stand now, on the file its guide leads.
 static func of(unit: Unit, n: int) -> Dictionary:
-	return plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n), unit.keep_guide_file, GuideFlank.about(unit))
+	var asked: Array = [unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n), unit.keep_guide_file,
+			GuideFlank.about(unit)]
+	if unit._keeping_plan_for != asked:   # the same men in the same places keep on the same men
+		unit._keeping_plan = plan.callv(asked)
+		unit._keeping_plan_for = asked
+	return unit._keeping_plan.duplicate(true)
 
 
 ## The man `i` keeps on, whose frame and velocity he takes: his leader, or, for a file leader,

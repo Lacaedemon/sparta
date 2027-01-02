@@ -26,9 +26,11 @@ FetchContent_MakeAvailable(godot-cpp)
 add_library(sparta_native SHARED
 	src/brake.cpp
 	src/crowd.cpp
+	src/felt.cpp
 	src/follow.cpp
 	src/give_way.cpp
 	src/grid.cpp
+	src/keeping.cpp
 	src/men_step.cpp
 	src/pairs.cpp
 	src/push_back.cpp
@@ -36,6 +38,7 @@ add_library(sparta_native SHARED
 	src/standoff.cpp
 	src/steering.cpp
 	src/stop_short.cpp
+	src/stops.cpp
 )
 target_compile_features(sparta_native PRIVATE cxx_std_17)
 target_link_libraries(sparta_native PRIVATE godot-cpp)
