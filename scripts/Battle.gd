@@ -3200,7 +3200,10 @@ func _carry_orders(delta: float) -> void:
 			if cmd["directive"] == SIGNAL_TO_GO:
 				_standing_instructions.heard[int(cmd["units"][0])] = true
 			elif cmd["directive"].get("type", "") in CallsForHelp.ANSWERS:
-				_calls[1].hear(int(cmd["units"][0]), cmd["directive"]["type"])
+				_calls[int(order["team"])].hear(int(cmd["units"][0]), cmd["directive"]["type"])
+			elif int(order["team"]) == 0:
+				if _own_general.word.sent.has(int(cmd["units"][0])):   # the player may have taken him back
+					_own_general.word.held[int(cmd["units"][0])] = cmd["directive"]
 			else:
 				_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
 				_officers_view.hear(int(cmd["units"][0]), cmd["foes"])
@@ -3223,7 +3226,7 @@ func _carry_orders(delta: float) -> void:
 		if news.has("say"):
 			_hear(int(news["from"]), news["who"], news["say"])
 		elif news.has("ask"):
-			_calls[1].pleas.append(int(news["from"]))
+			_calls[int(news["team"])].pleas.append(int(news["from"]))
 		elif from != null:   # the inbox holds each unit's latest answer, and a unit that is gone has none
 			ai_report_inbox.receive(OrderOutcomeReport.create(
 					from, news["report"][0], news["report"][1], news["report"][2]))
@@ -4994,24 +4997,31 @@ func _hear_pleas(units: Array, reserve: Array, threshold: float) -> void:
 		var helper: Unit = calls.helper_for(asker, reserve, threshold)
 		if helper != null:
 			calls.send(helper, asker, General.RESERVE_TRAIL_DISTANCE)
-		var answer: String = CallsForHelp.DIRECTIVE_NO if helper == null else CallsForHelp.DIRECTIVE_COMING
-		if _dispatch == null:
-			calls.hear(uid, answer)
-		else:
-			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": {"type": answer}},
-					"to": [uid]}, 1, [], units)
+		_answer(1, uid, CallsForHelp.DIRECTIVE_NO if helper == null else CallsForHelp.DIRECTIVE_COMING, units)
 	calls.pleas.clear()
 
 
+## The general of `team` has the officer of unit `uid` told his `answer`.
+func _answer(team: int, uid: int, answer: String, units: Array) -> void:
+	if _dispatch == null:
+		_calls[team].hear(uid, answer)
+	else:
+		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": {"type": answer}},
+				"to": [uid]}, team, [], units)
+
+
 ## The player's own officers in trouble ask him for help. One of a group he has handed over
-## calls on the friends at hand first, as the enemy's do.
+## calls on the friends at hand first, as the enemy's do. One whom his general leads asks the general.
 func _players_officers_ask(units: Array) -> void:
 	var helped := func(u: Unit) -> bool:
 		return UnitLeader.has_help_on_the_way(u, units) \
 				or (u.is_delegated() and UnitLeader.has_relief_at_hand(u, units))
 	for u: Unit in _calls[0].callers(units, helped):
 		if u.player_group_id == OwnGeneral.GROUP:
-			_own_general.answers(u, _calls[0], DoctrineRegistry.doctrine(player_doctrine))
+			if _dispatch == null:
+				_calls[0].pleas.append(u.uid)
+			else:
+				_word.send(0, u, {"ask": true})
 			continue
 		_calls[0].hear(u.uid, CallsForHelp.DIRECTIVE_NO)   # nobody comes until he sends somebody
 		var words: String = "our men are giving way -- send us help"
@@ -5019,6 +5029,11 @@ func _players_officers_ask(units: Array) -> void:
 			_send_word(u, words)
 		else:
 			_hear(u.uid, u.unit_name, words)
+	for uid in _calls[0].pleas:
+		var asker: Unit = _unit_by_uid(uid)
+		if asker != null and OwnGeneral.led(units).has(asker):
+			_answer(0, uid, _own_general.answers(asker, _calls[0], DoctrineRegistry.doctrine(player_doctrine)), units)
+	_calls[0].pleas.clear()
 
 
 ## Battle AI phase 4 (docs/battle-ai-design.md): player delegation. Mirrors _run_enemy_ai's own
@@ -5053,6 +5068,11 @@ func _run_player_delegated_ai() -> void:
 		generals = _own_general.directives(led, all_units, DoctrineRegistry.doctrine(player_doctrine), field)
 	_players_officers_ask(team0)
 	_calls[0].over(generals)
+	if _dispatch != null:
+		var news: Dictionary = _own_general.word_for(led, generals, float(order_carriage["changed_mind"]))
+		for uid in news:
+			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]}, 0, [], led)
+		generals = _own_general.word.held
 	var groups: Dictionary = PlayerDelegation.delegated_groups(team0)
 	var idle: Array = []
 	for group_id in groups:
@@ -5060,6 +5080,8 @@ func _run_player_delegated_ai() -> void:
 		var has_general: bool = group_id == OwnGeneral.GROUP
 		var group_directives: Dictionary = generals if has_general else Subcommander.decide_group(group, all_units)
 		for u in group:
+			if has_general and _dispatch != null and not generals.has(u.uid):
+				continue   # he has not heard from his general yet
 			var directive: Dictionary = group_directives.get(u.uid, {})
 			var cmd: Dictionary = UnitLeader.decide(u, all_units, directive,
 					_own_general.pursue_routers if has_general else true)

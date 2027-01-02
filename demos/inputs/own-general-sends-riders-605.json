@@ -1,0 +1,228 @@
+{
+ "_comment": "The player's own general sends riders. Four regiments (uids 0 to 3) stand ready, orders go by rider, and two of foot (uids 4 and 5) stand where all_teams_control keeps them. Ctrl+Shift+G at tick 60 hands over everybody. Nobody moves until his own rider has come and told him: the two in the middle (uids 1 and 2), nearest the general, by tick 600, and the two on the ends by tick 740. Uid 2 goes behind the line as the reserve.",
+ "seed": "605301",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   2400,
+   1400
+  ],
+  "terrain": [],
+  "orders": {
+   "carried_by": "rider"
+  }
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 1200,
+   "y": 760,
+   "zoom": 0.5
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 360,
+   "y": 1000,
+   "count": 60,
+   "frontage": 15,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 940,
+   "y": 1000,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1400,
+   "y": 1000,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 2040,
+   "y": 1000,
+   "count": 60,
+   "frontage": 15,
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1000,
+   "y": 440,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1400,
+   "y": 440,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 60,
+   "key": "G",
+   "ctrl": true,
+   "shift": true
+  }
+ ],
+ "state": [
+  20,
+  40,
+  60,
+  80,
+  100,
+  120,
+  140,
+  160,
+  180,
+  200,
+  220,
+  240,
+  260,
+  280,
+  300,
+  320,
+  340,
+  360,
+  380,
+  400,
+  420,
+  440,
+  460,
+  480,
+  500,
+  520,
+  540,
+  560,
+  580,
+  600,
+  620,
+  640,
+  660,
+  680,
+  700,
+  720,
+  740,
+  760,
+  780,
+  800,
+  820,
+  840,
+  860,
+  880,
+  900,
+  920,
+  940,
+  960,
+  980,
+  1000,
+  1020,
+  1040,
+  1060,
+  1080,
+  1100,
+  1120,
+  1140,
+  1160,
+  1180
+ ],
+ "expect": [
+  {
+   "tick": 560,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 560,
+   "uid": 1,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 560,
+   "uid": 2,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 560,
+   "uid": 3,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 640,
+   "uid": 1,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 640,
+   "uid": 2,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 640,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 640,
+   "uid": 3,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1100,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 1100,
+   "uid": 3,
+   "field": "state",
+   "value": "MOVING"
+  }
+ ]
+}

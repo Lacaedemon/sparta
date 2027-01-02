@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/own-general-sends-riders-605.json",
+  "caption": "Your own general takes command of a line that stands ready, where orders go by rider. A rider goes out to each officer, and each regiment steps off when its own rider has told it what to do, the nearest first. Three go forward, and one goes behind the line as his reserve.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}
