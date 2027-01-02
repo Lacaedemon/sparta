@@ -2158,6 +2158,50 @@ orders; partway through, reclaiming manual control with Hold
 (<kbd>Ctrl</kbd>+<kbd>H</kbd>) instantly clears the delegation.
 :::
 
+### Hold this ground, or lie in wait
+
+Left to himself, an officer goes for the nearest enemy.
+You can also tell him what to do.
+Select the units and press <kbd>Alt+O</kbd>, or use the button **Their officer** in the unit settings panel.
+Units that nobody leads yet are handed to an officer of their own first.
+Each press gives him the next of these:
+
+- **Hold this ground.**
+  Each unit stands where it is, or where it is marching to, and receives the enemy there.
+  It turns on one who comes at its flank, and goes back to its place afterwards.
+- **Lie in wait.**
+  The units stand there and do nothing while an enemy comes on.
+  When he has gone by, and has his side or back to them within 12 m, they all fall on him at once.
+  If he comes within 5 m first, or strikes one of them, they are found out and go at once.
+- **Lead as he sees fit.**
+  Use it to set an ambush off yourself.
+
+Any order of your own still takes a unit back.
+
+An ambush needs cover and a reason for the enemy to pass.
+With fog of war on, a wood halves how far men see into it, so he can walk by without knowing.
+At the Trebia, Hannibal hid his brother Mago with picked foot and horse in the overgrown bed of a stream, and sent his light horse across the river to draw the Romans out (Polybius 3.71;
+[the sources](https://www.historyskills.com/finding-sources/ancient-history/ticinus-and-trebia-sources/)).
+When the armies were fighting, Mago struck the Romans from behind (3.74).
+The distances are our estimates, since no source gives one.
+
+::: {#fig-lie-in-wait .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/lie_in_wait.jpg">
+  <source src="media/lie_in_wait.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Fog of war is on.
+Your horse ride off up the road, and the enemy's foot follow them past the wood.
+The officer in the wood was told to lie in wait.
+Once the enemy has gone by, his men spring at their side and back, and your horse turn round and charge.
+:::
+
 ### Your general takes command
 
 You can also leave the whole battle to your own general.

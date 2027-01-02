@@ -142,6 +142,7 @@ DEMOS=(
   "disengage_step_back|demos/inputs/disengage-step-back.json|30|235|640|input"
   "shield_wall_encirclement|demos/inputs/shield-wall-encirclement.json|30|360|640|input"
   "player_delegation|demos/inputs/player-delegation.json|30|150|640|input"
+  "lie_in_wait|demos/inputs/ambush-from-the-wood-135.json|30|780|720|input"
   "own_general|demos/inputs/own-general-leads-605.json|30|840|720|input"
   "own_general_rides|demos/inputs/own-general-sends-riders-605.json|30|600|720|input"
   "multiple_engage|demos/inputs/multiple-engage.json|30|350|720|input"

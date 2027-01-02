@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/ambush-from-the-wood-135.json",
+  "caption": "An ambush, with fog of war on. The player's horse stand in the enemy's sight and ride off. His foot are in the wood, and with Alt+O their officer is told to lie in wait. The enemy's foot follow the horse past the wood and see nobody there. Once they have gone by, the men in the wood spring at their side and back, and the horse turn round and charge.",
+  "fixed_fps": 30,
+  "max_frames": 780,
+  "fps": 15,
+  "width": 720
+}

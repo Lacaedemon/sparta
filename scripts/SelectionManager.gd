@@ -457,6 +457,9 @@ func _dispatch_key(event: InputEventKey) -> bool:
 	if event.alt_pressed and _is_key(event, KEY_I):
 		_toggle_press_in()
 		return true
+	if event.alt_pressed and _is_key(event, KEY_O):
+		step_officers_task()
+		return true
 	if event.alt_pressed and _is_key(event, KEY_L):
 		_toggle_in_line()
 		return true
@@ -2426,6 +2429,25 @@ func _toggle_delegation(group_id: int) -> void:
 	if _hud != null:
 		_hud.flash_message("Delegation revoked" if target_group == Unit.UNDELEGATED \
 				else "Delegated to subcommander group %d" % group_id)
+	Sfx.play(&"order")
+
+
+## Alt+O, and the info panel's button: tell the officer of the selected units the next of his tasks (OfficersTask).
+## Units nobody leads yet are handed to an officer of their own first, and told to hold their ground.
+func step_officers_task() -> void:
+	var ours: Array = _selected.filter(func(u) -> bool: return is_instance_valid(u) and u.state != UnitRef.State.DEAD)
+	if ours.is_empty() or Replay.mode == Replay.Mode.PLAYBACK:
+		return
+	var led: bool = ours.all(func(u) -> bool: return u.is_delegated() and u.player_group_id != OwnGeneral.GROUP)
+	var task: int = (ours[0].officers_task + 1) % OfficersTask.Task.size() if led else OfficersTask.Task.HOLD_GROUND
+	var groups: Dictionary = {}
+	for u in ours:
+		groups.get_or_add(u.player_group_id if led else _battle.officer_to_spare(), []).append(u.uid)
+	for group: int in groups:
+		_battle.enqueue_delegation(groups[group], group, task)
+	if _hud != null:
+		_hud.show_officers_task(ours[0])
+		_hud.flash_message(OfficersTask.SAID[task])
 	Sfx.play(&"order")
 
 

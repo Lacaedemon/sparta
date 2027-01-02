@@ -554,6 +554,11 @@ var player_group_id: int = UNDELEGATED
 # fixed player_doctrine plus the recorded delegation toggle), matching every other derived-not-
 # recorded display value in this file.
 var subcommander_rank_title: String = ""
+# What the player told that officer to do (OfficersTask.Task), the ground this unit has for it, and the way it fronts
+# there (an angle, INF for whichever way it comes). Written with the delegation, and serialized.
+var officers_task: int = 0
+var task_post := Vector2.ZERO
+var task_front: float = INF
 # Which frontage the unit settles into after an engage/attack re-face turn-in-place
 # (_settle_engage_turn) completes. KEEP_NEW_FRONTING is the shipped MVP: the men stay put
 # and the unit fights with whatever edge the turn left facing the enemy. The other two
@@ -14801,6 +14806,7 @@ func to_snapshot_dict() -> Dictionary:
 		"formation_mode": formation_mode, "squared_up_from": squared_up_from,
 		"rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
+		"officers_task": officers_task, "task_post": task_post, "task_front": task_front,
 		"engage_reshape_mode": engage_reshape_mode, "tier": tier, "far_stamina": far_stamina, "far_cold": far_cold,
 		"frontage_override": frontage_override,
 		"frontage_anchor_offset": frontage_anchor_offset,
@@ -15183,6 +15189,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rank_relief = bool(d["rank_relief"])
 	player_group_id = int(d["player_group_id"])
 	subcommander_rank_title = String(d["subcommander_rank_title"])
+	officers_task = int(d.get("officers_task", officers_task))
+	task_post = d.get("task_post", task_post)
+	task_front = float(d.get("task_front", task_front))
 	engage_reshape_mode = int(d["engage_reshape_mode"])
 	tier = int(d["tier"])
 	# Absent from snapshots written before the far tier carried stamina: read as "never
