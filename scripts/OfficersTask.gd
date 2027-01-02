@@ -42,10 +42,13 @@ static func tell(u: Unit, task: int) -> void:
 ## {uid: directive} for those of `group` with a task. Those who lie in wait spring together: each goes for the foe who
 ## gave it cause, or else for the first who gave a friend cause, and is led as its officer sees fit from then on.
 ## `known` holds the units their side sees.
-static func directives(group: Array, known: Array) -> Dictionary:
+static func directives(group: Array, known: Array, pounces_at: float = POUNCES_AT,
+		found_out_at: float = FOUND_OUT_AT, turned_away: float = TURNED_AWAY,
+		chases_to: float = CHASES_TO) -> Dictionary:
 	var out: Dictionary = {}
 	var hidden: Array = group.filter(func(u: Unit) -> bool: return u.officers_task == Task.LIE_IN_WAIT)
-	var prey: Array = hidden.map(func(u: Unit) -> Unit: return goes_for(u, known))
+	var prey: Array = hidden.map(func(u: Unit) -> Unit:
+			return goes_for(u, known, pounces_at, found_out_at, turned_away))
 	var first: Array = prey.filter(func(foe: Unit) -> bool: return foe != null)
 	if not first.is_empty() or hidden.any(func(u: Unit) -> bool: return u.is_engaged()):
 		for i in hidden.size():
@@ -55,7 +58,7 @@ static func directives(group: Array, known: Array) -> Dictionary:
 						"foe_uid": (prey[i] if prey[i] != null else first[0]).uid}
 	for u: Unit in group:
 		if u.officers_task != Task.AS_HE_SEES_FIT:
-			out[u.uid] = _to_his_place(u)
+			out[u.uid] = _to_his_place(u, chases_to)
 	return out
 
 
