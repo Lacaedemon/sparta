@@ -17,6 +17,7 @@ extends RefCounted
 const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignLevyRef = preload("res://scripts/campaign/CampaignLevy.gd")
 const CampaignQuickBattleRef = preload("res://scripts/campaign/CampaignQuickBattle.gd")
+const CampaignSightRef = preload("res://scripts/campaign/CampaignSight.gd")
 
 const NO_WINNER := -1
 ## fell_back_to of an army that had nowhere to go.
@@ -84,6 +85,9 @@ var _waiting: Dictionary = {}
 var _formed: Dictionary = {}
 # What a battle settled on the map is reckoned by.
 var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
+# What each faction knows of the map. Kept up whether the fog of war is on or not, so that a
+# player who turns it on remembers what he has seen.
+var sight := CampaignSightRef.new()
 
 
 ## Build from a map dict: {faction_names:[...], provinces:[{id,name,owner,army,adj}, ...],
@@ -143,6 +147,7 @@ func _init(map: Dictionary, rng_seed: int = -1) -> void:
 		_rng.seed = rng_seed
 	else:
 		_rng.randomize()
+	sight.look(self)
 
 
 func owner_of(id: int) -> int:
@@ -269,6 +274,7 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 		from["regiments"] = []
 		result["reinforced"] = true
 		_mark_acted(from_id, to_id)
+		sight.look(self)
 		return result
 
 	if to["regiments"].is_empty():
@@ -277,6 +283,7 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 		to["regiments"] = from["regiments"]
 		from["regiments"] = []
 		_mark_acted(from_id, to_id)
+		sight.look(self, result["defender_owner"], to_id)
 		return result
 
 	# Contested: settle it here, by what each army is made of and a little luck, then apply the
@@ -339,6 +346,7 @@ func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary
 			result["fell_back_to"] = from_id
 	result["attacker_men"] = CampaignArmyRef.men(attackers)
 	result["defender_men"] = CampaignArmyRef.men(defenders)
+	sight.look(self, result["defender_owner"] if won else from["owner"], to_id)
 	return result
 
 
@@ -375,6 +383,7 @@ func end_turn() -> int:
 	if current_faction == 0:
 		turn += 1
 		_tick_truces()
+	sight.look(self)
 	return joined
 
 
@@ -609,6 +618,7 @@ func snapshot() -> Dictionary:
 		"rest_morale": rest_morale,
 		"learnt_in_a_fight": learnt_in_a_fight,
 		"quick_battle_figures": quick_battle_figures,
+		"sight": sight.snapshot(),
 	}
 
 
@@ -639,5 +649,7 @@ func restore(snap: Dictionary) -> void:
 	levy_rate = snap.get("levy_rate", levy_rate)
 	levy_conquered = snap.get("levy_conquered", levy_conquered)
 	rest_morale = snap.get("rest_morale", rest_morale)
+	sight.restore(snap.get("sight", {}))
+	sight.look(self)
 	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)
 	quick_battle_figures = snap.get("quick_battle_figures", quick_battle_figures)

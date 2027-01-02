@@ -18,6 +18,7 @@ const CampaignClockRef = preload("res://scripts/campaign/CampaignClock.gd")
 const CampaignCalendarRef = preload("res://scripts/campaign/CampaignCalendar.gd")
 const CampaignGeographyRef = preload("res://scripts/campaign/CampaignGeography.gd")
 const CampaignProjectionRef = preload("res://scripts/campaign/CampaignProjection.gd")
+const CampaignSightRef = preload("res://scripts/campaign/CampaignSight.gd")
 const DistanceLegendRef = preload("res://scripts/DistanceLegend.gd")
 
 const PLAYER_FACTION := 0
@@ -53,6 +54,7 @@ func _ready() -> void:
 		_hud.auto_resolve_toggled.connect(_on_auto_resolve_toggled)
 		_hud.pause_pressed.connect(_on_pause_pressed)
 		_hud.speed_pressed.connect(_on_speed_pressed)
+		_hud.fog_toggled.connect(_on_fog_toggled)
 	# Build the state synchronously so _draw always has a valid map, but defer the
 	# first HUD push: this node's _ready runs before its sibling HUD's, so the HUD's
 	# labels don't exist yet here.
@@ -350,6 +352,11 @@ func _finish_battle_resume() -> void:
 		queue_redraw()
 
 
+func _on_fog_toggled() -> void:
+	_refresh_hud()
+	queue_redraw()
+
+
 func _on_auto_resolve_toggled(on: bool) -> void:
 	_auto_resolve = on
 
@@ -440,11 +447,13 @@ func _refresh_hud() -> void:
 func _standings() -> String:
 	var counts := {}
 	for id in _state.provinces:
-		var o: int = _state.owner_of(id)
+		var o: int = _known_of(id)["owner"]
 		counts[o] = int(counts.get(o, 0)) + 1
 	var parts: Array[String] = []
 	for f in _state.faction_names.size():
 		parts.append("%s: %d" % [_state.faction_names[f], int(counts.get(f, 0))])
+	if counts.has(CampaignSightRef.NOBODY):
+		parts.append("unseen: %d" % counts[CampaignSightRef.NOBODY])
 	return "   ".join(parts)
 
 
@@ -486,6 +495,12 @@ func _fate(who: String, men: int, to_id: int) -> String:
 	if to_id == CampaignStateRef.NOWHERE:
 		return "%s are lost." % who
 	return "%s fall back to %s with %s." % [who, _province_name(to_id), CampaignArmyRef.count_label(men)]
+
+
+## What the player knows of the province `id`: with the fog of war off, how it stands.
+func _known_of(id: int) -> Dictionary:
+	return _state.sight.of(_state, PLAYER_FACTION, id) if Settings.fog_of_war \
+			else CampaignSightRef.now(_state, id)
 
 
 func _province_name(id: int) -> String:
@@ -565,8 +580,8 @@ func _draw() -> void:
 	for p in _map.get("provinces", []):
 		var id := int(p["id"])
 		var poly: PackedVector2Array = p["polygon"]
-		var owner: int = _state.owner_of(id)
-		var base: Color = colors[owner] if owner < colors.size() else Color.GRAY
+		var known: Dictionary = _known_of(id)
+		var base: Color = known_color(known, colors)
 		# Dim provinces whose army has already acted so the player sees what's spent.
 		var fill := base
 		if _state.has_acted(id):
@@ -589,7 +604,9 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.95))
 		# Army count comes from the live state, not the static map data (which keeps
 		# the starting values), so it reflects moves and combat.
-		draw_string(font, label + Vector2(-8, 16), "⚔ %d" % _state.army_of(id),
+		var army: String = army_text(known)
+		var half: float = font.get_string_size(army, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x / 2.0
+		draw_string(font, label + Vector2(-half, 16), army,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 0.85))
 		# What country a battle there would be fought in.
 		if p.has("country"):
@@ -598,6 +615,27 @@ func _draw() -> void:
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	for river in _map.get("rivers", []):
 		_draw_river(river["name"], river["course"])
+
+
+## The colour of a province as `known` (CampaignSight.of): its owner's, dulled toward `unseen` by
+## `dulled` where that is only a memory, or `unseen` itself where nobody knows whose it is.
+static func known_color(known: Dictionary, colors: Array, unseen := Color(0.34, 0.35, 0.37),
+		dulled: float = 0.6) -> Color:
+	var owner: int = known["owner"]
+	if owner == CampaignSightRef.NOBODY:
+		return unseen
+	var base: Color = colors[owner] if owner < colors.size() else Color.GRAY
+	return base.lerp(unseen, dulled) if known["seen"] == CampaignSightRef.Seen.BEFORE else base
+
+
+## The army in a province as `known`: its strength, and the turn it was seen in where that is over.
+static func army_text(known: Dictionary) -> String:
+	match known["seen"]:
+		CampaignSightRef.Seen.NEVER:
+			return "⚔ ?"
+		CampaignSightRef.Seen.BEFORE:
+			return "⚔ %d (turn %d)" % [known["army"], known["turn"]]
+	return "⚔ %d" % known["army"]
 
 
 ## The two ends of the longest straight reach of `points`, the left one first, so that a name along it reads
