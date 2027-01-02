@@ -3618,6 +3618,12 @@ func _enemy_is_perceived(enemy: Unit) -> bool:
 	return _owning_battle.ai_team_perceives(team, enemy)
 
 
+## Whether what this unit's side sees of the foe is bounded by the fog of war now.
+func fog_bounds_sight() -> bool:
+	return _owning_battle != null and _owning_battle.has_method("is_fog_active") \
+			and _owning_battle.is_fog_active()
+
+
 ## Whether a not-yet-committed `candidate` may be assigned to target_enemy right now: true
 ## when it is already in melee contact with this unit (the "advance until contact" case is
 ## meant to land on its target the instant contact is made, so contact itself always
@@ -3659,8 +3665,9 @@ func _refresh_enemy_contact() -> void:
 	# The regiment-scale contact broadphase: every pair this scan measures between the regiments,
 	# whether or not the early break below cuts it short (counted at the break, not the loop bound).
 	var contact_checks: int = 0
+	var no_men: bool = _no_men_between(self)   # then every pair is measured between the regiments
 	for u in contact_candidates:
-		if u is Unit and u.team != team and u.state != State.DEAD and _no_men_between(u):
+		if u is Unit and u.team != team and u.state != State.DEAD and (no_men or _no_men_between(u)):
 			contact_checks += 1
 			var c_dist: float = maxf(attack_range, u.attack_range) + RADIUS + u.RADIUS
 			var dist_sq: float = position.distance_squared_to(u.position)
