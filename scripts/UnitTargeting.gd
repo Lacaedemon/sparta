@@ -193,6 +193,12 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 	# asked about, as his turn comes. Else only one who can change the pick is.
 	var ask_all: bool = predicate.is_valid() and u.fog_bounds_sight()
 	var radius_sq: float = radius * radius
+	# What no foe can change is asked once, not of every foe in turn: whether from's men can be read at all
+	# (Unit.meets_formed_men), and whether its block takes part in an extended contact (MeleeFrontLine).
+	var has_men: bool = from_u and from.tier != FormationTier.FAR and not from._sim_soldier_pos.is_empty() \
+			and from.reads_men_this_frame()
+	var shoots: bool = from_u and from.is_ranged and from.has_missile_ammo()
+	var extends_contact: bool = from_u and MeleeFrontProfile.takes_part(from)
 	var groups: Array = ["units", "routers"] if include_routing else ["units"]
 	for group in groups:
 		for o in u.get_tree().get_nodes_in_group(group):
@@ -205,17 +211,18 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 				continue
 			# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 			var d_sq: float = center.distance_squared_to(other.position)
-			var meets: bool = from_u and d_sq < met_d_sq and from.meets_formed_men(other)
+			var meets: bool = has_men and d_sq < met_d_sq and from.meets_formed_men(other)
 			var nearer: bool = d_sq < best_d_sq or (inclusive and best == null and d_sq <= best_d_sq)
 			# Once anything inside the radius has qualified, `held` can no longer be returned, so
 			# the contact test is skipped from then on.
 			# A foe one of an archer block's men can already shoot at (MissileReach) counts as well.
-			var holds: bool = not nearer and from_u and best == null and d_sq < held_d_sq and d_sq >= radius_sq \
-					and (from.in_melee_contact(other, melee_contact_distance(
-						maxf(from.attack_range, other.attack_range), Unit.RADIUS, other), d_sq,
-						melee_contact_attacker_radius(Unit.RADIUS, other))
-						or (from.is_ranged and from.has_missile_ammo()
-						and MissileReach.within(from, other, from.missile_range)))
+			var holds: bool = false
+			if not nearer and from_u and best == null and d_sq < held_d_sq and d_sq >= radius_sq:
+				var reach: float = melee_contact_distance(maxf(from.attack_range, other.attack_range), Unit.RADIUS, other)
+				# A foe whose men are met past this reach ranks by `meets` alone.
+				holds = (extends_contact or d_sq <= reach * reach) and from.in_melee_contact(other, reach, d_sq,
+						melee_contact_attacker_radius(Unit.RADIUS, other)) \
+						or shoots and MissileReach.within(from, other, from.missile_range)
 			if not (meets or nearer or holds) \
 					or (not ask_all and predicate.is_valid() and not predicate.call(other)):
 				continue

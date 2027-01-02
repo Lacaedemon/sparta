@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/two-foes-come-in-turn-2491.json",
+  "caption": "Spearmen stand with archers behind them, and two units of swordsmen come at them, one after the other. The archers loose at each as he comes within reach, and the spearmen fight each as he comes up. On every tick each unit looks over its foes. It now skips the questions whose answer no foe standing there could change. The choices, and the battle, are the same as before.",
+  "fixed_fps": 30,
+  "max_frames": 540,
+  "fps": 15,
+  "width": 720
+}
