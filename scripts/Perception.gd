@@ -14,7 +14,7 @@ const UnitRef = preload("res://scripts/Unit.gd")
 
 ## Visibility is a disc per observer on open ground.
 ## A target is seen when its center lies within some friendly observer's effective sight range.
-## Line of sight is blocked by occluding terrain patches (sight: block).
+## Line of sight is blocked by occluding terrain patches (sight: block), and by a rise that stands above it (Crest).
 ## Screening terrain patches (sight: screen) attenuate sight range by Unit.SIGHT_SCREEN_FACTOR
 ## per patch crossed.
 ## A unit's own team always sees it (an army knows where its own regiments stand).
@@ -59,7 +59,7 @@ static func perceives(observer_pos: Vector2, sight_range: float, target_pos: Vec
 		if PathFieldRef.active.is_leg_blocked(observer_pos, target_pos, 0.0):
 			return false
 
-	return true
+	return not Crest.hides(observer_pos, target_pos, Crest.tall())
 
 
 ## The sight range an observing unit contributes this tick: its own `sight_range`, cut by

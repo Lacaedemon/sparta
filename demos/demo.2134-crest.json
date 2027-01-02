@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/over-the-crest-2134.json",
+  "caption": "A hill hides the men behind it. Forty infantry and forty spearmen stand at the two feet of a hill two metres high, near enough to see each other on level ground. The fog lies behind the crest, and neither knows of the other. As the infantry climb, their eyes come over the top: the spearmen come into view, see them in turn, and go for them.",
+  "fixed_fps": 30,
+  "max_frames": 650,
+  "fps": 15,
+  "width": 720
+}
