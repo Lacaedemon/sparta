@@ -136,12 +136,12 @@ func test_face_for_action_does_not_hold_facing_outside_fighting_state_even_if_li
 func test_flanking_maneuver_reflow_widens_frontage_beyond_enemy_frontage() -> void:
 	var u := _make_unit(100)
 	u.set_frontage(8)
-	u._last_reshape_tick = -1
+	u.order_response_delay = 0.0
 	var enemy := _make_unit(60)
 	enemy.set_frontage(10)
 	assert_eq(enemy.formation_files(enemy.soldiers), 10)
 
-	u._flanking_maneuver_reflow(enemy)
+	u._flanking_maneuver_reflow(enemy, 0.1)
 	assert_eq(UnitFormation.frontage(u), 14,
 		"FLANKING_MANEUVER expands frontage beyond enemy frontage to wrap wings")
 
@@ -149,62 +149,49 @@ func test_flanking_maneuver_reflow_widens_frontage_beyond_enemy_frontage() -> vo
 func test_flanking_maneuver_reflow_clamps_to_unit_soldier_count() -> void:
 	var u := _make_unit(12)
 	u.set_frontage(4)
-	u._last_reshape_tick = -1
+	u.order_response_delay = 0.0
 	var enemy := _make_unit(60)
 	enemy.set_frontage(10)
 
-	u._flanking_maneuver_reflow(enemy)
+	u._flanking_maneuver_reflow(enemy, 0.1)
 	assert_eq(UnitFormation.frontage(u), 12,
 		"FLANKING_MANEUVER target files clamps to available soldiers")
 
 
-func test_flanking_maneuver_reflow_respects_hysteresis() -> void:
+func test_flanking_maneuver_reflow_leaves_a_line_of_the_right_width() -> void:
 	var u := _make_unit(100)
 	u.set_frontage(14)
-	u._last_reshape_tick = -1
+	u.order_response_delay = 0.0
 	var enemy := _make_unit(60)
 	enemy.set_frontage(10)
 
-	u._flanking_maneuver_reflow(enemy)
-	assert_eq(UnitFormation.frontage(u), 14, "frontage unchanged when within hysteresis")
-
-
-func test_flanking_maneuver_reflow_respects_cooldown() -> void:
-	var u := _make_unit(100)
-	u.set_frontage(8)
-	u._last_reshape_tick = Engine.get_physics_frames() # just reshaped
-	var enemy := _make_unit(60)
-	enemy.set_frontage(10)
-
-	u._flanking_maneuver_reflow(enemy)
-	assert_eq(UnitFormation.frontage(u), 8, "on cooldown: no reshape")
+	u._flanking_maneuver_reflow(enemy, 0.1)
+	assert_eq(UnitFormation.frontage(u), 14, "already 4 files wider than the foe")
+	assert_eq(u._width_word_in, OfficersWord.NONE, "no order was given")
 
 
 func test_flanking_maneuver_reflow_null_enemy_safe() -> void:
 	var u := _make_unit(100)
 	u.set_frontage(8)
-	u._last_reshape_tick = -1
-	u._flanking_maneuver_reflow(null)
+	u.order_response_delay = 0.0
+	u._flanking_maneuver_reflow(null, 0.1)
 	assert_eq(UnitFormation.frontage(u), 8, "null enemy is a safe no-op")
-	u._flanking_maneuver_reflow()
-	assert_eq(UnitFormation.frontage(u), 8, "default null argument is a safe no-op")
 
 
 func test_flanking_maneuver_reflow_caller_configurable_tunables() -> void:
 	var u := _make_unit(100)
 	u.set_frontage(8)
-	u._last_reshape_tick = -1
+	u.order_response_delay = 0.0
 	var enemy := _make_unit(60)
 	enemy.set_frontage(10)
 
 	# Caller provides custom wrap_files = 6 (widens from 8 to 16 files)
-	u._flanking_maneuver_reflow(enemy, 6)
+	u._flanking_maneuver_reflow(enemy, 0.1, 6)
 	assert_eq(UnitFormation.frontage(u), 16, "custom wrap_files expands to enemy + custom wrap")
 
 	# Field-level configuration on the Unit instance
 	u.flanking_maneuver_wrap_files = 2
-	u._last_reshape_tick = -1
-	u._flanking_maneuver_reflow(enemy)
+	u._flanking_maneuver_reflow(enemy, 10.0)   # the men have long been in their new files
 	assert_eq(UnitFormation.frontage(u), 12, "instance field flanking_maneuver_wrap_files governs default")
 
 
@@ -216,7 +203,7 @@ func test_flanking_maneuver_driven_by_unit_think_in_melee() -> void:
 	u.team = 0
 	u.order_mode = Unit.ORDER_FLANKING_MANEUVER
 	u.set_frontage(8)
-	u._last_reshape_tick = -1
+	u.order_response_delay = 0.0
 
 	var enemy := _make_engaged_unit(50, Vector2(500, 310), Vector2.UP)
 	enemy.uid = 2

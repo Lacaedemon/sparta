@@ -3,6 +3,7 @@
 #include <godot_cpp/core/error_macros.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 
 using namespace godot;
@@ -78,6 +79,36 @@ bool Crowd::load(const Ref<RefCounted> &crowd) {
 				"push-back crowd: group_free names no group");
 		free[pair.x * groups + pair.y] = 1;
 		free[pair.y * groups + pair.x] = 1;
+	}
+	return true;
+}
+
+bool Crowd::load_contact(const Ref<RefCounted> &crowd) {
+	if (!(read(crowd, "mass", n, a_mass, mass) && read(crowd, "strength", n, a_strength, strength) &&
+				read(crowd, "brace", n, a_brace, brace) && read(crowd, "runs", n, a_runs, runs) &&
+				read(crowd, "rock_n", n, a_rock_n, rock_n) && read(crowd, "fence_n", n, a_fence_n, fence_n) &&
+				read(crowd, "group_shed", groups, a_group_shed, group_shed) &&
+				read(crowd, "group_legs", groups, a_group_legs, group_legs))) {
+		return false;
+	}
+	const Array grounds = crowd->get("group_ground");
+	const Array fences = crowd->get("fence");
+	const Array trunks = crowd->get("trunk_by");
+	// Until PushBackHold._lay_fence lays the fence, the array is empty and the fence holds nobody.
+	ERR_FAIL_COND_V_MSG(grounds.size() != groups || trunks.size() != n || (fences.size() != n && !fences.is_empty()),
+			false, "push-back crowd: group_ground, fence or trunk_by does not fit");
+	group_ground.clear();
+	for (int g = 0; g < groups; g++) {
+		group_ground.push_back(grounds[g]);
+	}
+	fence.assign(n, Rect2());
+	trunk_by.assign(n, {});
+	for (int i = 0; i < n; i++) {
+		if (fence_n[i] != Vector2() && !fences.is_empty()) {
+			fence[i] = fences[i];
+		}
+		const PackedVector3Array by = trunks[i];
+		trunk_by[i].assign(by.ptr(), by.ptr() + by.size());
 	}
 	return true;
 }

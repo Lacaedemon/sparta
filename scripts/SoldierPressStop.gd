@@ -16,6 +16,7 @@ extends RefCounted
 ## carried pair by touching pair over the passes as _part carries an overlap, each pair reading
 ## only its two men. No man's legs read it this tick: each feels his own next tick
 ## (Crowd.held_fast, in_press).
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 ## Passes of men stopping down a press per tick, each way (alternating, _spread): a solver
 ## convergence count. A pass carries a stop at least one man, a whole straight file in order, so
@@ -31,6 +32,9 @@ const STOP_PASSES: int = 16
 ## to c.held_fast, for each man to feel next tick. Returns looks.
 static func settle(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: PackedInt32Array,
 		blow: PackedByteArray, met: PackedByteArray) -> int:
+	var native: RefCounted = NativeSim.push_back()
+	if native != null:
+		return native.press_stop(c, pairs, touching, blow, met, 2 * STOP_PASSES)
 	var holds := PressHolds.of(c, pairs, touching)
 	var looks: int = _spread(c, pairs, touching, holds, blow, met, c.vel.duplicate())
 	c.held_fast = holds.flags()

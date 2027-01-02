@@ -20,10 +20,11 @@ This document compiles historical sources on how disciplined infantry units refo
 - Lendon, *Soldiers and Ghosts* (2005): Analysis of Greek and Roman formation discipline mechanics
 
 **In-Game Implementation (Already Done - PR #669):**
-- Close-the-ranks threshold at 50% strength (CLOSE_RANKS_CONTRACT_FRAC)
-- Recovery at 65% strength (hysteresis to prevent flicker)
+
+- The unit's officer has the ranks close at 50% strength (CLOSE_RANKS_FRAC), and open again above it
+- The men do it once they have heard him, after the unit's order response delay (`OfficersWord`)
 - Narrowed frontage forces survivors into deeper block
-- Pure function for testability: `UnitFormation.should_close_ranks()`
+- Pure function for testability: `UnitFormation.half_have_fallen()`
 
 ### 2. Front-Rank Refill (Replacement After About-Face)
 
@@ -109,11 +110,13 @@ The most important historical insight is that **the file (column) was the primar
 - The file-leader's influence extends down the column (could inform morale/routing spread)
 - File-closure is disciplined: rank-ordered, not chaotic
 
-### Hysteresis in Reformation Decisions
+### An Order, and the Time It Takes
+
 Historical units didn't continuously reformat:
+
 - Threshold-based triggers (50% strength) mirror real army doctrine thresholds
-- Hysteresis gap (50% → 65%) prevents flicker and matches how soldiers would resist re-opening ranks
-- Decision made once per tick, cached, not continuous recomputation
+- The officer gives the word once, and the men act on it only after they have heard it (`OfficersWord`)
+- A new word waits for the last one to be carried out, so a block does not shift to and fro around the threshold
 
 ### Asymmetric Damage Response
 Real formations responded differently to flank vs. front casualties:

@@ -222,12 +222,22 @@ var order_carriage: int = 0:
 			_save()
 			changed.emit()
 
-# Where each side's general stands while orders travel (GeneralInRanks.Stands), from the next battle on.
+# Where your general stands while orders travel (GeneralInRanks.Stands), from the next battle on.
 var general_stands: int = 0:
 	set(value):
 		if value == general_stands or not GeneralInRanks.LABELS.has(value):
 			return
 		general_stands = value
+		if not _loading:
+			_save()
+			changed.emit()
+
+# The same for the enemy's general.
+var enemy_general_stands: int = 0:
+	set(value):
+		if value == enemy_general_stands or not GeneralInRanks.LABELS.has(value):
+			return
+		enemy_general_stands = value
 		if not _loading:
 			_save()
 			changed.emit()
@@ -467,6 +477,7 @@ func _to_storage_dict() -> Dictionary:
 		"fog_of_war": fog_of_war,
 		"order_carriage": order_carriage,
 		"general_stands": general_stands,
+		"enemy_general_stands": enemy_general_stands,
 		"model_general": model_general,
 		"show_fps": show_fps,
 		"show_performance_graph": show_performance_graph,
@@ -497,6 +508,7 @@ func _load(path: String = SAVE_PATH) -> void:
 	fog_of_war = loaded.get("fog_of_war", fog_of_war)
 	order_carriage = loaded.get("order_carriage", order_carriage)
 	general_stands = loaded.get("general_stands", general_stands)
+	enemy_general_stands = loaded.get("enemy_general_stands", enemy_general_stands)
 	model_general = loaded.get("model_general", model_general)
 	show_fps = loaded.get("show_fps", show_fps)
 	show_performance_graph = loaded.get("show_performance_graph", show_performance_graph)

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-against-men-with-rock-behind-2491.json",
+  "caption": "Thirty-six horse come up against seventy-two infantry who stand with a rock face close behind them. How a man held fast by a foe's body stops the comrades who press on him from behind is what this change can now also do in C++. Few men are held fast at any one moment. This clip runs on the scripts alone, and the battle is the same bit for bit with the C++ library.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

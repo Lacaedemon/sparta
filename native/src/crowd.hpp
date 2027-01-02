@@ -15,6 +15,7 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -26,6 +27,7 @@ namespace sparta {
 
 using godot::Rect2;
 using godot::Vector2;
+using godot::Vector3;
 
 using Bytes = std::vector<uint8_t>;
 using Ints = std::vector<int32_t>;
@@ -52,6 +54,15 @@ struct Constants {
 	double coincident = 0.0; // SoldierPushBack.COINCIDENT
 	double roundoff = 0.0; // SoldierPushBack.ROUNDOFF
 	double rest_speed = 0.0; // SoldierBodies.REST_SPEED
+};
+
+// What a blow does, from SoldierCombat and GaitLimits.
+struct Blows {
+	double gate = 0.0; // SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
+	double threshold = 0.0; // SoldierCombat.STATIC_FRICTION_THRESHOLD
+	double bracing = 0.0; // SoldierCombat.FRICTION_BRACING_MULTIPLIER
+	double speed_max = 0.0; // SoldierCombat.KNOCKBACK_SPEED_MAX
+	double flee = 0.0; // GaitLimits.FLEE_SPEED_MULTIPLIER
 };
 
 struct Crowd {
@@ -85,6 +96,19 @@ struct Crowd {
 	const float *group_touch = nullptr;
 	std::vector<std::vector<Rect2>> group_grown;
 
+	// What only the passes that end contact read (stops.cpp): `load_contact` fills these.
+	const float *mass = nullptr;
+	const float *strength = nullptr;
+	const float *brace = nullptr;
+	const uint8_t *runs = nullptr;
+	const Vector2 *rock_n = nullptr;
+	const Vector2 *fence_n = nullptr;
+	const float *group_shed = nullptr;
+	const float *group_legs = nullptr;
+	std::vector<Rect2> fence;
+	std::vector<Rect2> group_ground;
+	std::vector<std::vector<Vector3>> trunk_by;
+
 	// By twos: man [2k] felt comrade [2k + 1]; added to PushBackOut.felt_by by `store`.
 	Ints felt_by;
 
@@ -95,6 +119,8 @@ struct Crowd {
 
 	// Read the arrays of `crowd`, a PushBackCrowd, or say which one does not fit and return false.
 	bool load(const godot::Ref<godot::RefCounted> &crowd);
+	// Read the arrays that only the passes that end contact read, after `load`.
+	bool load_contact(const godot::Ref<godot::RefCounted> &crowd);
 	// Write back what the pass changed.
 	void store(const godot::Ref<godot::RefCounted> &crowd) const;
 
@@ -103,10 +129,11 @@ private:
 	Bytes free;
 
 	// The arrays the pointers above point into.
-	godot::PackedVector2Array a_pos, a_vel, a_step, a_start, a_seen, a_place;
-	godot::PackedFloat32Array a_radius, a_pace, a_brake, a_group_touch;
+	godot::PackedVector2Array a_pos, a_vel, a_step, a_start, a_seen, a_place, a_rock_n, a_fence_n;
+	godot::PackedFloat32Array a_radius, a_pace, a_brake, a_group_touch, a_mass, a_strength, a_brace,
+			a_group_shed, a_group_legs;
 	godot::PackedInt32Array a_team, a_group, a_file, a_leader, a_dresses;
-	godot::PackedByteArray a_stops, a_holds, a_down;
+	godot::PackedByteArray a_stops, a_holds, a_down, a_runs;
 };
 
 } // namespace sparta

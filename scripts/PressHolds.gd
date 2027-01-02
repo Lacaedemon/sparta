@@ -2,6 +2,7 @@ class_name PressHolds
 extends RefCounted
 ## The ways the men of a crowd are held fast this tick (SoldierPressStop): each hold is one man and
 ## a unit way he cannot go, chained man by man (`first`, `next`).
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 ## The hold of a man held fast every way (by a foe touching him, of), not one way only.
 const ANY_WAY := Vector2.ZERO

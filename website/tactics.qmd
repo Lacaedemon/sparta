@@ -1086,10 +1086,10 @@ An 80-man Spearmen regiment (5 files of 16 men) narrows frontage by one file to 
 **Close the ranks.** Left on auto, though, a regiment that's lost half its strength
 narrows its own frontage one notch, trading width for depth so the survivors reform
 into a smaller, still-solid block rather than stretching a nearly-spent line across
-its original width. It widens back out again if the regiment claws back above about
-two-thirds strength (reinforcement, a relief, a lull in the fighting) --- but not the
-instant it edges past halfway, so a unit trading casualties right around the line
-doesn't flicker between shapes fight to fight.
+its original width.
+The regiment's officer gives the order when he sees that half his men are gone.
+The men close up once they have heard him, after the half second or so they take to answer any order.
+If a reserve joins them and more than half the full number stand again, he has them open out.
 
 **File-doubling for a fast reshape.** The <kbd>[</kbd> / <kbd>]</kbd> steps are fine for
 fine-tuning, but two drill maneuvers swap the whole shape in one press. <kbd>B</kbd>
@@ -1295,17 +1295,44 @@ the floor that holds the two regiments apart is still measured centre to centre.
 Cavalry's press still stops where the men meet;
 missile troops do not press into a melee at all.
 
-Horsemen sent at an enemy whom your own men in front of them are already fighting
-do not ride into your men's backs (@fig-horse-wait-behind-the-fight).
-They halt a rank's distance behind them and keep their ranks.
+A unit sent at an enemy whom your own men in front of it are already fighting
+does not walk into their backs (@fig-second-block-waits).
+It halts a rank's distance behind them and keeps its ranks.
+Foot whose middle file has nobody before it go in beside your men instead.
+A unit goes on once the way ahead is clear,
+or once an enemy near enough to charge stands before your men on its way.
+The same goes for an order to attack his flank or rear.
+
+Press <kbd>Alt+I</kbd> to send the selected unit in all the same,
+or check **Press in among friends who fight** in the unit settings panel.
+Its men then go in wherever your men leave room, and the two units end up mixed.
+Press <kbd>Alt+I</kbd> again and it waits the next time.
+
+- **Waiting** keeps a fresh unit in its ranks, ready to [take over the fight](#passage-of-lines) or to close a gap.
+- **Pressing in** brings more men to the front where the first unit has grown thin, but they no longer fight as a unit.
+
+Horsemen do the same (@fig-horse-wait-behind-the-fight).
 They wait even where your line is so thin that the enemy beyond it is near enough to charge
 (@fig-horse-behind-a-thin-line).
-They go on once the way ahead is clear,
-or once an enemy near enough to charge stands before your men on their way.
-The same goes for an order to attack his flank or rear.
-So send them round a flank with a move order if you want them in the fight sooner.
-None of the sources read so far says whether ancient horse waited there or pressed on,
-so a staged battle can be set up either way.
+Send them round a flank with a move order if you want them in the fight sooner.
+None of the sources read so far says whether ancient foot or horse waited there or pressed on,
+so the choice is yours.
+
+::: {#fig-second-block-waits .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/second_block_waits.jpg">
+  <source src="media/second_block_waits.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two units of swordsmen (left) are sent at the same enemy.
+The first fights, and the second waits close behind it in its ranks.
+Then the player presses <kbd>Alt+I</kbd>, and its men press in among the first unit's.
+:::
 
 ::: {#fig-horse-wait-behind-the-fight .demo}
 
@@ -3262,7 +3289,10 @@ into different tools:
   enemy regiments are in contact, and widens its own frontage toward the
   combined width of every attacker pressing it, so its line can actually
   reach all of them instead of presenting a narrower front than the fight
-  has grown to. Both effects stay off below 2 adjacent enemies --- a normal
+  has grown to.
+  The officer calls for the new width, and the men step out once they have heard him.
+  He calls for no other until they have had time to walk to their new files (@fig-officers-word).
+  Both effects stay off below 2 adjacent enemies --- a normal
   single-opponent fight under this stance looks like any other stance.
   Casualties are no longer this stance's own job to spread around: every
   soldier in an engaged regiment now finds and strikes its own nearest enemy
@@ -3408,6 +3438,22 @@ its facing holds steady instead of swinging between the two of them.
 ```
 
 A player Infantry regiment locked in melee with an enemy line executes a Flanking maneuver. Its frontage widens beyond the enemy's line width, allowing its outer wings to envelop the opponent's flanks and land flank strikes while holding forward facing.
+:::
+
+::: {#fig-officers-word .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/officers_word.jpg">
+  <source src="media/officers_word.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two regiments of swordsmen under Flanking maneuver, one 8 files wide and one 12, each met by a line of 9 files.
+Each officer wants 4 files more than his foe has, so he calls for 13 once the lines meet.
+His men hear him and step out half a second later, five more files on the left and a single one on the right.
 :::
 
 ::: {#fig-march-to-contact .demo}
@@ -5050,15 +5096,16 @@ It comes from one small block to the next, before the long front could have brou
 
 A purple disc in a ring of its side's color marks each general.
 Orders set out from him, and your units' messages go to him.
-Choose where both generals stand in the same menu, for the next battle on:
+Choose in the same menu where your general stands, and where the enemy's does, for the next battle on.
+Each side has its own choice (@fig-a-general-on-each-wing):
 
 ::: {#tbl-general-stands}
 
 | Choice | Where he is | What it means |
 |---|---|---|
-| *Generals stand behind the line* (the default) | Behind the middle of his army as it deployed | Nobody can strike him, and he does not move. |
-| *Generals fight on the right* | In the front rank of the unit on the right, at its right-hand end | The leader's place in a Spartan army ([Xenophon, *Constitution of the Lacedaemonians* 11.9](https://cts.perseids.org/read/greekLit/tlg0032/tlg010/perseus-eng2/11.9-12.7)). An order takes longest to reach the far end. |
-| *Generals fight in the centre* | In the front rank of the middle unit | Where Persian generals stood, so that an order reaches the army in half the time ([Xenophon, *Anabasis* 1.8.22](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/1.8.4-1.8.22)). |
+| *Behind his line* (the default) | Behind the middle of his army as it deployed | Nobody can strike him, and he does not move. |
+| *In the ranks, on the right* | In the front rank of the unit on the right, at its right-hand end | The leader's place in a Spartan army ([Xenophon, *Constitution of the Lacedaemonians* 11.9](https://cts.perseids.org/read/greekLit/tlg0032/tlg010/perseus-eng2/11.9-12.7)). An order takes longest to reach the far end. |
+| *In the ranks, in the centre* | In the front rank of the middle unit | Where Persian generals stood, so that an order reaches the army in half the time ([Xenophon, *Anabasis* 1.8.22](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/1.8.4-1.8.22)). |
 
 Where each side's general stands.
 That he stands in the very first rank is our reading.
@@ -5080,6 +5127,22 @@ The leading man of the nearest unit that is not running then takes over (@fig-th
 
 One order to march, given by a general in the middle of five units of spearmen.
 His own unit steps off first, then the two beside it, then the two at the ends.
+:::
+
+::: {#fig-a-general-on-each-wing .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/a_general_on_each_wing.jpg">
+  <source src="media/a_general_on_each_wing.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Each line of spearmen has one order to march.
+The blue general is on the right of his line, at the left of the screen, so his line steps off from that end.
+The red general is in the middle of his, so his middle unit goes first and the two beside it follow together.
 :::
 
 ::: {#fig-the-general-falls .demo}

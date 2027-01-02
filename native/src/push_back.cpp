@@ -14,6 +14,11 @@ void SpartaPushBack::configure(double coincident, double roundoff, double rest_s
 	constants.rest_speed = rest_speed;
 }
 
+void SpartaPushBack::configure_blows(double gate, double threshold, double bracing,
+		double speed_max, double flee) {
+	blows = { gate, threshold, bracing, speed_max, flee };
+}
+
 PackedInt32Array SpartaPushBack::pairs(const Ref<RefCounted> &crowd, const Ref<RefCounted> &grid,
 		const PackedFloat32Array &reach, const PackedFloat32Array &span) {
 	PackedInt32Array out;
@@ -63,6 +68,20 @@ void SpartaPushBack::_bind_methods() {
 	ClassDB::bind_method(
 			D_METHOD("stop_short", "crowd", "pairs", "delta", "grid", "look", "longest", "rounds"),
 			&SpartaPushBack::stop_short);
+	ClassDB::bind_method(D_METHOD("touching", "crowd", "pairs"), &SpartaPushBack::touching);
+	ClassDB::bind_method(D_METHOD("felt_lists", "crowd", "firsts"), &SpartaPushBack::felt_lists);
+	ClassDB::bind_method(D_METHOD("felt_runs"), &SpartaPushBack::felt_runs);
+	ClassDB::bind_method(
+			D_METHOD("configure_blows", "gate", "threshold", "bracing", "speed_max", "flee"),
+			&SpartaPushBack::configure_blows);
+	ClassDB::bind_method(D_METHOD("go_together", "crowd", "pairs", "comrades", "before"),
+			&SpartaPushBack::go_together);
+	ClassDB::bind_method(
+			D_METHOD("press_stop", "crowd", "pairs", "touching", "blow", "met", "passes"),
+			&SpartaPushBack::press_stop);
+	ClassDB::bind_method(D_METHOD("keep_on_ground", "crowd", "before", "delta"),
+			&SpartaPushBack::keep_on_ground);
+	ClassDB::bind_method(D_METHOD("stop_runs"), &SpartaPushBack::stop_runs);
 	ClassDB::bind_method(D_METHOD("candidates"), &SpartaPushBack::candidates);
 }
 
