@@ -483,6 +483,7 @@ var _officers_view := OfficersView.new()   # what each enemy officer knows of th
 # The units the enemy general has sent round the end of the player's line.
 var _wings_sent := WingsSent.new()
 var _in_reserve := FollowsInReserve.new()   # whom each unit held back follows
+var _own_general := OwnGeneral.new()   # the player's, who leads those handed to him
 var _word := WordToGeneral.new()
 # What the enemy's general told the officers of his reserve before the battle.
 var _standing_instructions := StandingInstructions.new()
@@ -2004,6 +2005,7 @@ func capture_snapshot() -> Dictionary:
 		"standing_instructions": _standing_instructions.to_snapshot_dict(),
 		"wings_sent": _wings_sent.wings.duplicate(true),
 		"in_reserve": _in_reserve.told.duplicate(true),
+		"own_general": _own_general.to_snapshot_dict(),
 		"signal_orders": _signal_orders.held.duplicate(true),
 		"calls_for_help": _calls.map(func(c: CallsForHelp) -> Dictionary: return c.to_snapshot_dict()),
 	}
@@ -2117,6 +2119,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
 	_wings_sent.wings = snap.get("wings_sent", []).duplicate(true)
 	_in_reserve.told = snap.get("in_reserve", {}).duplicate(true)
+	_own_general.apply_snapshot_dict(snap.get("own_general", {}))
 	_signal_orders.held = snap.get("signal_orders", {}).duplicate(true)
 	for team in snap.get("calls_for_help", []).size():
 		_calls[team].apply_snapshot_dict(snap["calls_for_help"][team])
@@ -4965,6 +4968,9 @@ func _players_officers_ask(units: Array) -> void:
 		return UnitLeader.has_help_on_the_way(u, units) \
 				or (u.is_delegated() and UnitLeader.has_relief_at_hand(u, units))
 	for u: Unit in _calls[0].callers(units, helped):
+		if u.player_group_id == OwnGeneral.GROUP:
+			_own_general.answers(u, _calls[0], DoctrineRegistry.doctrine(player_doctrine))
+			continue
 		_calls[0].hear(u.uid, CallsForHelp.DIRECTIVE_NO)   # nobody comes until he sends somebody
 		var words: String = "our men are giving way -- send us help"
 		if _dispatch != null:
@@ -4985,12 +4991,11 @@ func _players_officers_ask(units: Array) -> void:
 ## team 1's AI, this runs un-recorded (from_player=false into _apply_order_cmd) and is
 ## re-derived on replay from the same recorded delegation toggles, never itself recorded.
 ##
-## pursue_routers is hardcoded true here (unlike team 1, which threads it from the doctrine's
-## own rout-exploitation flag): there is no AI General standing up team-0's plan/reserves --
-## the player IS the general for a delegated group, choosing group membership directly (see
-## PlayerDelegation's own class doc) -- so this stays at the phase-1/phase-2 default rather
-## than reading a doctrine-driven decision the design scopes to phase 3's General, which this
-## phase deliberately does not stand up for team 0.
+## Routers are always pursued here (unlike team 1, which threads it from the doctrine's own
+## rout-exploitation flag): the player IS the general for a delegated group, choosing group
+## membership directly (see PlayerDelegation's own class doc). The one exception is the units
+## he hands to his own general (OwnGeneral.GROUP), who plans for them by the player's doctrine
+## as the enemy's general does by his.
 ##
 ## Phase 5 (docs/battle-ai-design.md): `all_units` is team 0's own _ai_perceptible_units
 ## view, exactly like team 1's in _run_enemy_ai -- a delegated group reasons about only what
@@ -5000,15 +5005,22 @@ func _players_officers_ask(units: Array) -> void:
 func _run_player_delegated_ai() -> void:
 	var all_units: Array = _ai_perceptible_units(0)
 	var team0: Array = _team_units(0)
+	var generals: Dictionary = {}   # what the player's general tells those he leads
+	var led: Array = OwnGeneral.led(_team_roster(0))
+	if not led.is_empty():
+		generals = _own_general.directives(led, all_units, DoctrineRegistry.doctrine(player_doctrine), field)
 	_players_officers_ask(team0)
+	_calls[0].over(generals)
 	var groups: Dictionary = PlayerDelegation.delegated_groups(team0)
 	var idle: Array = []
 	for group_id in groups:
 		var group: Array = groups[group_id]
-		var group_directives: Dictionary = Subcommander.decide_group(group, all_units)
+		var has_general: bool = group_id == OwnGeneral.GROUP
+		var group_directives: Dictionary = generals if has_general else Subcommander.decide_group(group, all_units)
 		for u in group:
 			var directive: Dictionary = group_directives.get(u.uid, {})
-			var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, true)
+			var cmd: Dictionary = UnitLeader.decide(u, all_units, directive,
+					_own_general.pursue_routers if has_general else true)
 			if not cmd.is_empty():
 				_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
 			elif _has_nothing_to_do(u, directive):
